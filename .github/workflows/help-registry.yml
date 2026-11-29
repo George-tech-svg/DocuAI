@@ -1,0 +1,31 @@
+name: Help registry
+
+on:
+  pull_request:
+    paths:
+      - 'frontend/src/**'
+      - 'frontend/scripts/check-help-registry.mjs'
+      - 'frontend/package.json'
+      - '.github/workflows/help-registry.yml'
+  push:
+    paths:
+      - 'frontend/src/**'
+      - 'frontend/scripts/check-help-registry.mjs'
+      - 'frontend/package.json'
+      - '.github/workflows/help-registry.yml'
+
+jobs:
+  help-registry:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run check:help

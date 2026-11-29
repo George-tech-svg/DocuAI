@@ -35,6 +35,7 @@ import {
 import { getErrorMessage, request } from "./api";
 import AssistantMessage from "./AssistantMessage";
 import WorkspaceFinder, { type ChatSearchHit, type FileSearchHit } from "./WorkspaceFinder";
+import { HelpAssistantTrigger, HelpCenterPage, HelpLink, useHelp } from "./HelpSystem";
 const AdminDashboard = lazy(() => import("./AdminDashboard"));
 const BillingPage = lazy(() => import("./BillingPage"));
 const TermsPrivacy = lazy(() => import("./TermsPrivacy"));
@@ -184,7 +185,8 @@ export default function App() {
   const [privacyExports,setPrivacyExports]=useState<{id:string;status:string;error:string|null;created_at:string;expires_at:string|null;download_url:string|null}[]>([]);
   const [privacyExportBusy,setPrivacyExportBusy]=useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [activePage, setActivePage] = useState<"workspace" | "admin" | "billing" | "settings" | "upcoming" | "library" | "organizations" | "data-processing" | "tools" | "schools" | "legal">("workspace");
+  const [activePage, setActivePage] = useState<"workspace" | "admin" | "billing" | "settings" | "upcoming" | "library" | "organizations" | "data-processing" | "tools" | "schools" | "legal" | "help">(() => window.location.pathname === "/help" ? "help" : "workspace");
+  const help = useHelp();
   const [legalPage, setLegalPage] = useState<"terms" | "privacy" | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -201,6 +203,37 @@ export default function App() {
   const [isAdminLogin, setIsAdminLogin] = useState(false);
   const [showAdminBootstrap, setShowAdminBootstrap] = useState(false);
   const [adminSetupCode, setAdminSetupCode] = useState("");
+
+  useEffect(() => { help.setChatScreenOpen(!!token && activePage === "workspace"); }, [help.setChatScreenOpen, token, activePage]);
+
+  useEffect(() => {
+    const openMainChat = () => {
+      setActivePage("workspace");
+      window.setTimeout(() => questionInputRef.current?.focus(), 0);
+    };
+    window.addEventListener("documind:open-main-assistant", openMainChat);
+    return () => window.removeEventListener("documind:open-main-assistant", openMainChat);
+  }, []);
+
+  useEffect(() => {
+    const syncPath = () => setActivePage(window.location.pathname === "/help" ? "help" : "workspace");
+    window.addEventListener("popstate", syncPath);
+    return () => window.removeEventListener("popstate", syncPath);
+  }, []);
+
+  useEffect(() => {
+    if (userProfile?.help_language === "en" || userProfile?.help_language === "sw") help.hydrateLanguage(userProfile.help_language);
+  }, [userProfile?.help_language, help.hydrateLanguage]);
+
+  useEffect(() => {
+    const saveLanguage = (event: Event) => {
+      if (!token) return;
+      const language = (event as CustomEvent<"en" | "sw">).detail;
+      void request("/auth/preferences", token, { method: "PUT", body: JSON.stringify({ help_language: language }) }).catch(() => undefined);
+    };
+    window.addEventListener("documind:help-language", saveLanguage);
+    return () => window.removeEventListener("documind:help-language", saveLanguage);
+  }, [token]);
 
   useEffect(() => {
     if (token) return;
@@ -1254,12 +1287,14 @@ export default function App() {
 
   if (sessionChecking) return <div className="app-loading" role="status">Checking your secure session…</div>;
 
+  if (activePage === "help") return <HelpCenterPage onBack={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); }} onOpenPolicies={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); setLegalPage("privacy"); }} />;
+
   if (activePage === 'data-processing' && token) return <Suspense fallback={<div className="app-loading" role="status">Loading data processing details…</div>}><DataProcessingPage token={token} onBack={() => setActivePage(consentRequired ? 'workspace' : 'settings')} /></Suspense>;
 
   if (consentRequired && token) return (
     <main className="privacy-consent-screen">
       <section className="privacy-consent-card">
-        <ShieldCheck size={30}/><h1>Please review the updated notices</h1>
+        <ShieldCheck size={30}/><div className="help-section-heading"><h1>Please review the updated notices</h1><HelpLink helpId="notices.consent"/></div>
         <p>To continue using DocuMind AI, review and accept the current Terms and Privacy Notice. Your acceptance is saved with the version and time.</p>
         <p><strong>Terms version:</strong> {consentVersions.terms_version} · <strong>Privacy version:</strong> {consentVersions.privacy_version}</p>
         <div className="settings-links"><button type="button" onClick={() => openLegalPage('terms')}>Read Terms</button><button type="button" onClick={() => openLegalPage('privacy')}>Read Privacy Notice</button><button type="button" onClick={() => setActivePage('data-processing')}>See data processing details</button></div>
@@ -1297,7 +1332,7 @@ export default function App() {
         {showAdminBootstrap && adminBootstrapAvailable ? (
         <form className="auth-card" onSubmit={handleAdminBootstrap}>
           <div className="brand"><BookOpen /> DocuMind <span>AI</span></div>
-          <h1>First administrator setup</h1>
+          <div className="help-section-heading"><h1>First administrator setup</h1><HelpLink helpId="auth.admin-setup"/></div>
           <p>This one-time setup is available until the first super administrator is registered.</p>
           <input required minLength={2} maxLength={150} placeholder="Full name" value={fullName} onChange={(event) => setFullName(event.target.value)} />
           <input type="email" required placeholder="Email address" value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -1317,7 +1352,7 @@ export default function App() {
             <BookOpen /> DocuMind <span>AI</span>
           </div>
 
-          <h1>{isRegistering ? "Create your account" : isAdminLogin ? "Administrator sign in" : "Welcome back"}</h1>
+          <div className="help-section-heading"><h1>{isRegistering ? "Create your account" : isAdminLogin ? "Administrator sign in" : "Welcome back"}</h1><HelpLink helpId={isRegistering ? "auth.create-account" : "auth.sign-in"}/></div>
           <p>{isAdminLogin ? "Sign in with the email and password for your administrator account." : "Turn your documents into trusted answers."}</p>
 
           {isRegistering && (
@@ -1397,6 +1432,7 @@ export default function App() {
           <button type="button" onClick={() => openLegalPage("terms")}>Terms of service</button>
           <span aria-hidden="true">·</span>
           <button type="button" onClick={() => openLegalPage("privacy")}>Privacy notice</button>
+          <span aria-hidden="true">·</span><button type="button" onClick={help.openHelpCenter}>Help Center</button>
         </nav>
         </div>
       </div>
@@ -1408,16 +1444,16 @@ export default function App() {
     <main className="settings-wrap">
       <section className="settings-card">
         <button className="legal-back" type="button" onClick={() => setActivePage("workspace")}><ChevronLeft size={17} /> Back to workspace</button>
-        <div className="settings-heading"><SettingsIcon size={23} /><div><h1>Account settings</h1><p>Manage your session and find service information.</p></div></div>
-        <section className="settings-detail"><h2>Signed-in account</h2><p><strong>Name</strong><span>{userProfile?.full_name ?? "Loading account…"}</span></p><p><strong>Email</strong><span>{userProfile?.email ?? ""}</span></p></section>
+        <div className="settings-heading"><SettingsIcon size={23} /><div className="help-section-heading"><h1>Account settings</h1><HelpLink helpId="account.settings"/></div><p>Manage your session and find service information.</p></div>
+        <section className="settings-detail"><div className="help-section-heading"><h2>Signed-in account</h2><HelpLink helpId="account.profile"/></div><p><strong>Name</strong><span>{userProfile?.full_name ?? "Loading account…"}</span></p><p><strong>Email</strong><span>{userProfile?.email ?? ""}</span></p></section>
         <Suspense fallback={<section className="settings-detail" role="status">Loading answer language settings…</section>}><AnswerLanguageSettings token={token} /></Suspense>
-        <section className="settings-detail"><h2>Plan and billing</h2><p>Review your plan or subscription payment status.</p><button type="button" onClick={() => { setBillingOrganizationId(null); setActivePage("billing"); }}><CreditCard size={16} /> Open plan &amp; billing</button></section>
+        <section className="settings-detail"><div className="help-section-heading"><h2>Plan and billing</h2><HelpLink helpId="billing.plans"/></div><p>Review your plan or subscription payment status.</p><button type="button" onClick={() => { setBillingOrganizationId(null); setActivePage("billing"); }}><CreditCard size={16} /> Open plan &amp; billing</button></section>
         <Suspense fallback={<section className="settings-detail" role="status">Loading WhatsApp settings…</section>}><WhatsAppSettings token={token} /></Suspense>
         <Suspense fallback={<section className="settings-detail" role="status">Loading automation settings…</section>}><AutomationSettings token={token} /></Suspense>
-        <section className="settings-detail"><h2>Legal and privacy</h2><div className="settings-links"><button type="button" onClick={() => openLegalPage("terms")}>Read Terms of service</button><button type="button" onClick={() => openLegalPage("privacy")}>Read Privacy notice</button></div></section>
-        <section className="settings-detail"><h2>Data processing</h2><p>Review which service providers process information and what each provider is used for.</p><button type="button" onClick={() => setActivePage("data-processing")}>Open data processing page</button></section>
-        <section className="settings-detail privacy-export-card"><h2>Download all my data</h2><p>Prepare a ZIP containing your personal folder metadata, original files, conversation JSON and PDF exports. Organization-owned data is excluded.</p><button className="admin-secondary" type="button" disabled={privacyExportBusy} onClick={()=>void requestPersonalExport()}>{privacyExportBusy?'Requesting export…':'Request my data ZIP'}</button><button type="button" onClick={()=>void refreshPrivacyExports()}>Refresh export status</button><div className="privacy-export-list">{privacyExports.map(item=><p key={item.id}><strong>{item.status}</strong> · {new Date(item.created_at).toLocaleString()} {item.error&&<span className="error"> · {item.error}</span>}{item.download_url&&<a href={item.download_url} rel="noreferrer">Download ZIP</a>}</p>)}</div></section>
-        <section className="settings-detail privacy-danger-zone"><h2>Delete my account and personal data</h2><p>This queues removal of your account, personal folders, original files, vectors, conversations, reminders, and linked WhatsApp account. Transfer or delete organizations you own first. Permanent audit records retain minimal identifiers as evidence of the deletion.</p><button className="danger-button" type="button" onClick={()=>void requestAccountDeletion()}>Request account deletion</button>{errorMessage&&<p className="error" role="alert">{errorMessage}</p>}{successMessage&&<p role="status">{successMessage}</p>}</section>
+        <section className="settings-detail"><div className="help-section-heading"><h2>Legal and privacy</h2><HelpLink helpId="privacy.data-rights"/></div><div className="settings-links"><button type="button" onClick={() => openLegalPage("terms")}>Read Terms of service</button><button type="button" onClick={() => openLegalPage("privacy")}>Read Privacy notice</button></div></section>
+        <section className="settings-detail"><div className="help-section-heading"><h2>Data processing</h2><HelpLink helpId="privacy.data-processing"/></div><p>Review which service providers process information and what each provider is used for.</p><button type="button" onClick={() => setActivePage("data-processing")}>Open data processing page</button></section>
+        <section className="settings-detail privacy-export-card"><div className="help-section-heading"><h2>Download all my data</h2><HelpLink helpId="privacy.export"/></div><p>Prepare a ZIP containing your personal folder metadata, original files, conversation JSON and PDF exports. Organization-owned data is excluded.</p><button className="admin-secondary" type="button" disabled={privacyExportBusy} onClick={()=>void requestPersonalExport()}>{privacyExportBusy?'Requesting export…':'Request my data ZIP'}</button><button type="button" onClick={()=>void refreshPrivacyExports()}>Refresh export status</button><div className="privacy-export-list">{privacyExports.map(item=><p key={item.id}><strong>{item.status}</strong> · {new Date(item.created_at).toLocaleString()} {item.error&&<span className="error"> · {item.error}</span>}{item.download_url&&<a href={item.download_url} rel="noreferrer">Download ZIP</a>}</p>)}</div></section>
+        <section className="settings-detail privacy-danger-zone"><div className="help-section-heading"><h2>Delete my account and personal data</h2><HelpLink helpId="privacy.account-deletion"/></div><p>This queues removal of your account, personal folders, original files, vectors, conversations, reminders, and linked WhatsApp account. Transfer or delete organizations you own first. Permanent audit records retain minimal identifiers as evidence of the deletion.</p><button className="danger-button" type="button" onClick={()=>void requestAccountDeletion()}>Request account deletion</button>{errorMessage&&<p className="error" role="alert">{errorMessage}</p>}{successMessage&&<p role="status">{successMessage}</p>}</section>
         <button className="settings-signout" type="button" onClick={handleLogout}><LogOut size={17} /> Sign out of this account</button>
       </section>
     </main>
@@ -1493,7 +1529,7 @@ export default function App() {
           onClick={() => setIsMobileSidebarOpen(false)}
         ><X size={20} /></button>
 
-        <div className="smalltitle">FOLDERS</div>
+        <div className="help-section-heading"><div className="smalltitle">FOLDERS</div><HelpLink helpId="workspace.folders"/></div>
         <button type="button" className="sidebar-library-link" onClick={() => { setActivePage("library"); setIsMobileSidebarOpen(false); }}><BookOpen size={17}/> Public documents</button>
         <label className="organization-switcher">Folders
           <select value={activeOrganizationId} onChange={(event) => { clearCurrentConversation(); setActiveOrganizationId(event.target.value); setSelectedKnowledgeBaseId(""); setSelectedDocumentId(""); setDocuments([]); setChatScope("folder"); setConversationVisibility("private"); }}>
@@ -1504,6 +1540,7 @@ export default function App() {
         <button type="button" className="sidebar-library-link" onClick={() => { setActivePage("organizations"); setIsMobileSidebarOpen(false); }}>Manage teams</button>
 
         <form className="newkb" onSubmit={handleCreateKnowledgeBase}>
+          <div className="help-section-heading"><h3>Create a folder</h3><HelpLink helpId="workspace.create-folder"/></div>
           <input
             placeholder="New folder name"
             value={newKnowledgeBaseName}
@@ -1522,7 +1559,7 @@ export default function App() {
             const folderChats = conversationHistory.filter((conversation) => conversation.knowledge_base_id === knowledgeBase.id && conversation.scope_type === "folder");
             return (
               <div className="folder-tree-item" key={knowledgeBase.id}>
-                <div className="folder-tree-row">
+                <div className="folder-tree-row"><HelpLink helpId="workspace.folder-actions"/>
                   <button
                     className="folder-expand"
                     type="button"
@@ -1701,6 +1738,7 @@ export default function App() {
               <button type="button" onClick={() => { setActivePage("settings"); setIsMobileSidebarOpen(false); }}>
                 <SettingsIcon size={17} /> Account settings
               </button>
+                <button type="button" onClick={() => { help.openHelpCenter(); setIsMobileSidebarOpen(false); }}>Help Center</button>
               {userProfile?.is_superuser && (
                 <button type="button" onClick={() => { setActivePage("admin"); setIsMobileSidebarOpen(false); }}>
                   <ShieldCheck size={17} /> Admin console
@@ -1746,14 +1784,14 @@ export default function App() {
         <section className="chat">
           <div className="chat-heading">
             <div>
-              <h2>{chatScope === "library" ? "Kenyan public documents" : chatScope === "folder_library" ? selectedKnowledgeBase?.name ?? "Folder + public documents" : chatScope === "folder" ? selectedKnowledgeBase?.name ?? "Your files" : selectedDocument?.original_filename ?? selectedKnowledgeBase?.name ?? "Your files"}</h2>
+              <div className="help-section-heading"><h2>{chatScope === "library" ? "Kenyan public documents" : chatScope === "folder_library" ? selectedKnowledgeBase?.name ?? "Folder + public documents" : chatScope === "folder" ? selectedKnowledgeBase?.name ?? "Your files" : selectedDocument?.original_filename ?? selectedKnowledgeBase?.name ?? "Your files"}</h2><HelpLink helpId={chatScope === "library" ? "library.ask" : "chat.scope"}/><HelpAssistantTrigger/></div>
               <p>{chatScope === "library" ? "Searching Kenyan public documents." : chatScope === "folder_library" ? `Searching ${selectedKnowledgeBase?.name ?? "this folder"} (${readyFolderDocuments.length} files) and Kenyan public documents` : chatScope === "folder"
                 ? selectedKnowledgeBase ? selectedFolderDocumentsLoading ? "Checking this folder…" : `Searching ${selectedKnowledgeBase.name} (${readyFolderDocuments.length} files)` : "Choose a folder to search its files."
                 : selectedDocument ? "Questions and saved chats are tied to this file. Expand it in the sidebar to reopen a chat." : "Please select a file to use the chatbot."}</p>
             </div>
             <div className="chat-actions">
               <span className="pill">{documents.length} file{documents.length === 1 ? "" : "s"}</span>
-              <button className="chat-tool-button" type="button" onClick={() => { setInitialFinderQuery(null); setIsFinderOpen(true); }} title="Find files or chats" aria-label="Find files or chats"><Search size={17} /></button>
+              <HelpLink helpId="chat.download"/><HelpLink helpId="chat.history"/><button className="chat-tool-button" type="button" onClick={() => { setInitialFinderQuery(null); setIsFinderOpen(true); }} title="Find files or chats" aria-label="Find files or chats"><Search size={17} /></button>
               <button className="chat-tool-button" type="button" onClick={handleNewChat} title="New chat" aria-label="Start a new chat" disabled={isBusy || !hasValidChatScope}>
                 <Plus size={17} />
               </button>
@@ -1777,7 +1815,7 @@ export default function App() {
               <button className="chat-tool-button" type="button" onClick={() => setIsHelpPanelOpen(true)} title="Help and examples" aria-label="Open help and examples">
                 <HelpCircle size={17} />
               </button>
-              <button className="upload-trigger" onClick={() => void openUploadPanel()} disabled={!selectedKnowledgeBaseId || !canUploadToActiveOrg}>
+              <HelpLink helpId="workspace.upload"/><HelpLink helpId="workspace.folder-actions"/><button className="upload-trigger" onClick={() => void openUploadPanel()} disabled={!selectedKnowledgeBaseId || !canUploadToActiveOrg}>
                 <Upload size={17} /> Add files
               </button>
             </div>
@@ -1806,7 +1844,7 @@ export default function App() {
             {messages.length === 0 && (
               <div className="empty">
                 <BookOpen size={36} />
-                <h2>What would you like to learn?</h2>
+                <div className="help-section-heading"><h2>What would you like to learn?</h2><HelpLink helpId="chat.ask-question"/></div>
                 {chatScope === "folder" && selectedKnowledgeBase && selectedFolderDocumentsLoading
                   ? <p role="status">Checking the files in this folder…</p>
                   : <p>{chatScope === "folder" && selectedKnowledgeBase
@@ -1814,7 +1852,7 @@ export default function App() {
                     : selectedDocumentId
                       ? <>Search only <strong>{selectedDocument?.original_filename}</strong>. Choose <strong>This folder</strong> to search all ready files in <strong>{selectedKnowledgeBase?.name}</strong>. Chats stay with the file or folder you chose.</>
                       : <><strong>Hello {userProfile?.full_name.trim().split(/\s+/)[0] || "there"}</strong>, choose a folder to use <strong>This folder</strong> and search its ready files, or select a file and use <strong>This file</strong> to search only that file. <span className="desktop-file-location">Your folders and files are in the left sidebar.</span><span className="mobile-file-location">Tap the folder button at the top to open the file list.</span> Upload PDF, TXT, DOCX, JPG, PNG, or HEIC files if you have not added one yet.</>}</p>}
-                {!selectedKnowledgeBase && <button className="mobile-open-files" type="button" onClick={() => setIsMobileSidebarOpen(true)}><Menu size={15} /> Open file list</button>}
+                {!selectedKnowledgeBase && <><HelpLink helpId="workspace.mobile-file-list"/><button className="mobile-open-files" type="button" onClick={() => setIsMobileSidebarOpen(true)}><Menu size={15} /> Open file list</button></>}
                 {hasValidChatScope && (
                   <div className="prompt-suggestions">
                     {examplePrompts.map((example) => (
@@ -1837,7 +1875,7 @@ export default function App() {
                   <div className={`answer-confidence ${message.confidence_label?.toLowerCase().replaceAll(" ", "-") ?? ""}`} aria-label={`Source match: ${message.confidence_label ?? "not rated"}`}>
                     {message.confidence_label ?? "Answer"}{message.confidence_score != null ? ` · ${Math.round(message.confidence_score * 100)}% retrieval match` : ""}
                   </div>
-                  {message.message_id && <div className="answer-feedback" aria-label="Answer feedback">
+                  {message.message_id && <div className="answer-feedback" aria-label="Answer feedback"><HelpLink helpId="chat.feedback"/>
                     <button type="button" aria-pressed={message.feedback_status === "up"} title="Helpful answer" onClick={() => void submitAnswerFeedback(message, "up")}><ThumbsUp size={14} /> Helpful</button>
                     <button type="button" aria-pressed={message.feedback_status === "down"} title="Not helpful" onClick={() => void submitAnswerFeedback(message, "down")}><ThumbsDown size={14} /> Not helpful</button>
                     <button type="button" aria-pressed={message.feedback_status === "report"} title="Report a wrong answer" onClick={() => void submitAnswerFeedback(message, "report")}><Flag size={14} /> Report a wrong answer</button>
@@ -1858,7 +1896,7 @@ export default function App() {
                 )}
                 {message.sources && message.sources.length > 0 && (
                   <div className="sources">
-                    <strong>{chatScope === "folder" || chatScope === "folder_library" ? `Sources from ${new Set(message.sources.filter((source) => source.source_type === "library" ? true : !!source.document_id).map((source) => source.filename)).size} documents` : "Sources"}</strong>
+                    <div className="help-section-heading"><strong>{chatScope === "folder" || chatScope === "folder_library" ? `Sources from ${new Set(message.sources.filter((source) => source.source_type === "library" ? true : !!source.document_id).map((source) => source.filename)).size} documents` : "Sources"}</strong><HelpLink helpId="chat.sources"/></div>
                     {message.sources.map((source, sourceIndex) => (
                       <div className="source" key={`${source.document_id ?? source.filename}-${sourceIndex}`}>
                         <span className="source-title">
@@ -1870,7 +1908,7 @@ export default function App() {
                     ))}
                   </div>
                 )}
-                {message.role === "assistant" && chatScope === "folder" && (!message.sources || message.sources.length === 0) && <div className="sources"><strong>Sources from 0 documents</strong></div>}
+                {message.role === "assistant" && chatScope === "folder" && (!message.sources || message.sources.length === 0) && <div className="sources"><div className="help-section-heading"><strong>Sources from 0 documents</strong><HelpLink helpId="chat.sources"/></div></div>}
               </div>
             ))}
             {isBusy && <div className="muted" role="status" aria-live="polite">{busyMessage}</div>}
@@ -1891,10 +1929,10 @@ export default function App() {
               event.currentTarget.querySelector<HTMLButtonElement>(`[data-chat-scope="${nextScope}"]`)?.focus();
             }}>
               <button data-chat-scope="document" type="button" className={chatScope === "document" ? "active" : ""} aria-pressed={chatScope === "document"} disabled={!selectedDocument || isBusy} onClick={() => { if (chatScope !== "document") { clearCurrentConversation(); setChatScope("document"); } }}>This file</button>
-              <button data-chat-scope="folder" type="button" className={chatScope === "folder" ? "active" : ""} aria-pressed={chatScope === "folder"} disabled={isBusy} onClick={() => { if (chatScope !== "folder") { clearCurrentConversation(); setChatScope("folder"); } }}>This folder</button>
+              <HelpLink helpId="chat.scope"/><HelpLink helpId="translate.tool"/><button data-chat-scope="folder" type="button" className={chatScope === "folder" ? "active" : ""} aria-pressed={chatScope === "folder"} disabled={isBusy} onClick={() => { if (chatScope !== "folder") { clearCurrentConversation(); setChatScope("folder"); } }}>This folder</button>
               {selectedKnowledgeBase && <button data-chat-scope="folder_library" type="button" className={chatScope === "folder_library" ? "active" : ""} aria-pressed={chatScope === "folder_library"} disabled={isBusy} onClick={() => { if (chatScope !== "folder_library") { clearCurrentConversation(); setChatScope("folder_library"); } }}>Folder + public docs</button>}
             </div>
-            {!!selectedKnowledgeBase.organization_id && <label className="conversation-visibility">Conversation
+            {!!selectedKnowledgeBase.organization_id && <label className="conversation-visibility"><HelpLink helpId="chat.visibility"/>Conversation
               <select value={conversationVisibility} onChange={(event) => void changeConversationVisibility(event.target.value as "private" | "shared")} disabled={isBusy}>
                 <option value="private">Private to me</option><option value="shared">Shared with organization</option>
               </select>
@@ -1921,7 +1959,7 @@ export default function App() {
           <section className="help-panel" role="dialog" aria-modal="true" aria-labelledby="help-title">
             <div className="help-panel-heading">
               <div>
-                <h2 id="help-title">Help with your documents</h2>
+                <div className="help-section-heading"><h2 id="help-title">Help with your documents</h2><HelpLink helpId="help.assistant"/></div>
                 <p>Turn your files into clear, useful work.</p>
               </div>
               <button className="icon-button" type="button" aria-label="Close help" onClick={() => setIsHelpPanelOpen(false)}><X size={19} /></button>
@@ -1957,7 +1995,7 @@ export default function App() {
           <section className="upload-panel" role="dialog" aria-modal="true" aria-labelledby="upload-title">
             <div className="upload-panel-heading">
               <div>
-                <h2 id="upload-title">Files in {selectedKnowledgeBase?.name ?? "this folder"}</h2>
+                <div className="help-section-heading"><h2 id="upload-title">Files in {selectedKnowledgeBase?.name ?? "this folder"}</h2><HelpLink helpId="workspace.document-status"/></div>
                 <p>PDF, TXT, DOCX, JPG, PNG, or HEIC · maximum {uploadLimitMb} MB per file</p>
               </div>
               <button className="icon-button" aria-label="Close uploads" onClick={() => setIsUploadPanelOpen(false)} disabled={isBusy}><X /></button>
@@ -2005,7 +2043,7 @@ export default function App() {
       {deleteDialog && (
         <div className="delete-confirm-backdrop">
           <section className="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-confirm-title" aria-describedby="delete-confirm-description">
-            <h2 id="delete-confirm-title">Delete {deleteDialog.target.kind === "document" ? "document" : "folder"}?</h2>
+            <div className="help-section-heading"><h2 id="delete-confirm-title">Delete {deleteDialog.target.kind === "document" ? "document" : "folder"}?</h2><HelpLink helpId="workspace.delete-confirmation"/></div>
             <p className="delete-confirm-item">{deleteDialog.target.kind === "document" ? deleteDialog.target.document.original_filename : deleteDialog.target.knowledgeBase.name}</p>
             <p id="delete-confirm-description">
               {deleteDialog.loading

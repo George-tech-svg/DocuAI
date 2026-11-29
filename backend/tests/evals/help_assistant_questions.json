@@ -1,0 +1,182 @@
+[
+  {
+    "help_id": "auth.sign-in",
+    "language": "en",
+    "question": "How do I use Sign in?",
+    "expected_text": "Use this page to open your DocuMind account."
+  },
+  {
+    "help_id": "auth.sign-in",
+    "language": "sw",
+    "question": "Nitatumiaje Ingia?",
+    "expected_text": "Tumia ukurasa huu kufungua akaunti yako ya DocuMind."
+  },
+  {
+    "help_id": "workspace.upload",
+    "language": "en",
+    "question": "How do I use Add files?",
+    "expected_text": "Add supported documents or photos to a folder."
+  },
+  {
+    "help_id": "workspace.upload",
+    "language": "sw",
+    "question": "Nitatumiaje Ongeza faili?",
+    "expected_text": "Ongeza hati au picha zinazokubaliwa kwenye folda."
+  },
+  {
+    "help_id": "workspace.document-status",
+    "language": "en",
+    "question": "How do I use File status?",
+    "expected_text": "See whether a file is waiting, processing, ready, or failed."
+  },
+  {
+    "help_id": "workspace.document-status",
+    "language": "sw",
+    "question": "Nitatumiaje Hali ya faili?",
+    "expected_text": "Angalia kama faili linasubiri, linachakatwa, liko tayari, au limeshindwa."
+  },
+  {
+    "help_id": "chat.scope",
+    "language": "en",
+    "question": "How do I use Choose chat scope?",
+    "expected_text": "Choose which files DocuMind searches for your answer."
+  },
+  {
+    "help_id": "chat.scope",
+    "language": "sw",
+    "question": "Nitatumiaje Chagua eneo la mazungumzo?",
+    "expected_text": "Chagua faili ambazo DocuMind itatafuta jibu lako."
+  },
+  {
+    "help_id": "chat.sources",
+    "language": "en",
+    "question": "How do I use Answer sources?",
+    "expected_text": "See which file passages support an answer."
+  },
+  {
+    "help_id": "chat.sources",
+    "language": "sw",
+    "question": "Nitatumiaje Vyanzo vya jibu?",
+    "expected_text": "Angalia sehemu za faili zinazounga mkono jibu."
+  },
+  {
+    "help_id": "library.browse",
+    "language": "en",
+    "question": "How do I use Browse public documents?",
+    "expected_text": "Browse official documents added to the shared library."
+  },
+  {
+    "help_id": "library.browse",
+    "language": "sw",
+    "question": "Nitatumiaje Vinjari hati za umma?",
+    "expected_text": "Vinjari hati rasmi zilizowekwa kwenye maktaba ya pamoja."
+  },
+  {
+    "help_id": "dates.upcoming",
+    "language": "en",
+    "question": "How do I use Upcoming dates?",
+    "expected_text": "Review dates found in your files and saved reminders."
+  },
+  {
+    "help_id": "dates.upcoming",
+    "language": "sw",
+    "question": "Nitatumiaje Tarehe zijazo?",
+    "expected_text": "Kagua tarehe zilizopatikana kwenye faili na vikumbusho vyako."
+  },
+  {
+    "help_id": "org.members",
+    "language": "en",
+    "question": "How do I use Team members?",
+    "expected_text": "See people who can access this team."
+  },
+  {
+    "help_id": "org.members",
+    "language": "sw",
+    "question": "Nitatumiaje Washiriki wa timu?",
+    "expected_text": "Angalia watu wanaoweza kutumia timu hii."
+  },
+  {
+    "help_id": "billing.plans",
+    "language": "en",
+    "question": "How do I use Plans?",
+    "expected_text": "Compare plans and the access each plan includes."
+  },
+  {
+    "help_id": "billing.plans",
+    "language": "sw",
+    "question": "Nitatumiaje Mipango?",
+    "expected_text": "Linganisha mipango na ruhusa zinazotolewa na kila mpango."
+  },
+  {
+    "help_id": "tools.kra-notice",
+    "language": "en",
+    "question": "How do I use Explain a KRA notice?",
+    "expected_text": "KRA, Kenya’s tax authority, sends notices about tax matters."
+  },
+  {
+    "help_id": "tools.kra-notice",
+    "language": "sw",
+    "question": "Nitatumiaje Eleza notisi ya KRA?",
+    "expected_text": "KRA ni mamlaka ya kodi Kenya. Tumia hapa kuelewa notisi yake."
+  },
+  {
+    "help_id": "school.cbc-planner",
+    "language": "en",
+    "question": "How do I use CBC lesson planner?",
+    "expected_text": "Prepare a lesson plan using the selected curriculum details."
+  },
+  {
+    "help_id": "school.cbc-planner",
+    "language": "sw",
+    "question": "Nitatumiaje Mpangaji wa somo la CBC?",
+    "expected_text": "Andaa mpango wa somo kwa kutumia maelezo ya mtaala uliyochagua."
+  },
+  {
+    "help_id": "legal.research",
+    "language": "en",
+    "question": "How do I use Case research?",
+    "expected_text": "Search judgments and legislation in the shared legal library."
+  },
+  {
+    "help_id": "legal.research",
+    "language": "sw",
+    "question": "Nitatumiaje Utafiti wa kesi?",
+    "expected_text": "Tafuta hukumu na sheria kwenye maktaba ya pamoja ya kisheria."
+  },
+  {
+    "help_id": "automations.api-keys",
+    "language": "en",
+    "question": "How do I use API keys?",
+    "expected_text": "Create or revoke keys for approved integrations."
+  },
+  {
+    "help_id": "automations.api-keys",
+    "language": "sw",
+    "question": "Nitatumiaje Funguo za API?",
+    "expected_text": "Unda au batilisha funguo za miunganisho iliyoidhinishwa."
+  },
+  {
+    "help_id": "privacy.export",
+    "language": "en",
+    "question": "How do I use Download your data?",
+    "expected_text": "Request a copy of your personal account data."
+  },
+  {
+    "help_id": "privacy.export",
+    "language": "sw",
+    "question": "Nitatumiaje Pakua data yako?",
+    "expected_text": "Omba nakala ya data ya akaunti yako binafsi."
+  },
+  {
+    "help_id": "admin.jobs",
+    "language": "en",
+    "question": "How do I use Background jobs?",
+    "expected_text": "Review file processing and other queued work."
+  },
+  {
+    "help_id": "admin.jobs",
+    "language": "sw",
+    "question": "Nitatumiaje Kazi za nyuma?",
+    "expected_text": "Kagua uchakataji wa faili na kazi nyingine zinazosubiri."
+  }
+]\n

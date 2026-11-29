@@ -1,4 +1,5 @@
 import { ArrowLeft, BookOpen, FileText, LockKeyhole } from "lucide-react";
+import { HelpLink } from "./HelpSystem";
 
 type LegalDocument = "terms" | "privacy";
 
@@ -25,7 +26,7 @@ export default function TermsPrivacy({
         </header>
         <div className="legal-title">
           {isPrivacy ? <LockKeyhole size={23} /> : <FileText size={23} />}
-          <div><h1>{isPrivacy ? "Privacy notice" : "Terms of service"}</h1><p>Last updated 27 November 2026</p></div>
+          <div><div className="help-section-heading"><h1>{isPrivacy ? "Privacy notice" : "Terms of service"}</h1><HelpLink helpId={isPrivacy ? "policies.privacy" : "policies.terms"}/></div><p>Last updated 27 November 2026</p></div>
         </div>
         <nav className="legal-switch" aria-label="Legal documents">
           <button className={!isPrivacy ? "selected" : ""} onClick={() => onOpen("terms")}>Terms</button>
@@ -36,7 +37,7 @@ export default function TermsPrivacy({
           <>
             <p className="legal-lead">This notice explains how DocuMind AI handles account, document, chat, and payment information when you use the service. Please avoid uploading information you do not have permission to use.</p>
             <nav className="legal-contents" aria-label="Privacy notice contents"><strong>On this page</strong>{sections.map((name, index) => <a key={name} href={`#privacy-${index}`}>{name}</a>)}</nav>
-            <section id="privacy-0"><h2>1. Information we use</h2><p>We use your name, email address, and authentication data to create and secure your account. We store the files you upload, extracted document text and search data, your questions and saved conversations, and settings needed to provide the workspace. If you start a subscription payment, we also process the phone number and transaction details needed to request and reconcile that payment.</p></section>
+            <section id="privacy-0"><h2>1. Information we use</h2><p>We use your name, email address, and authentication data to create and secure your account. We store the files you upload, extracted document text and search data, your questions and saved conversations, and settings needed to provide the workspace. If you start a subscription payment, we also process the phone number and transaction details needed to request and reconcile that payment.</p><p>When you use the help assistant, your question and recent help messages go to our configured AI provider with the selected help text. It does not receive your documents. We keep question text for up to 30 days, then remove it. We may keep the help section, language, and your yes or no feedback.</p></section>
             <section id="privacy-1"><h2>2. How information is used</h2><p>We use this information to operate your account, organize and search your files, answer questions about selected documents, save your chat history, provide support, prevent misuse, and administer subscriptions and payments. We do not claim ownership of your uploaded content.</p></section>
             <section id="privacy-2"><h2>3. Service providers</h2><p>Uploaded originals are stored with Cloudinary. Account records, extracted text, embeddings, and conversations are stored in the configured Neon database. When you ask a question, the relevant excerpts and your question are sent to DeepSeek to generate an answer. For a follow-up question, recent turns from that conversation may also be sent to DeepSeek to rewrite the question into a standalone search query; the rewritten query is used to search your documents, while your original question is used to generate the answer. If you request an M-Pesa payment, payment details are sent to Safaricom to process the prompt and callback. These providers process information to deliver their services under their own terms and privacy notices.</p></section>
             <section id="privacy-3"><h2>4. Storage and security</h2><p>We use access controls and authenticated requests to protect account data. No internet service can promise perfect security. Information may be processed or stored in countries where our providers operate, subject to applicable safeguards. We keep information for as long as needed to provide the service, meet operational needs, resolve disputes, and comply with applicable law. Deleting a file or conversation removes it from the workspace; backups or provider records may take additional time to expire.</p></section>

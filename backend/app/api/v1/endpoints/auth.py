@@ -269,10 +269,13 @@ def me(user: User=Depends(current_user)):
 
 @router.get('/preferences')
 def get_preferences(user: User=Depends(current_user)):
-    return {'answer_language': user.answer_language or 'auto'}
+    return {'answer_language': user.answer_language or 'auto', 'help_language': user.help_language or 'en'}
 
 @router.put('/preferences')
 def update_preferences(data: AnswerLanguageUpdate, user: User=Depends(current_user), db: Session=Depends(get_db)):
-    user.answer_language = data.answer_language
+    if data.answer_language is not None:
+        user.answer_language = data.answer_language
+    if data.help_language is not None:
+        user.help_language = data.help_language
     db.commit()
-    return {'answer_language': user.answer_language}
+    return {'answer_language': user.answer_language, 'help_language': user.help_language}

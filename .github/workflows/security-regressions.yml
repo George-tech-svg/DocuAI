@@ -7,6 +7,9 @@ on:
       - 'backend/tests/test_route_security.py'
       - 'backend/tests/test_billing_callback_integration.py'
       - 'backend/tests/test_security_controls.py'
+      - 'backend/tests/test_help_assistant.py'
+      - 'backend/tests/evals/help_assistant_questions.json'
+      - 'shared/help_registry.json'
       - 'backend/requirements.txt'
       - 'docs/ENV_INVENTORY.md'
       - 'scripts/check_env_inventory.py'
@@ -19,6 +22,9 @@ on:
       - 'backend/tests/test_route_security.py'
       - 'backend/tests/test_billing_callback_integration.py'
       - 'backend/tests/test_security_controls.py'
+      - 'backend/tests/test_help_assistant.py'
+      - 'backend/tests/evals/help_assistant_questions.json'
+      - 'shared/help_registry.json'
       - 'backend/requirements.txt'
       - 'docs/ENV_INVENTORY.md'
       - 'scripts/check_env_inventory.py'
@@ -42,4 +48,4 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python ../scripts/check_env_inventory.py
-      - run: pytest tests/test_route_security.py tests/test_billing_callback_integration.py tests/test_security_controls.py
+      - run: pytest tests/test_route_security.py tests/test_billing_callback_integration.py tests/test_security_controls.py tests/test_help_assistant.py

@@ -80,7 +80,7 @@ _add("GET", "/api/v1/admin/tools", " /payroll-rates", _admin, "Admin tools route
 _add("POST", "/api/v1/admin/tools", " /payroll-rates", _admin, "Admin tools router requires admin_user.")
 _add("PUT", "/api/v1/admin/tools", " /payroll-rates/{rate_id}", _admin, "Admin tools router requires admin_user.")
 
-_add("POST", "/api/v1", " /chat /messages/{assistant_message_id}/feedback /discovery/search /help/ask", _user, "Requires current_user; chat/search additionally enforce scoped access and request quotas.")
+_add("POST", "/api/v1", " /chat /messages/{assistant_message_id}/feedback /discovery/search /help/ask /help/feedback", _user, "Requires current_user; help requests are separately rate-limited and feedback is restricted to the requesting user's interaction.")
 _add("GET", "/api/v1", " /conversations /conversations/{conversation_id}/messages", _user, "Requires current_user and conversation ownership checks.")
 _add("PATCH", "/api/v1", " /conversations/{conversation_id}", _user, "Requires current_user and conversation ownership checks.")
 _add("DELETE", "/api/v1", " /conversations/{conversation_id}", _user, "Requires current_user and conversation ownership checks.")

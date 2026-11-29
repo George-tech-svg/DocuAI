@@ -8,6 +8,9 @@ This is the source of truth for runtime environment names. `scripts/check_env_in
 | `JWT_SECRET_KEY` | Secret | API, worker | Signs and validates sessions. Required by shared settings. |
 | `DEEPSEEK_API_KEY` | Secret | API, worker | DeepSeek API credential. Empty disables provider calls. |
 | `DEEPSEEK_MODEL` | Public | API, worker | Model name; default `deepseek-flash`. |
+| `HELP_MODEL` | Public | API | Lower-cost model for section help; default `deepseek-flash`. |
+| `HELP_DAILY_USER_LIMIT` | Public | API | Daily help request cap per user; default `50`. |
+| `HELP_DAILY_IP_LIMIT` | Public | API | Daily help request cap per IP; default `200`. |
 | `FRONTEND_ORIGIN` | Public | API, worker | Primary allowed origin and links in messages. |
 | `FRONTEND_URL` | Public | API, worker | Legacy alias for `FRONTEND_ORIGIN`. |
 | `FRONTEND_ORIGINS` | Public | API | Comma-separated additional allowed web origins. |

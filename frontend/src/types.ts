@@ -96,6 +96,7 @@ export interface UserProfile {
   is_active: boolean;
   is_superuser: boolean;
   answer_language?: "auto" | "en" | "sw";
+  help_language?: "en" | "sw";
 }
 
 export interface KnowledgeBaseListResponse {

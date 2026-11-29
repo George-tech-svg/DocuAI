@@ -7,7 +7,7 @@ import re
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, literal_column, or_, select
 from sqlalchemy.orm import Session
@@ -18,6 +18,7 @@ from app.models.conversation import Conversation
 from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
 from app.models.entities import (
+    HelpInteraction,
     LibraryChunk,
     LibraryCollection,
     LibraryDocument,
@@ -26,13 +27,11 @@ from app.models.entities import (
 )
 from app.models.knowledge_base import KnowledgeBase
 from app.models.user import User
-from app.schemas.chat import Source
 from app.services.embeddings import embed_texts
 from app.services.knowledge_base_service import list_knowledge_bases
-from app.services.language import requested_language
-from app.services.security_controls import enforce_rate_limit
-from app.services.trusted_answers import trusted_answer
-from app.services.user_guide import GUIDE_CONTEXT, GUIDE_PASSAGES
+from app.services.security_controls import enforce_rate_limit, request_ip_key
+from app.services.help_assistant import answer_section_question
+from app.core.config import get_settings
 
 router = APIRouter(tags=["Search and help"])
 
@@ -43,8 +42,21 @@ class SearchRequest(BaseModel):
     folder_id: UUID | None = None
 
 
+class HelpHistoryItem(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=800)
+
+
 class HelpRequest(BaseModel):
-    question: str = Field(min_length=2, max_length=1500)
+    help_id: str = Field(min_length=3, max_length=100, pattern=r"^[a-z0-9.-]+$")
+    question: str = Field(min_length=2, max_length=1000)
+    language: Literal["en", "sw", "auto"] = "auto"
+    history: list[HelpHistoryItem] = Field(default_factory=list, max_length=6)
+
+
+class HelpFeedbackRequest(BaseModel):
+    interaction_id: UUID
+    helpful: bool
 
 
 SEARCH_STOPWORDS = {
@@ -359,16 +371,36 @@ def search_everything(data: SearchRequest, user: User = Depends(subscribed_user)
 
 
 @router.post("/help/ask")
-async def ask_how_to_use_documind(data: HelpRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Answer app-use questions using the user guide as the only source."""
-    enforce_rate_limit(db, "app-help-user", str(user.id), 20, 60)
-    language = requested_language(data.question, user.answer_language or "auto")
-    answer, _ = await trusted_answer(
-        data.question, GUIDE_CONTEXT, GUIDE_PASSAGES, language=language,
-        strict_grounding=True,
+async def ask_how_to_use_documind(
+    data: HelpRequest, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db),
+):
+    """Answer only from the selected section and its registry-linked help entries."""
+    settings = get_settings()
+    enforce_rate_limit(db, "help-daily-user", str(user.id), settings.HELP_DAILY_USER_LIMIT, 86400)
+    enforce_rate_limit(db, "help-daily-ip", request_ip_key(request), settings.HELP_DAILY_IP_LIMIT, 86400)
+    result = await answer_section_question(
+        help_id=data.help_id, question=data.question, language=data.language,
+        history=[item.model_dump() for item in data.history[-6:]],
     )
-    return {
-        "answer": answer,
-        "sources": [Source(filename="DocuMind user guide", excerpt="Step-by-step help for folders, teams, files, chats, public documents, tools, and privacy.")],
-        "answer_language": language,
-    }
+    interaction = HelpInteraction(
+        user_id=user.id, help_id=data.help_id, language=result["language"],
+        question_text=data.question.strip()[:1000],
+    )
+    db.add(interaction)
+    db.flush()
+    db.commit()
+    result["interaction_id"] = str(interaction.id)
+    return result
+
+
+@router.post("/help/feedback")
+def save_help_feedback(data: HelpFeedbackRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    interaction = db.scalar(select(HelpInteraction).where(
+        HelpInteraction.id == data.interaction_id, HelpInteraction.user_id == user.id,
+    ))
+    if interaction is None:
+        from fastapi import HTTPException
+        raise HTTPException(404, "Help answer not found.")
+    interaction.helpful = data.helpful
+    db.commit()
+    return {"saved": True}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { FileText, MessageCircle, Search, X } from "lucide-react";
 import { getErrorMessage, request } from "./api";
+import { HelpLink } from "./HelpSystem";
 
 export type FileSearchHit = {
   type: "file" | "public_document";
@@ -95,7 +96,7 @@ export default function WorkspaceFinder({ token, initialQuery, onClose, onOpenFi
   const hasResults = visibleFiles.length + visiblePublicDocuments.length + visibleChats.length > 0;
   return <div className="finder-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="finder-panel" role="dialog" aria-modal="true" aria-labelledby="finder-title">
-      <header className="finder-heading"><div><h2 id="finder-title"><Search size={20}/> Find files or chats</h2><p>Describe what you remember. Exact file names are not needed.</p></div><button className="icon-button" type="button" aria-label="Close search" onClick={onClose}><X size={19}/></button></header>
+      <header className="finder-heading"><div><div className="help-section-heading"><h2 id="finder-title"><Search size={20}/> Find files or chats</h2><HelpLink helpId="workspace.search"/></div><p>Describe what you remember. Exact file names are not needed.</p></div><button className="icon-button" type="button" aria-label="Close search" onClick={onClose}><X size={19}/></button></header>
       <form className="finder-form" onSubmit={(event) => void search(event)}>
         <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="For example: the letter about a payment deadline" maxLength={500}/>
         <button className="admin-primary" type="submit" disabled={busy || query.trim().length < 2}>{busy ? "Searching…" : "Search"}</button>

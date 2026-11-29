@@ -1,6 +1,6 @@
 # Database migration rollback guide
 
-Prefer a forward corrective migration for production. A downgrade changes the schema and can permanently discard user records. Before any downgrade, stop API/worker writes, take a Neon restore point/branch, export the listed tables (custom-format `pg_dump` or a verified equivalent), and prove the downgrade/restore sequence on a production-data copy. Preserve payment and audit evidence according to the applicable retention requirements. This table follows the Alembic chain through `0027`.
+Prefer a forward corrective migration for production. A downgrade changes the schema and can permanently discard user records. Before any downgrade, stop API/worker writes, take a Neon restore point/branch, export the listed tables (custom-format `pg_dump` or a verified equivalent), and prove the downgrade/restore sequence on a production-data copy. Preserve payment and audit evidence according to the applicable retention requirements. This table follows the Alembic chain through `0029`.
 
 | Revision | Downgrade data loss / effect | Export before downgrade |
 |---|---|---|
@@ -41,3 +41,6 @@ Prefer a forward corrective migration for production. A downgrade changes the sc
 4. Run the downgrade only on a disposable copy first. Compare schema, row counts, representative user records and foreign-key integrity. Rehearse restoring the export.
 5. Obtain the production owner’s approval, apply the maintenance action, run application smoke checks, and verify the stored Alembic revision.
 6. If anything differs from the rehearsal, stop and restore/switch to the preserved Neon branch. Record operator, timestamp, command, revision and outcome.
+
+| `0028` help language preference | Drops `users.help_language`; users lose their saved help display language and return to English. | Export the `users` table or user IDs and `help_language` values. |
+| `0029` help assistant interactions | Deletes help questions and yes/no feedback. | Export `help_interactions` if support review is required; question text is automatically cleared after 30 days. |

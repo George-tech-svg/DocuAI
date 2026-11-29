@@ -14,6 +14,12 @@ services:
         sync: false
       - key: DEEPSEEK_MODEL
         value: deepseek-flash
+      - key: HELP_MODEL
+        value: deepseek-flash
+      - key: HELP_DAILY_USER_LIMIT
+        value: "50"
+      - key: HELP_DAILY_IP_LIMIT
+        value: "200"
       - key: FRONTEND_ORIGIN
         value: https://docuai-jet.vercel.app
       - key: PRIVACY_EXPORT_MAX_MB

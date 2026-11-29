@@ -303,9 +303,9 @@ After adding or changing backend environment variables, redeploy the relevant Ve
 
 ### Database migrations
 
-The current migration head is `0027`. See [ROLLBACK.md](ROLLBACK.md) before downgrading and [BACKUP_RESTORE.md](BACKUP_RESTORE.md) before a Neon recovery. The `0027` worker heartbeat table must be applied before `/api/v1/deep-health` can report worker readiness.
+The current migration head is `0029`. See [ROLLBACK.md](ROLLBACK.md) before downgrading and [BACKUP_RESTORE.md](BACKUP_RESTORE.md) before a Neon recovery. The latest revisions add help language preferences and section-scoped assistant feedback.
 
-The SQLAlchemy schema is migrated with Alembic. Run `npm run migrate` from the repository root after pulling a change that adds or modifies a database table/column and before using that backend version. The migration script invokes Alembic from the backend directory. Migration history is in `backend/migrations/versions/`; it covers the initial schema, compatibility fixes, document processing, privacy, organizations, business/school/legal tools, automations, and billing entitlements. The latest repository migration is `0025_money_and_limits.py`. Before applying migrations to production, confirm the database backup and rollback plan, and verify the target revision in `alembic_version`.
+The SQLAlchemy schema is migrated with Alembic. Run `npm run migrate` from the repository root after pulling a change that adds or modifies a database table/column and before using that backend version. The migration script invokes Alembic from the backend directory. Migration history is in `backend/migrations/versions/`; it covers the initial schema, compatibility fixes, document processing, privacy, organizations, business/school/legal tools, automations, billing entitlements, operational readiness, and help preferences. The latest repository migration is `0029_help_assistant.py`. Before applying migrations to production, confirm the database backup and rollback plan, and verify the target revision in `alembic_version`.
 
 Do not run ad-hoc SQL to create the first administrator. Use the first-admin setup page and configured bootstrap code. The database migration is not a substitute for Google, Cloudinary, DeepSeek, or Daraja configuration.
 
@@ -820,3 +820,6 @@ The worker sends one expiry reminder within three days, then places expired subs
 
 Unit checks for entitlement boundaries are in `backend/tests/test_entitlements.py`. The test environment must have the dependencies in `backend/requirements.txt` installed before running the suite.
 
+
+
+Latest migration: `0029_help_assistant.py` stores section-scoped help interactions and feedback.

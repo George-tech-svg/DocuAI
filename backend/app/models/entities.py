@@ -26,12 +26,24 @@ class User(Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_superuser: Mapped[bool] = mapped_column(Boolean, default=False)
     answer_language: Mapped[str] = mapped_column(String(8), default='auto', server_default='auto')
+    help_language: Mapped[str] = mapped_column(String(2), nullable=False, default='en', server_default='en')
     admin_totp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
     admin_totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     knowledge_bases = relationship('KnowledgeBase', back_populates='user', cascade='all, delete-orphan')
     conversations = relationship('Conversation', back_populates='user', cascade='all, delete-orphan')
+
+class HelpInteraction(Base):
+    __tablename__ = 'help_interactions'
+    __table_args__ = (Index('ix_help_interactions_user_created', 'user_id', 'created_at'),)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    help_id: Mapped[str] = mapped_column(String(100))
+    language: Mapped[str] = mapped_column(String(2))
+    question_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    helpful: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
 
 class KnowledgeBase(Base):
     __tablename__ = 'knowledge_bases'
