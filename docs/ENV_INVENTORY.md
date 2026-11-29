@@ -34,6 +34,7 @@ This is the source of truth for runtime environment names. `scripts/check_env_in
 | `AUTH_COOKIE_SECURE` | Public | API | Secure-cookie flag; default `true`. |
 | `TERMS_VERSION` | Public | API | Current terms acceptance version. |
 | `PRIVACY_POLICY_VERSION` | Public | API | Current privacy notice version. |
+| `POLICIES_REVIEWED` | Public | API | Set to `true` only after Kenyan legal review; otherwise public policy pages show a draft banner. Default `false`. |
 | `PRIVACY_EXPORT_MAX_MB` | Public | API, worker | Maximum privacy export size; default `500`. |
 | `BIRD_API_KEY` | Secret | API, worker | Bird API credential for WhatsApp. |
 | `BIRD_WORKSPACE_ID` | Public | API, worker | Bird workspace identifier. |

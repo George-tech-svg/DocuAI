@@ -53,6 +53,11 @@ def run_job(job: Job):
     job_id = job.id
     payload = job.payload if isinstance(job.payload, dict) else {}
     document_id = payload.get('document_id')
+    if job.type == 'notify_policy_update':
+        from app.services.policy_notifications import notify_policy_users
+        with SessionLocal() as db:
+            notify_policy_users(db, UUID(str(payload['policy_document_id'])))
+        return
     if job.type == 'translate_document':
         import asyncio
         from app.models.entities import TranslationRun

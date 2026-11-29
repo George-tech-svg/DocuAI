@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.core.security import get_token_subject, TokenValidationError
 from app.models.user import User
-from app.models.entities import PrivacyConsent
+from app.models.entities import PolicyDocument, PrivacyConsent
 from app.core.config import get_settings
 from sqlalchemy import select, exists
 from datetime import datetime, timezone
@@ -37,15 +37,18 @@ def current_user(request: Request, db: Session=Depends(get_db)) -> User:
     if not user or not user.is_active:
         raise HTTPException(401, 'Invalid or inactive account')
     allowed_notice_paths = {'/api/v1/auth/me', '/api/v1/auth/logout', '/api/v1/privacy/notices',
-                            '/api/v1/privacy/consent/status', '/api/v1/privacy/consent'}
+                            '/api/v1/privacy/consent/status', '/api/v1/privacy/consent',
+                            '/api/v1/policies/acceptance/status', '/api/v1/policies/accept'}
     path = request.url.path
     if path not in allowed_notice_paths and not path.endswith('/auth/me') and '/privacy/' not in path:
         settings = get_settings()
-        policies = [('terms', settings.TERMS_VERSION), ('privacy', settings.PRIVACY_POLICY_VERSION)]
-        accepted = all(db.scalar(select(exists().where(PrivacyConsent.user_id == user.id,
-            PrivacyConsent.policy == policy, PrivacyConsent.version == version))) for policy, version in policies)
-        if not accepted:
-            raise HTTPException(428, 'Please review and accept the current Terms and Privacy Notice to continue.')
+        policies = db.scalars(select(PolicyDocument).where(PolicyDocument.is_current.is_(True),
+            PolicyDocument.requires_acceptance.is_(True), PolicyDocument.applies_to == 'all')).all()
+        for policy in policies:
+            accepted = db.scalar(select(exists().where(PrivacyConsent.user_id == user.id,
+                PrivacyConsent.policy == policy.slug, PrivacyConsent.version == policy.version)))
+            if not accepted:
+                raise HTTPException(428, f'POLICY_ACCEPTANCE_REQUIRED:{policy.slug}')
     return user
 
 def admin_user(user: User=Depends(current_user)) -> User:

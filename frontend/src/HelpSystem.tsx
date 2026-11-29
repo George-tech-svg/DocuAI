@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BookOpen, ChevronRight, HelpCircle, Search, X, Minus, Send, ThumbsUp, ThumbsDown } from "lucide-react";
 import { request } from "./api";
 import AssistantMessage from "./AssistantMessage";
+import { CookieStorageNotice, PoliciesFooter, PolicyAcceptancePrompt } from "./PolicyShared";
 import { HELP_AREAS, HELP_IDS, HELP_REGISTRY } from "./helpRegistry";
 import type { HelpArea, HelpId, HelpLanguage } from "./helpRegistry";
 
@@ -113,7 +114,7 @@ export function HelpProvider({ children }: { children: ReactNode }) {
     setDrawerOpen(false);
   }, []);
   const context = useMemo(() => ({ activeHelpId, assistantOpen, assistantMinimized, pendingHelpId, chatScreenOpen, language, openHelp, closeHelp, openAssistant, closeAssistant, minimizeAssistant, restoreAssistant, switchAssistantSection, showFullHelp, setChatScreenOpen, setCurrentHelpId, setLanguage, hydrateLanguage, openHelpCenter }), [activeHelpId, assistantOpen, assistantMinimized, pendingHelpId, chatScreenOpen, language, openHelp, closeHelp, openAssistant, closeAssistant, minimizeAssistant, restoreAssistant, switchAssistantSection, showFullHelp, setCurrentHelpId, setLanguage, hydrateLanguage, openHelpCenter]);
-  return <HelpContext.Provider value={context}>{children}<HelpDrawer open={drawerOpen} triggerRef={triggerRef}/><HelpAssistantDialog triggerRef={triggerRef}/>{!chatScreenOpen && (!assistantOpen || assistantMinimized) && <HelpAssistantLauncher/>}</HelpContext.Provider>;
+  return <HelpContext.Provider value={context}>{children}<PoliciesFooter/><CookieStorageNotice/><PolicyAcceptancePrompt/><HelpDrawer open={drawerOpen} triggerRef={triggerRef}/><HelpAssistantDialog triggerRef={triggerRef}/>{!chatScreenOpen && (!assistantOpen || assistantMinimized) && <HelpAssistantLauncher/>}</HelpContext.Provider>;
 }
 
 function helpActionPhrase(language: HelpLanguage) {

@@ -15,6 +15,7 @@ from app.db.session import get_db
 from app.models.entities import AuditEvent, Conversation, Document, KnowledgeBase, Organization, OrganizationInvite, OrganizationMember, SchoolStudentRoster, Subscription, SubscriptionPlan, User
 from app.models.user import User as UserModel
 from app.services.permissions import can, require_organization_role
+from app.services.policy_acceptance import require_policy_acceptance
 
 router = APIRouter(prefix='/organizations', tags=['Organizations'])
 ORG_TYPES = {'business', 'school', 'sacco', 'ngo', 'law_firm', 'other'}
@@ -72,6 +73,8 @@ def my_organizations(user: UserModel = Depends(current_user), db: Session = Depe
 @router.post('', status_code=201)
 def create_organization(data: OrganizationCreate, user: UserModel = Depends(current_user), db: Session = Depends(get_db)):
     if data.type not in ORG_TYPES: raise HTTPException(422, 'Choose a valid organization type.')
+    require_policy_acceptance(db, user, 'organization-admin')
+    if data.type == 'school': require_policy_acceptance(db, user, 'children-schools')
     org = Organization(name=data.name.strip(), type=data.type, created_by=user.id)
     db.add(org); db.flush()
     db.add(OrganizationMember(organization_id=org.id, user_id=user.id, role='owner'))

@@ -5,8 +5,9 @@ import { getErrorMessage, request } from "./api";
 import AdminSecuritySettings from "./AdminSecuritySettings";
 import { HelpLink } from "./HelpSystem";
 import LanguageGlossaryAdmin from "./LanguageGlossaryAdmin";
+import PolicyAdminPanel from "./PolicyAdminPanel";
 
-type Tab = "overview" | "members" | "activity" | "plans" | "costs" | "subscriptions" | "payments" | "payment-recovery" | "jobs" | "library" | "answer-reports" | "security" | "audit" | "language-glossary";
+type Tab = "overview" | "members" | "activity" | "plans" | "costs" | "subscriptions" | "payments" | "payment-recovery" | "jobs" | "library" | "answer-reports" | "security" | "audit" | "language-glossary" | "policies";
 type Overview = { members_total: number; members_active: number; documents_total: number; documents_ready: number; documents_failed: number; conversations_total: number; questions_total: number; questions_last_7_days: number; subscriptions_active: number; subscriptions_expiring: number; payments_total: number; payments_pending: number; revenue_kes: number; mpesa_ready: boolean; google_ready: boolean; ai_ready: boolean; storage_ready: boolean };
 type Plan = { id: string; name: string; description: string; price_kes: number; duration_days: number; is_active: boolean; plan_type: 'free'|'personal'|'individual'|'business'|'organization'|'school'|'law_firm'; entitlements: Record<string,unknown> };
 type BillingOrganization={id:string;name:string;type:string};
@@ -38,6 +39,7 @@ const tabs: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "jobs", label: "Jobs", icon: Activity },
   { id: "library", label: "Library", icon: BookOpen },
   { id: "language-glossary", label: "Language glossary", icon: Languages },
+  { id: "policies", label: "Policies", icon: FileText },
   { id: "answer-reports", label: "Answer reports", icon: Flag },
   { id: "security", label: "Security", icon: ShieldCheck },
   { id: "audit", label: "Audit log", icon: ScrollText },
@@ -253,6 +255,7 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
         )}
         {tab === "security" && <><div className="admin-section-heading"><div><div className="help-section-heading"><h2>Administrator security</h2><HelpLink helpId="admin.security"/></div><p>Set up password recovery for your administrator account.</p></div></div><AdminSecuritySettings token={token}/></>}
         {tab === "language-glossary" && <LanguageGlossaryAdmin token={token}/>}
+        {tab === "policies" && <PolicyAdminPanel token={token}/>}
         {tab === "audit" && <><div className="admin-section-heading"><div><div className="help-section-heading"><h2>Permanent platform audit log</h2><HelpLink helpId="admin.audit"/></div><p>Append-only records of admin actions, consent, data exports, deletions, and security events.</p></div><button className="admin-secondary" disabled={loading} onClick={()=>void load('audit')}>Refresh</button></div><div className="admin-list">{auditEvents.map(item=><article className="admin-row" key={item.id}><div className="admin-row-main"><strong>{item.action.replaceAll('_',' ')}</strong><span>{item.actor_email??'System'} · {item.resource_type}{item.resource_id?` · ${item.resource_id}`:''}</span><small>{JSON.stringify(item.details)}</small></div><time>{new Date(item.created_at).toLocaleString()}</time></article>)}{!loading&&auditEvents.length===0&&<p className="admin-note">No platform audit events recorded.</p>}</div></>}
         {tab === "members" && <>
           <div className="admin-section-heading"><div><div className="help-section-heading"><h2>Members</h2><HelpLink helpId="admin.members"/></div><p>Review accounts and control workspace access.</p></div></div>

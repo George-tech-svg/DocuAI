@@ -4251,6 +4251,52 @@
     },
     "area": "Admin"
   },
+  "policies.hub": {
+    "en": {
+      "title": "Policies Hub",
+      "whatItIs": "Find DocuMind terms and policies in English or Kiswahili.",
+      "whenToUse": "Use it to understand how the app works and handles data.",
+      "steps": ["Choose a policy from a group or search.", "Use EN or SW to change language.", "Open version history to review an earlier copy."],
+      "tips": [],
+      "watchOut": ["Policy drafts are marked until an advocate reviews them."],
+      "related": ["policies.data-rights"],
+      "quickQuestions": ["Where are the privacy terms?", "How do I change language?", "Can I print a policy?"]
+    },
+    "sw": {
+      "title": "Kitovu cha Sera",
+      "whatItIs": "Pata masharti na sera za DocuMind kwa Kiingereza au Kiswahili.",
+      "whenToUse": "Tumia kuelewa programu na matumizi ya data.",
+      "steps": ["Chagua sera kwenye kundi au utafute.", "Tumia EN au SW kubadilisha lugha.", "Fungua historia kuona nakala ya zamani."],
+      "tips": [],
+      "watchOut": ["Rasimu huwekewa alama hadi wakili azikague."],
+      "related": ["policies.data-rights"],
+      "quickQuestions": ["Masharti ya faragha yako wapi?", "Ninabadilishaje lugha?", "Naweza kuchapisha sera?"]
+    },
+    "area": "Policies"
+  },
+  "policies.data-rights": {
+    "en": {
+      "title": "Data Rights",
+      "whatItIs": "Learn how to export your data or request deletion.",
+      "whenToUse": "Use it when you need a copy or want to remove information.",
+      "steps": ["Open Account settings.", "Request an export or account deletion.", "Check request progress in the same section."],
+      "tips": [],
+      "watchOut": ["Some records may stay for a lawful reason."],
+      "related": ["policies.hub", "policies.privacy"],
+      "quickQuestions": ["How do I download my data?", "How do I delete a file?", "How can I contact the ODPC?"]
+    },
+    "sw": {
+      "title": "Haki za Data",
+      "whatItIs": "Jifunze kupakua data yako au kuomba ifutwe.",
+      "whenToUse": "Tumia unapohitaji nakala au kuondoa taarifa.",
+      "steps": ["Fungua Mipangilio ya Akaunti.", "Omba kupakua au kufuta akaunti.", "Kagua maendeleo kwenye sehemu hiyo."],
+      "tips": [],
+      "watchOut": ["Baadhi ya rekodi zinaweza kubaki kwa sababu halali."],
+      "related": ["policies.hub", "policies.privacy"],
+      "quickQuestions": ["Napakuaje data yangu?", "Ninafutaje hati?", "Nawasilianaje na ODPC?"]
+    },
+    "area": "Policies"
+  },
   "admin.security": {
     "en": {
       "title": "Administrator security",

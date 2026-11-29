@@ -30,8 +30,12 @@ from app.schemas.school_tools import (CBCPlanOutput, CBCPlanRequest, ClassMessag
 from app.services.ai_provider import active_model_name, get_ai_provider
 from app.services.entitlements import require_feature, record_ai_estimate, enforce_limit
 from app.services.permissions import can
+from app.services.policy_acceptance import require_policy_acceptance
 
-router = APIRouter(prefix='/school', tags=['Schools and students'])
+def _school_terms(user: UserModel = Depends(current_user), db: Session = Depends(get_db)):
+    require_policy_acceptance(db, user, 'children-schools')
+
+router = APIRouter(prefix='/school', tags=['Schools and students'], dependencies=[Depends(_school_terms)])
 
 
 def _school_org(db: Session, user: UserModel, org_id: UUID | None, action: str = 'chat'):

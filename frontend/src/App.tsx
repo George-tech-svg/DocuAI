@@ -36,6 +36,7 @@ import { getErrorMessage, request } from "./api";
 import AssistantMessage from "./AssistantMessage";
 import WorkspaceFinder, { type ChatSearchHit, type FileSearchHit } from "./WorkspaceFinder";
 import { HelpAssistantTrigger, HelpCenterPage, HelpLink, useHelp } from "./HelpSystem";
+import PoliciesHubPage from "./PoliciesHubPage";
 const AdminDashboard = lazy(() => import("./AdminDashboard"));
 const BillingPage = lazy(() => import("./BillingPage"));
 const TermsPrivacy = lazy(() => import("./TermsPrivacy"));
@@ -187,6 +188,7 @@ export default function App() {
   const [privacyExportBusy,setPrivacyExportBusy]=useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [activePage, setActivePage] = useState<"workspace" | "admin" | "billing" | "settings" | "upcoming" | "library" | "organizations" | "data-processing" | "tools" | "schools" | "legal" | "help" | "language">(() => window.location.pathname === "/help" ? "help" : window.location.pathname === "/language" ? "language" : "workspace");
+  const [policyPath, setPolicyPath] = useState(() => window.location.pathname.startsWith('/policies') ? window.location.pathname : '');
   const [languageDocumentId, setLanguageDocumentId] = useState<string | undefined>();
   const help = useHelp();
   const [legalPage, setLegalPage] = useState<"terms" | "privacy" | null>(null);
@@ -219,7 +221,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const syncPath = () => setActivePage(window.location.pathname === "/help" ? "help" : window.location.pathname === "/language" ? "language" : "workspace");
+    const syncPath = () => { const path=window.location.pathname; setPolicyPath(path.startsWith('/policies')?path:''); setActivePage(path === "/help" ? "help" : path === "/language" ? "language" : "workspace"); };
     window.addEventListener("popstate", syncPath);
     return () => window.removeEventListener("popstate", syncPath);
   }, []);
@@ -1301,13 +1303,15 @@ export default function App() {
     } catch (error) { setErrorMessage(getErrorMessage(error)); }
   }
 
+  if (policyPath.startsWith('/policies')) return <PoliciesHubPage initialPath={policyPath}/>;
+
   if (legalPage) {
     return <Suspense fallback={<div className="app-loading" role="status">Loading…</div>}><TermsPrivacy document={legalPage} onOpen={setLegalPage} onBack={() => setLegalPage(null)} /></Suspense>;
   }
 
   if (sessionChecking) return <div className="app-loading" role="status">Checking your secure session…</div>;
 
-  if (activePage === "help") return <HelpCenterPage onBack={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); }} onOpenPolicies={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); setLegalPage("privacy"); }} />;
+  if (activePage === "help") return <HelpCenterPage onBack={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); }} onOpenPolicies={() => { window.history.pushState({}, "", "/policies"); setPolicyPath('/policies'); }} />;
   if (activePage === "language" && token) return <Suspense fallback={<div className="app-loading" role="status">Loading language tools…</div>}><LanguagePage token={token} knowledgeBases={knowledgeBases} initialDocumentId={languageDocumentId} onBack={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); }} /></Suspense>;
 
   if (activePage === 'data-processing' && token) return <Suspense fallback={<div className="app-loading" role="status">Loading data processing details…</div>}><DataProcessingPage token={token} onBack={() => setActivePage(consentRequired ? 'workspace' : 'settings')} /></Suspense>;
@@ -1361,8 +1365,8 @@ export default function App() {
           <input type="password" required minLength={16} maxLength={256} autoComplete="off" placeholder="Private setup code" value={adminSetupCode} onChange={(event) => setAdminSetupCode(event.target.value)} />
           <div className="auth-terms">
             <label><input type="checkbox" required checked={hasAcceptedTerms} onChange={(event) => setHasAcceptedTerms(event.target.checked)} /><span>I agree to the</span></label>
-            <button type="button" onClick={() => openLegalPage("terms")}>Terms of Service</button><span>and</span>
-            <button type="button" onClick={() => openLegalPage("privacy")}>Privacy Notice</button><span>.</span>
+            <a href="/policies/terms-of-service" target="_blank" rel="noreferrer">Terms of Service</a><span>and</span>
+            <a href="/policies/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a><span>.</span>
           </div>
           {errorMessage && <p className="error">{errorMessage}</p>}
           <button disabled={isBusy}>{isBusy ? "Please wait..." : "Register first administrator"}</button>
@@ -1382,9 +1386,9 @@ export default function App() {
                 <input type="checkbox" required checked={hasAcceptedTerms} onChange={(event) => setHasAcceptedTerms(event.target.checked)} />
                 <span>I agree to the</span>
               </label>
-              <button type="button" onClick={() => openLegalPage("terms")}>Terms of Service</button>
+              <a href="/policies/terms-of-service" target="_blank" rel="noreferrer">Terms of Service</a>
               <span>and</span>
-              <button type="button" onClick={() => openLegalPage("privacy")}>Privacy Notice</button>
+              <a href="/policies/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a>
               <span>.</span>
             </div>
           )}
@@ -1480,7 +1484,7 @@ export default function App() {
         <section className="settings-detail"><div className="help-section-heading"><h2>Plan and billing</h2><HelpLink helpId="billing.plans"/></div><p>Review your plan or subscription payment status.</p><button type="button" onClick={() => { setBillingOrganizationId(null); setActivePage("billing"); }}><CreditCard size={16} /> Open plan &amp; billing</button></section>
         <Suspense fallback={<section className="settings-detail" role="status">Loading WhatsApp settings…</section>}><WhatsAppSettings token={token} /></Suspense>
         <Suspense fallback={<section className="settings-detail" role="status">Loading automation settings…</section>}><AutomationSettings token={token} /></Suspense>
-        <section className="settings-detail"><div className="help-section-heading"><h2>Legal and privacy</h2><HelpLink helpId="privacy.data-rights"/></div><div className="settings-links"><button type="button" onClick={() => openLegalPage("terms")}>Read Terms of service</button><button type="button" onClick={() => openLegalPage("privacy")}>Read Privacy notice</button></div></section>
+        <section className="settings-detail"><div className="help-section-heading"><h2>Policies and privacy</h2><HelpLink helpId="privacy.data-rights"/></div><div className="settings-links">{[['terms-of-service','Terms of service'],['privacy-policy','Privacy policy'],['cookies-local-storage','Cookies and local storage'],['acceptable-use','Acceptable use'],['ai-accuracy','AI and accuracy'],['billing-refunds','Billing and refunds'],['data-processing-providers','Data processing and providers'],['data-rights-deletion','Data rights and deletion'],['security','Security'],['children-schools','Children and schools'],['professional-users','Professional users'],['library-content','Library content'],['whatsapp-messaging','WhatsApp messaging'],['complaints-contact','Complaints and contact'],['organization-admin','Organization admins']].map(([slug,label])=><a key={slug} href={`/policies/${slug}`}>{label}</a>)}</div></section>
         <section className="settings-detail"><div className="help-section-heading"><h2>Data processing</h2><HelpLink helpId="privacy.data-processing"/></div><p>Review which service providers process information and what each provider is used for.</p><button type="button" onClick={() => setActivePage("data-processing")}>Open data processing page</button></section>
         <section className="settings-detail privacy-export-card"><div className="help-section-heading"><h2>Download all my data</h2><HelpLink helpId="privacy.export"/></div><p>Prepare a ZIP containing your personal folder metadata, original files, conversation JSON and PDF exports. Organization-owned data is excluded.</p><button className="admin-secondary" type="button" disabled={privacyExportBusy} onClick={()=>void requestPersonalExport()}>{privacyExportBusy?'Requesting export…':'Request my data ZIP'}</button><button type="button" onClick={()=>void refreshPrivacyExports()}>Refresh export status</button><div className="privacy-export-list">{privacyExports.map(item=><p key={item.id}><strong>{item.status}</strong> · {new Date(item.created_at).toLocaleString()} {item.error&&<span className="error"> · {item.error}</span>}{item.download_url&&<a href={item.download_url} rel="noreferrer">Download ZIP</a>}</p>)}</div></section>
         <section className="settings-detail privacy-danger-zone"><div className="help-section-heading"><h2>Delete my account and personal data</h2><HelpLink helpId="privacy.account-deletion"/></div><p>This queues removal of your account, personal folders, original files, vectors, conversations, reminders, and linked WhatsApp account. Transfer or delete organizations you own first. Permanent audit records retain minimal identifiers as evidence of the deletion.</p><button className="danger-button" type="button" onClick={()=>void requestAccountDeletion()}>Request account deletion</button>{errorMessage&&<p className="error" role="alert">{errorMessage}</p>}{successMessage&&<p role="status">{successMessage}</p>}</section>
@@ -2036,6 +2040,7 @@ export default function App() {
               <button className="icon-button" aria-label="Close uploads" onClick={() => setIsUploadPanelOpen(false)} disabled={isBusy}><X /></button>
             </div>
             {selectedKnowledgeBase?.is_sensitive && <p className="sensitive-upload-warning" role="alert"><strong>Private folder.</strong> When you ask a question, file text may be sent to our AI service. Only add private files if your team allows this.</p>}
+            <p className="policy-context-link"><a href="/policies/acceptable-use">Read the Acceptable Use Policy</a></p>
             <label className={`upload ${isBusy ? "disabled" : ""}`}>
               <Upload size={21} />
               <strong>{isBusy ? busyMessage : "Choose files to upload"}</strong>

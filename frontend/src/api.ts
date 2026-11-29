@@ -111,6 +111,11 @@ export async function request<T>(
 
         if (typeof data.detail === "string") {
           message = data.detail;
+          const policyMatch = message.match(/^POLICY_ACCEPTANCE_REQUIRED:([a-z0-9-]+)$/);
+          if (policyMatch) {
+            window.dispatchEvent(new CustomEvent('documind:policy-required', {detail:{slug:policyMatch[1]}}));
+            message = 'Please review and accept the required policy to continue.';
+          }
         } else if (Array.isArray(data.detail) && data.detail.length > 0) {
           message = data.detail
             .map((issue) => {

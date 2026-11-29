@@ -549,9 +549,35 @@ class PrivacyConsent(Base):
     __table_args__ = (UniqueConstraint('user_id', 'policy', 'version', name='uq_privacy_consent_user_policy_version'),)
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
-    policy: Mapped[str] = mapped_column(String(30), nullable=False)
+    policy: Mapped[str] = mapped_column(String(80), nullable=False)
     version: Mapped[str] = mapped_column(String(40), nullable=False)
+    ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, nullable=False)
+
+class PolicyDocument(Base):
+    __tablename__ = 'policy_documents'
+    __table_args__ = (
+        UniqueConstraint('slug', 'version', name='uq_policy_documents_slug_version'),
+        Index('ix_policy_documents_current_order', 'is_current', 'category', 'sort_order'),
+      Index('uq_policy_documents_slug_current', 'slug', unique=True, postgresql_where=text('is_current')),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    slug: Mapped[str] = mapped_column(String(80), index=True)
+    title_en: Mapped[str] = mapped_column(String(180))
+    title_sw: Mapped[str] = mapped_column(String(180))
+    body_en: Mapped[str] = mapped_column(Text)
+    body_sw: Mapped[str] = mapped_column(Text)
+    summary_en: Mapped[str] = mapped_column(String(500))
+    summary_sw: Mapped[str] = mapped_column(String(500))
+    version: Mapped[str] = mapped_column(String(40))
+    effective_from: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')
+    requires_acceptance: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    applies_to: Mapped[str] = mapped_column(String(32), default='all', server_default='all')
+    category: Mapped[str] = mapped_column(String(32), default='basics', server_default='basics')
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    change_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 class SecurityCounter(Base):
     __tablename__ = 'security_counters'

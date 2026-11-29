@@ -27,6 +27,7 @@ from app.schemas.legal_tools import (LEGAL_WARNING, CitationCheckRequest, Contra
 from app.services.ai_provider import active_model_name, get_ai_provider
 from app.services.embeddings import embed_texts
 from app.services.permissions import can
+from app.services.policy_acceptance import require_policy_acceptance
 from app.services.entitlements import require_feature, record_ai_estimate, enforce_limit
 
 router = APIRouter(prefix='/legal', tags=['Legal professionals'])
@@ -303,6 +304,7 @@ def list_matters(user:UserModel=Depends(current_user),db:Session=Depends(get_db)
 
 @router.post('/matters',status_code=201)
 def create_matter(data:MatterCreateRequest,user:UserModel=Depends(current_user),db:Session=Depends(get_db)):
+    require_policy_acceptance(db,user,'professional-users')
     org=db.get(Organization,data.organization_id)
     if not org or org.type!='law_firm' or not can(user,'manage_folders',org,db):
         raise HTTPException(404,'Law-firm workspace not found or access denied.')

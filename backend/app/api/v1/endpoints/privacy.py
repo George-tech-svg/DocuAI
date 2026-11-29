@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,7 +11,8 @@ from app.api.dependencies import current_user
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models.entities import (AuditEvent, DataDeletionRequest, DataExportRequest, Job,
-    Organization, OrganizationMember, PrivacyConsent, User)
+    Organization, OrganizationMember, PolicyDocument, PrivacyConsent, User)
+from app.services.security_controls import _private_hash
 
 router = APIRouter(prefix='/privacy', tags=['Privacy and data rights'])
 
@@ -58,23 +59,35 @@ def notices():
 
 @router.get('/consent/status')
 def consent_status(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    settings = get_settings()
-    terms = _acceptance(db, user.id, 'terms', settings.TERMS_VERSION)
-    privacy = _acceptance(db, user.id, 'privacy', settings.PRIVACY_POLICY_VERSION)
-    return {'terms_version':settings.TERMS_VERSION, 'privacy_version':settings.PRIVACY_POLICY_VERSION,
+    policies = db.scalars(select(PolicyDocument).where(PolicyDocument.slug.in_(
+        ['terms-of-service','privacy-policy']), PolicyDocument.is_current.is_(True))).all()
+    by_slug = {row.slug:row for row in policies}
+    terms_policy, privacy_policy = by_slug.get('terms-of-service'), by_slug.get('privacy-policy')
+    terms = bool(terms_policy and _acceptance(db,user.id,terms_policy.slug,terms_policy.version))
+    privacy = bool(privacy_policy and _acceptance(db,user.id,privacy_policy.slug,privacy_policy.version))
+    return {'terms_version':terms_policy.version if terms_policy else '',
+            'privacy_version':privacy_policy.version if privacy_policy else '',
             'terms_accepted':terms, 'privacy_accepted':privacy, 'required':not (terms and privacy)}
 
 
 @router.post('/consent')
-def accept_current_notices(data: ConsentAccept, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def accept_current_notices(data: ConsentAccept, request: Request,
+                           user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not data.accept_terms or not data.accept_privacy:
         raise HTTPException(400, 'Accept both the current Terms and Privacy Notice to continue.')
-    settings, now = get_settings(), datetime.now(timezone.utc)
-    for policy, version in (('terms', settings.TERMS_VERSION), ('privacy', settings.PRIVACY_POLICY_VERSION)):
-        if not _acceptance(db, user.id, policy, version):
-            db.add(PrivacyConsent(user_id=user.id, policy=policy, version=version, accepted_at=now))
+    now = datetime.now(timezone.utc)
+    policies = db.scalars(select(PolicyDocument).where(PolicyDocument.slug.in_(
+        ['terms-of-service','privacy-policy']), PolicyDocument.is_current.is_(True))).all()
+    ip = request.client.host if request.client else 'unknown'
+    ip_hash = _private_hash('policy-acceptance-ip', ip)
+    if {row.slug for row in policies} != {'terms-of-service','privacy-policy'}:
+        raise HTTPException(503, 'Current policy documents are not available.')
+    for policy in policies:
+        if not _acceptance(db, user.id, policy.slug, policy.version):
+            db.add(PrivacyConsent(user_id=user.id, policy=policy.slug, version=policy.version,
+                ip_hash=ip_hash, accepted_at=now))
     db.add(AuditEvent(organization_id=None, actor_user_id=user.id, action='current_notices_accepted',
-        resource_type='user', resource_id=str(user.id), details={'terms_version':settings.TERMS_VERSION,'privacy_version':settings.PRIVACY_POLICY_VERSION}))
+        resource_type='user', resource_id=str(user.id), details={'versions':{row.slug:row.version for row in policies},'ip_hash':ip_hash}))
     db.commit()
     return {'required':False,'accepted_at':now}
 

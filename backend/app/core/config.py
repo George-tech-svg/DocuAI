@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     AUTH_COOKIE_SECURE: bool = True
     TERMS_VERSION: str = '2026-11-28'
     PRIVACY_POLICY_VERSION: str = '2026-11-28'
+    POLICIES_REVIEWED: str = 'false'
     PRIVACY_EXPORT_MAX_MB: int = Field(default=500, ge=10, le=2000)
     BIRD_API_KEY: str = ''
     BIRD_WORKSPACE_ID: str = ''

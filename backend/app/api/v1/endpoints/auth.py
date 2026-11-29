@@ -10,13 +10,13 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.api.dependencies import current_user
 from app.models.user import User
-from app.models.entities import PrivacyConsent, AuditEvent
+from app.models.entities import PrivacyConsent, PolicyDocument, AuditEvent
 from app.schemas.auth import UserRegistrationRequest, UserLogin, GoogleLoginRequest, AdminBootstrapRequest, AdminPasswordResetRequest, UserResponse, AuthResponse, AnswerLanguageUpdate
 from app.services.auth_service import register_user, authenticate_user, EmailAlreadyRegisteredError, AuthenticationError, GoogleOnlyAccountError
 from app.core.config import get_settings
 from app.core.security import hash_password, verify_password
 from app.services.security_controls import (CSRF_COOKIE, SESSION_COOKIE, clear_login_failures,
-    enforce_rate_limit, generate_totp_secret, login_locked, record_login_failure,
+    _private_hash, enforce_rate_limit, generate_totp_secret, login_locked, record_login_failure,
     set_session_cookies, verify_totp)
 from datetime import datetime, timezone
 from urllib.parse import quote
@@ -33,23 +33,28 @@ class AdminTotpCode(BaseModel):
 def _client_key(request: Request) -> str:
     return request.client.host if request.client else 'unknown'
 
-def _record_consents(db: Session, user: User):
-    settings = get_settings()
+def _record_consents(db: Session, user: User, request: Request):
     recorded = []
-    for policy, version in (('terms', settings.TERMS_VERSION), ('privacy', settings.PRIVACY_POLICY_VERSION)):
+    policies = db.scalars(select(PolicyDocument).where(
+        PolicyDocument.slug.in_(['terms-of-service','privacy-policy']),
+        PolicyDocument.is_current.is_(True))).all()
+    ip = request.client.host if request.client else 'unknown'
+    ip_hash = _private_hash('policy-acceptance-ip', ip)
+    for policy in policies:
         exists = db.scalar(select(PrivacyConsent.id).where(PrivacyConsent.user_id == user.id,
-            PrivacyConsent.policy == policy, PrivacyConsent.version == version).limit(1))
+            PrivacyConsent.policy == policy.slug, PrivacyConsent.version == policy.version).limit(1))
         if not exists:
-            db.add(PrivacyConsent(user_id=user.id, policy=policy, version=version,
-                accepted_at=datetime.now(timezone.utc)))
-            recorded.append((policy, version))
+            db.add(PrivacyConsent(user_id=user.id, policy=policy.slug, version=policy.version,
+                ip_hash=ip_hash, accepted_at=datetime.now(timezone.utc)))
+            recorded.append((policy.slug, policy.version))
     if recorded:
         db.add(AuditEvent(organization_id=None, actor_user_id=user.id, action='registration_notices_accepted',
             resource_type='user', resource_id=str(user.id), details={'policies':[{'policy':p,'version':v} for p,v in recorded]}))
 
-def _authenticated_response(user: User, response: Response, db: Session, accept_terms: bool = False):
+def _authenticated_response(user: User, response: Response, db: Session, accept_terms: bool = False, request: Request | None = None):
     if accept_terms:
-        _record_consents(db, user)
+        if request is not None:
+            _record_consents(db, user, request)
     if user.is_superuser:
         db.add(AuditEvent(organization_id=None, actor_user_id=user.id, action='admin_signed_in',
             resource_type='user', resource_id=str(user.id), details={}))
@@ -118,7 +123,7 @@ def bootstrap_admin(data: AdminBootstrapRequest, request: Request, response: Res
         db.add(user)
     db.commit()
     db.refresh(user)
-    return _authenticated_response(user, response, db, accept_terms=True)
+    return _authenticated_response(user, response, db, accept_terms=True, request=request)
 
 @router.post('/register', response_model=AuthResponse, response_model_exclude_none=True, status_code=201)
 def register(data: UserRegistrationRequest, request: Request, response: Response, db: Session=Depends(get_db)):
@@ -129,7 +134,7 @@ def register(data: UserRegistrationRequest, request: Request, response: Response
         if str(exc) == 'google':
             raise HTTPException(409, 'This email is already registered with Google. Please sign in with Google.')
         raise HTTPException(409, 'An account with this email already exists. Please log in.')
-    _record_consents(db, user)
+    _record_consents(db, user, request)
     db.commit()
     return AuthResponse(user=UserResponse.model_validate(user))
 
@@ -223,7 +228,7 @@ def google_login(data: GoogleLoginRequest, request: Request, response: Response,
         logger.exception('Unexpected failure while creating or linking a Google account')
         raise HTTPException(503, 'Google sign-in could not finish creating or linking this account. Please try again later.') from exc
 
-    return _authenticated_response(user, response, db, accept_terms=data.accept_terms)
+    return _authenticated_response(user, response, db, accept_terms=data.accept_terms, request=request)
 
 @router.post('/admin/password-reset')
 def admin_password_reset(data: AdminPasswordResetRequest, request: Request, db: Session=Depends(get_db)):

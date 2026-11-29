@@ -14,6 +14,7 @@ from app.models.entities import Job, User, WhatsAppLink, WhatsAppLinkChallenge, 
 from app.services.whatsapp_provider import provider_from_env, verify_standard_webhook
 from app.services.whatsapp_policy import command_kind, is_duplicate_message
 from app.services.security_controls import enforce_rate_limit, read_limited_body, request_ip_key
+from app.services.policy_acceptance import require_policy_acceptance
 
 router = APIRouter(prefix='/channels/whatsapp', tags=['WhatsApp'])
 
@@ -41,6 +42,7 @@ def link_status(user: User=Depends(current_user), db: Session=Depends(get_db)):
 
 @router.post('/link/request')
 def request_link(data: LinkRequest, user: User=Depends(current_user), db: Session=Depends(get_db)):
+    require_policy_acceptance(db, user, 'whatsapp-messaging')
     if not data.consent: raise HTTPException(422, 'Please agree to receive WhatsApp messages before linking your number.')
     phone = normalize_phone(data.phone)
     owner = db.scalar(select(WhatsAppLink.user_id).where(WhatsAppLink.phone_e164 == phone, WhatsAppLink.active.is_(True)))

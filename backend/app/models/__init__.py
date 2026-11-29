@@ -5,5 +5,5 @@ from app.models.entities import (
     LibraryCollection, LibraryDocument, LibraryChunk, LibraryUpdate,
     Organization, OrganizationMember, OrganizationInvite, AuditEvent,
     BusinessToolRun, VaultItem, ReceiptRecord, PayrollRate,
-    TranslationRun, LanguageGlossary,
+    TranslationRun, LanguageGlossary, PolicyDocument, PrivacyConsent,
 )

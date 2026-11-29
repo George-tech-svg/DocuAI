@@ -97,6 +97,7 @@ export default function BillingPage({ token, onBack, organizationId = null }: { 
         <div><span>YOUR ACCOUNT</span><div className="help-section-heading"><h1>Plan &amp; billing</h1><HelpLink helpId="billing.plans"/></div></div>
         <button className="admin-secondary" type="button" disabled={loading} onClick={() => void refresh()}><RefreshCw size={15} />{loading ? "Loading…" : "Refresh"}</button>
       </header>
+      <p className="policy-context-link"><a href="/policies/billing-refunds">Read billing and refunds policy</a></p>
       {error && <div className="admin-error" role="alert">{error}<button className="admin-secondary" type="button" onClick={() => void refresh()} disabled={loading}>Try again</button></div>}
       {loading && <div className="admin-note" role="status" aria-live="polite">Loading your plan and payment details…</div>}
       {message && <div className="billing-message" role="status"><CheckCircle2 size={17} />{message}</div>}
