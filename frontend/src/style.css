@@ -179,12 +179,31 @@ body { overflow: hidden; }
 
 .shell { display: flex; width: 100%; height: 100dvh; min-height: 0; overflow: hidden; background: #4a90e2; }
 aside { flex: 0 0 var(--sidebar-width, 285px); width: var(--sidebar-width, 285px); min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; background: #f0f3eb; border-right: 1px solid #d1dfd2; padding: 26px 18px; display: flex; flex-direction: column; gap: 18px; }
+@media (min-width: 901px) {
+  .shell > aside { box-sizing: border-box; flex: 0 0 min(var(--sidebar-width, 300px), 36vw); width: min(var(--sidebar-width, 300px), 36vw); max-width: 420px; overflow: hidden; padding: 14px 12px; gap: 10px; }
+  .shell > aside .folder-tree { flex: 1 1 0; width: 100%; min-height: 90px; }
+}
 .workspace-resizer { position: relative; z-index: 3; flex: 0 0 8px; width: 8px; cursor: col-resize; touch-action: none; background: transparent; }
 .workspace-resizer::after { position: absolute; inset: 0 3px; content: ""; border-radius: 4px; background: #bfd0dc; transition: background 120ms ease; }
 .workspace-resizer:hover::after, .workspace-resizer:focus-visible::after { background: #327fc1; }
 .workspace-resizer:focus-visible { outline: 2px solid #1e6092; outline-offset: -2px; }
 aside .brand { padding: 6px; }
-.smalltitle { font-size: 11px; font-weight: 800; color: #75877a; letter-spacing: 1.4px; margin-top: 14px; }
+.smalltitle { font-size: 11px; font-weight: 800; color: #75877a; letter-spacing: 1.4px; margin: 0; }
+.sidebar-section-heading { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
+.sidebar-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.sidebar-shortcuts .sidebar-library-link { min-height: 44px; min-width: 0; justify-content: flex-start; gap: 6px; padding: 7px; font-size: 12px; line-height: 1.25; }
+.sidebar-library-link span { min-width: 0; overflow-wrap: anywhere; }
+.sidebar-folder-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px; }
+.sidebar-folder-controls .organization-switcher { min-width: 0; margin: 0; }
+.sidebar-folder-controls .organization-switcher select { min-height: 40px; }
+.sidebar-manage-teams { min-height: 40px; padding: 7px 10px; border: 1px solid #d4ded8; border-radius: 8px; background: #fff; color: #294b5d; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.sidebar-create-folder { grid-column: 1 / -1; min-width: 0; }
+.sidebar-create-folder > summary { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 7px 10px; border: 1px solid #cbd8cf; border-radius: 8px; background: #e7ebe2; color: #425c4c; font-size: 13px; font-weight: 700; cursor: pointer; list-style: none; }
+.sidebar-create-folder > summary::-webkit-details-marker { display: none; }
+.sidebar-create-folder[open] > summary { margin-bottom: 8px; }
+.sidebar-create-folder .newkb { padding: 8px; border: 1px solid #d2dbd0; border-radius: 9px; background: #edf0e8; }
+.sidebar-create-folder .newkb h3 { margin: 0; font-size: 13px; }
+.sidebar-create-folder .sensitive-folder-option { min-height: 40px; padding: 7px 9px; font-size: 12px; }
 .newkb { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 8px; align-items: start; width: 100%; min-width: 0; }
 .newkb > input { grid-column: 1; grid-row: 1; width: 100%; min-width: 0; border: 1px solid #cbd9ce; border-radius: 9px; padding: 10px; background: #f7f8f2; color: #20382e; }
 .newkb > button { grid-column: 2; grid-row: 1; display: grid; width: 46px; min-height: 42px; place-items: center; padding: 10px; }
@@ -288,7 +307,7 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
 @media (max-width: 900px) {
   .workspace-resizer { display: none; }
   .shell { flex-direction: column; }
-  aside { flex: 0 0 auto; width: 100%; max-height: 34dvh; padding: 12px 16px; gap: 8px; }
+  aside { flex: 0 0 auto; width: 100%; max-height: 40dvh; padding: 10px 14px; gap: 7px; }
   aside .brand { font-size: 19px; }
   aside nav { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
   aside nav.folder-tree { flex: 1 1 auto; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
@@ -746,7 +765,12 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
     color: #36596f;
   }
 
-  .shell > aside .smalltitle { display: block; margin-top: 8px; }
+  .shell > aside .smalltitle { display: block; margin-top: 0; }
+  .shell > aside .sidebar-shortcuts { gap: 8px; }
+  .shell > aside .sidebar-shortcuts .sidebar-library-link { min-height: 46px; font-size: 12px; }
+  .shell > aside .sidebar-folder-controls { flex: 0 0 auto; }
+  .shell > aside .folder-tree { flex: 1 1 0; min-height: 120px; }
+  .shell > aside .sidebottom { flex: 0 0 auto; margin-top: 0; }
   .shell > aside .newkb { grid-area: auto; }
   .shell > aside .newkb input { height: 42px; }
   .shell > aside .newkb button { width: 42px; height: 42px; }

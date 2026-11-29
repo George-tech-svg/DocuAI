@@ -111,6 +111,10 @@ function friendlyUploadError(error: unknown): string {
   return message || "The upload could not be completed. Please try again.";
 }
 
+function sidebarWidthLimit() {
+  return Math.max(260, Math.min(420, Math.floor(window.innerWidth * 0.36)));
+}
+
 function ItemActionMenu({ label, open, onToggle, onClose, items }: {
   label: string;
   open: boolean;
@@ -281,7 +285,8 @@ export default function App() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const savedWidth = Number(localStorage.getItem("documind_sidebar_width"));
-    return Number.isFinite(savedWidth) && savedWidth >= 240 && savedWidth <= 560 ? savedWidth : 285;
+    const maxWidth = sidebarWidthLimit();
+    return Number.isFinite(savedWidth) && savedWidth >= 240 ? Math.min(savedWidth, maxWidth) : Math.min(300, maxWidth);
   });
   const [openItemMenuId, setOpenItemMenuId] = useState<string | null>(null);
   const [isHelpPanelOpen, setIsHelpPanelOpen] = useState(false);
@@ -344,6 +349,11 @@ export default function App() {
   const [deleteDialog, setDeleteDialog] = useState<DeleteDialogState | null>(null);
 
   useEffect(() => { localStorage.setItem("documind_sidebar_width", String(sidebarWidth)); }, [sidebarWidth]);
+  useEffect(() => {
+    const clampSidebar = () => setSidebarWidth((width) => Math.min(width, sidebarWidthLimit()));
+    window.addEventListener("resize", clampSidebar);
+    return () => window.removeEventListener("resize", clampSidebar);
+  }, []);
 
   /** Load the current user's knowledge bases from the API. */
   async function refreshKnowledgeBases() {
@@ -1551,7 +1561,7 @@ export default function App() {
 
       <aside
         className={isMobileSidebarOpen ? "mobile-sidebar-open" : ""}
-        style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
+        style={{ "--sidebar-width": `${Math.min(sidebarWidth, sidebarWidthLimit())}px` } as CSSProperties}
       >
         <div className="brand">
           <BookOpen /> DocuMind <span>AI</span>
@@ -1563,29 +1573,29 @@ export default function App() {
           onClick={() => setIsMobileSidebarOpen(false)}
         ><X size={20} /></button>
 
-        <div className="help-section-heading"><div className="smalltitle">FOLDERS</div><HelpLink helpId="workspace.folders"/></div>
-        <button type="button" className="sidebar-library-link" onClick={() => { setActivePage("library"); setIsMobileSidebarOpen(false); }}><BookOpen size={17}/> Public documents</button>
-        <button type="button" className="sidebar-library-link" onClick={() => { openLanguageTool(); setIsMobileSidebarOpen(false); }}><FileText size={17}/> Translate and summarise</button>
-        <label className="organization-switcher">Folders
-          <select value={activeOrganizationId} onChange={(event) => { clearCurrentConversation(); setActiveOrganizationId(event.target.value); setSelectedKnowledgeBaseId(""); setSelectedDocumentId(""); setDocuments([]); setChatScope("folder"); setConversationVisibility("private"); }}>
-            <option value="">Personal folders</option>
-            {organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
-          </select>
-        </label>
-        <button type="button" className="sidebar-library-link" onClick={() => { setActivePage("organizations"); setIsMobileSidebarOpen(false); }}>Manage teams</button>
-
-        <form className="newkb" onSubmit={handleCreateKnowledgeBase}>
-          <div className="help-section-heading"><h3>Create a folder</h3><HelpLink helpId="workspace.create-folder"/></div>
-          <input
-            placeholder="New folder name"
-            value={newKnowledgeBaseName}
-            onChange={(event) => setNewKnowledgeBaseName(event.target.value)}
-          />
-          <button title="Create" disabled={isBusy || !canManageActiveOrg}>
-            <Plus size={18} />
-          </button>
-          <label className="sensitive-folder-option"><input type="checkbox" checked={newKnowledgeBaseSensitive} onChange={(event)=>setNewKnowledgeBaseSensitive(event.target.checked)}/><span>Mark new folder sensitive</span></label>
-        </form>
+        <div className="sidebar-section-heading"><div className="smalltitle">FOLDERS</div><HelpLink helpId="workspace.folders"/></div>
+        <div className="sidebar-shortcuts">
+          <button type="button" className="sidebar-library-link" onClick={() => { setActivePage("library"); setIsMobileSidebarOpen(false); }} title="Public documents"><BookOpen size={17}/><span>Public documents</span></button>
+          <button type="button" className="sidebar-library-link" onClick={() => { openLanguageTool(); setIsMobileSidebarOpen(false); }} title="Translate and summarise"><FileText size={17}/><span>Translate and summarise</span></button>
+        </div>
+        <div className="sidebar-folder-controls">
+          <label className="organization-switcher"><span className="visually-hidden">Choose workspace</span>
+            <select aria-label="Choose workspace" value={activeOrganizationId} onChange={(event) => { clearCurrentConversation(); setActiveOrganizationId(event.target.value); setSelectedKnowledgeBaseId(""); setSelectedDocumentId(""); setDocuments([]); setChatScope("folder"); setConversationVisibility("private"); }}>
+              <option value="">Personal folders</option>
+              {organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
+            </select>
+          </label>
+          <button type="button" className="sidebar-manage-teams" onClick={() => { setActivePage("organizations"); setIsMobileSidebarOpen(false); }}>Manage teams</button>
+          <details className="sidebar-create-folder">
+            <summary><Plus size={17}/> Create a folder</summary>
+            <form className="newkb" onSubmit={handleCreateKnowledgeBase}>
+              <div className="help-section-heading"><h3>Folder details</h3><HelpLink helpId="workspace.create-folder"/></div>
+              <input aria-label="New folder name" placeholder="New folder name" value={newKnowledgeBaseName} onChange={(event) => setNewKnowledgeBaseName(event.target.value)} />
+              <button title="Create" aria-label="Create folder" disabled={isBusy || !canManageActiveOrg}><Plus size={18} /></button>
+              <label className="sensitive-folder-option"><input type="checkbox" checked={newKnowledgeBaseSensitive} onChange={(event)=>setNewKnowledgeBaseSensitive(event.target.checked)}/><span>Mark new folder sensitive</span></label>
+            </form>
+          </details>
+        </div>
 
         <nav className="folder-tree" aria-label="Folders and files">
           {visibleKnowledgeBases.map((knowledgeBase) => {
@@ -1800,21 +1810,21 @@ export default function App() {
         role="separator"
         aria-label="Resize folder sidebar and chat area"
         aria-orientation="vertical"
-        aria-valuemin={240}
-        aria-valuemax={Math.max(240, Math.min(560, window.innerWidth - 360))}
+        aria-valuemin={260}
+        aria-valuemax={sidebarWidthLimit()}
         aria-valuenow={sidebarWidth}
         tabIndex={0}
         title="Drag to resize the folder sidebar"
         onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); }}
         onPointerMove={(event) => {
           if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-            setSidebarWidth(Math.max(240, Math.min(Math.min(560, window.innerWidth - 360), event.clientX)));
+            setSidebarWidth(Math.max(260, Math.min(sidebarWidthLimit(), event.clientX)));
           }
         }}
         onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
         onKeyDown={(event) => {
-          if (event.key === "ArrowLeft") setSidebarWidth((width) => Math.max(240, width - 20));
-          if (event.key === "ArrowRight") setSidebarWidth((width) => Math.min(Math.min(560, window.innerWidth - 360), width + 20));
+          if (event.key === "ArrowLeft") setSidebarWidth((width) => Math.max(260, width - 20));
+          if (event.key === "ArrowRight") setSidebarWidth((width) => Math.min(sidebarWidthLimit(), width + 20));
         }}
       />
 
