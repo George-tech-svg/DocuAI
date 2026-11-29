@@ -11,7 +11,6 @@ import {
   CreditCard,
   CalendarDays,
   Download,
-  HelpCircle,
   FileText,
   LogOut,
   Menu,
@@ -1589,7 +1588,7 @@ export default function App() {
           <details className="sidebar-create-folder">
             <summary><Plus size={17}/> Create a folder</summary>
             <form className="newkb" onSubmit={handleCreateKnowledgeBase}>
-              <div className="help-section-heading"><h3>Folder details</h3><HelpLink helpId="workspace.create-folder"/></div>
+              <h3>Folder details</h3>
               <input aria-label="New folder name" placeholder="New folder name" value={newKnowledgeBaseName} onChange={(event) => setNewKnowledgeBaseName(event.target.value)} />
               <button title="Create" aria-label="Create folder" disabled={isBusy || !canManageActiveOrg}><Plus size={18} /></button>
               <label className="sensitive-folder-option"><input type="checkbox" checked={newKnowledgeBaseSensitive} onChange={(event)=>setNewKnowledgeBaseSensitive(event.target.checked)}/><span>Mark new folder sensitive</span></label>
@@ -1604,7 +1603,7 @@ export default function App() {
             const folderChats = conversationHistory.filter((conversation) => conversation.knowledge_base_id === knowledgeBase.id && conversation.scope_type === "folder");
             return (
               <div className="folder-tree-item" key={knowledgeBase.id}>
-                <div className="folder-tree-row"><HelpLink helpId="workspace.folder-actions"/>
+                <div className="folder-tree-row">
                   <button
                     className="folder-expand"
                     type="button"
@@ -1832,7 +1831,7 @@ export default function App() {
         <section className="chat">
           <div className="chat-heading">
             <div>
-              <div className="help-section-heading"><h2>{chatScope === "library" ? "Kenyan public documents" : chatScope === "folder_library" ? selectedKnowledgeBase?.name ?? "Folder + public documents" : chatScope === "folder" ? selectedKnowledgeBase?.name ?? "Your files" : selectedDocument?.original_filename ?? selectedKnowledgeBase?.name ?? "Your files"}</h2><HelpLink helpId={chatScope === "library" ? "library.ask" : "chat.scope"}/><HelpAssistantTrigger/></div>
+              <div className="help-section-heading"><h2>{chatScope === "library" ? "Kenyan public documents" : chatScope === "folder_library" ? selectedKnowledgeBase?.name ?? "Folder + public documents" : chatScope === "folder" ? selectedKnowledgeBase?.name ?? "Your files" : selectedDocument?.original_filename ?? selectedKnowledgeBase?.name ?? "Your files"}</h2><HelpAssistantTrigger/></div>
               <p>{chatScope === "library" ? "Searching Kenyan public documents." : chatScope === "folder_library" ? `Searching ${selectedKnowledgeBase?.name ?? "this folder"} (${readyFolderDocuments.length} files) and Kenyan public documents` : chatScope === "folder"
                 ? selectedKnowledgeBase ? selectedFolderDocumentsLoading ? "Checking this folder…" : `Searching ${selectedKnowledgeBase.name} (${readyFolderDocuments.length} files)` : "Choose a folder to search its files."
                 : selectedDocument ? "Questions and saved chats are tied to this file. Expand it in the sidebar to reopen a chat." : "Please select a file to use the chatbot."}</p>
@@ -1840,7 +1839,7 @@ export default function App() {
             <div className="chat-actions">
               {selectedDocument?.status === "ready" && <button className="chat-tool-button language-header-action" type="button" onClick={() => openLanguageTool(selectedDocument.id)}><FileText size={16}/> Translate and summarise</button>}
               <span className="pill">{documents.length} file{documents.length === 1 ? "" : "s"}</span>
-              <HelpLink helpId="chat.download"/><HelpLink helpId="chat.history"/><button className="chat-tool-button" type="button" onClick={() => { setInitialFinderQuery(null); setIsFinderOpen(true); }} title="Find files or chats" aria-label="Find files or chats"><Search size={17} /></button>
+              <button className="chat-tool-button" type="button" onClick={() => { setInitialFinderQuery(null); setIsFinderOpen(true); }} title="Find files or chats" aria-label="Find files or chats"><Search size={17} /></button>
               <button className="chat-tool-button" type="button" onClick={handleNewChat} title="New chat" aria-label="Start a new chat" disabled={isBusy || !hasValidChatScope}>
                 <Plus size={17} />
               </button>
@@ -1861,10 +1860,7 @@ export default function App() {
                   <Download size={17} />
                 </button>
               )}
-              <button className="chat-tool-button" type="button" onClick={() => setIsHelpPanelOpen(true)} title="Help and examples" aria-label="Open help and examples">
-                <HelpCircle size={17} />
-              </button>
-              <HelpLink helpId="workspace.upload"/><HelpLink helpId="workspace.folder-actions"/><button className="upload-trigger" onClick={() => void openUploadPanel()} disabled={!selectedKnowledgeBaseId || !canUploadToActiveOrg}>
+              <button className="upload-trigger" onClick={() => void openUploadPanel()} disabled={!selectedKnowledgeBaseId || !canUploadToActiveOrg}>
                 <Upload size={17} /> Add files
               </button>
             </div>
@@ -1893,7 +1889,7 @@ export default function App() {
             {messages.length === 0 && (
               <div className="empty">
                 <BookOpen size={36} />
-                <div className="help-section-heading"><h2>What would you like to learn?</h2><HelpLink helpId="chat.ask-question"/></div>
+                <h2>What would you like to learn?</h2>
                 {chatScope === "folder" && selectedKnowledgeBase && selectedFolderDocumentsLoading
                   ? <p role="status">Checking the files in this folder…</p>
                   : <p>{chatScope === "folder" && selectedKnowledgeBase
@@ -1901,7 +1897,7 @@ export default function App() {
                     : selectedDocumentId
                       ? <>Search only <strong>{selectedDocument?.original_filename}</strong>. Choose <strong>This folder</strong> to search all ready files in <strong>{selectedKnowledgeBase?.name}</strong>. Chats stay with the file or folder you chose.</>
                       : <><strong>Hello {userProfile?.full_name.trim().split(/\s+/)[0] || "there"}</strong>, choose a folder to use <strong>This folder</strong> and search its ready files, or select a file and use <strong>This file</strong> to search only that file. <span className="desktop-file-location">Your folders and files are in the left sidebar.</span><span className="mobile-file-location">Tap the folder button at the top to open the file list.</span> Upload PDF, TXT, DOCX, JPG, PNG, or HEIC files if you have not added one yet.</>}</p>}
-                {!selectedKnowledgeBase && <><HelpLink helpId="workspace.mobile-file-list"/><button className="mobile-open-files" type="button" onClick={() => setIsMobileSidebarOpen(true)}><Menu size={15} /> Open file list</button></>}
+                {!selectedKnowledgeBase && <button className="mobile-open-files" type="button" onClick={() => setIsMobileSidebarOpen(true)}><Menu size={15} /> Open file list</button>}
                 {hasValidChatScope && (
                   <div className="prompt-suggestions">
                     {examplePrompts.map((example) => (
@@ -1924,7 +1920,7 @@ export default function App() {
                   <div className={`answer-confidence ${message.confidence_label?.toLowerCase().replaceAll(" ", "-") ?? ""}`} aria-label={`Source match: ${message.confidence_label ?? "not rated"}`}>
                     {message.confidence_label ?? "Answer"}{message.confidence_score != null ? ` · ${Math.round(message.confidence_score * 100)}% retrieval match` : ""}
                   </div>
-                  {message.message_id && <div className="answer-feedback" aria-label="Answer feedback"><HelpLink helpId="chat.feedback"/>
+                  {message.message_id && <div className="answer-feedback" aria-label="Answer feedback">
                     <button type="button" aria-pressed={message.feedback_status === "up"} title="Helpful answer" onClick={() => void submitAnswerFeedback(message, "up")}><ThumbsUp size={14} /> Helpful</button>
                     <button type="button" aria-pressed={message.feedback_status === "down"} title="Not helpful" onClick={() => void submitAnswerFeedback(message, "down")}><ThumbsDown size={14} /> Not helpful</button>
                     <button type="button" aria-pressed={message.feedback_status === "report"} title="Report a wrong answer" onClick={() => void submitAnswerFeedback(message, "report")}><Flag size={14} /> Report a wrong answer</button>
@@ -1945,7 +1941,7 @@ export default function App() {
                 )}
                 {message.sources && message.sources.length > 0 && (
                   <div className="sources">
-                    <div className="help-section-heading"><strong>{chatScope === "folder" || chatScope === "folder_library" ? `Sources from ${new Set(message.sources.filter((source) => source.source_type === "library" ? true : !!source.document_id).map((source) => source.filename)).size} documents` : "Sources"}</strong><HelpLink helpId="chat.sources"/></div>
+                    <div className="help-section-heading"><strong>{chatScope === "folder" || chatScope === "folder_library" ? `Sources from ${new Set(message.sources.filter((source) => source.source_type === "library" ? true : !!source.document_id).map((source) => source.filename)).size} documents` : "Sources"}</strong></div>
                     {message.sources.map((source, sourceIndex) => (
                       <div className="source" key={`${source.document_id ?? source.filename}-${sourceIndex}`}>
                         <span className="source-title">
@@ -1957,7 +1953,7 @@ export default function App() {
                     ))}
                   </div>
                 )}
-                {message.role === "assistant" && chatScope === "folder" && (!message.sources || message.sources.length === 0) && <div className="sources"><div className="help-section-heading"><strong>Sources from 0 documents</strong><HelpLink helpId="chat.sources"/></div></div>}
+                {message.role === "assistant" && chatScope === "folder" && (!message.sources || message.sources.length === 0) && <div className="sources"><div className="help-section-heading"><strong>Sources from 0 documents</strong></div></div>}
               </div>
             ))}
             {isBusy && <div className="muted" role="status" aria-live="polite">{busyMessage}</div>}
@@ -1978,10 +1974,10 @@ export default function App() {
               event.currentTarget.querySelector<HTMLButtonElement>(`[data-chat-scope="${nextScope}"]`)?.focus();
             }}>
               <button data-chat-scope="document" type="button" className={chatScope === "document" ? "active" : ""} aria-pressed={chatScope === "document"} disabled={!selectedDocument || isBusy} onClick={() => { if (chatScope !== "document") { clearCurrentConversation(); setChatScope("document"); } }}>This file</button>
-              <HelpLink helpId="chat.scope"/><HelpLink helpId="translate.tool"/><button data-chat-scope="folder" type="button" className={chatScope === "folder" ? "active" : ""} aria-pressed={chatScope === "folder"} disabled={isBusy} onClick={() => { if (chatScope !== "folder") { clearCurrentConversation(); setChatScope("folder"); } }}>This folder</button>
+              <button data-chat-scope="folder" type="button" className={chatScope === "folder" ? "active" : ""} aria-pressed={chatScope === "folder"} disabled={isBusy} onClick={() => { if (chatScope !== "folder") { clearCurrentConversation(); setChatScope("folder"); } }}>This folder</button>
               {selectedKnowledgeBase && <button data-chat-scope="folder_library" type="button" className={chatScope === "folder_library" ? "active" : ""} aria-pressed={chatScope === "folder_library"} disabled={isBusy} onClick={() => { if (chatScope !== "folder_library") { clearCurrentConversation(); setChatScope("folder_library"); } }}>Folder + public docs</button>}
             </div>
-            {!!selectedKnowledgeBase.organization_id && <label className="conversation-visibility"><HelpLink helpId="chat.visibility"/>Conversation
+            {!!selectedKnowledgeBase.organization_id && <label className="conversation-visibility">Conversation
               <select value={conversationVisibility} onChange={(event) => void changeConversationVisibility(event.target.value as "private" | "shared")} disabled={isBusy}>
                 <option value="private">Private to me</option><option value="shared">Shared with organization</option>
               </select>
