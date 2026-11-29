@@ -128,5 +128,5 @@ def validate_upload(filename: str, content: bytes, max_mb: int):
         elif suffix == '.txt': _check_text(content)
         elif suffix in {'.jpg', '.jpeg', '.png', '.heic'}: _check_image_dimensions(content, suffix)
     except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
+        raise HTTPException(400, 'The file is damaged or uses an unsupported format.') from exc
     return (name, ALLOWED[suffix])

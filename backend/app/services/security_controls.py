@@ -10,6 +10,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
+from fastapi import Request
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -42,6 +43,29 @@ def enforce_rate_limit(db: Session, scope: str, key: str, limit: int, window_sec
     db.commit()
     if row and row[0] > limit:
         raise HTTPException(429, 'Too many requests. Please wait and try again later.', headers={'Retry-After': str(window_seconds)})
+
+
+def request_ip_key(request: Request) -> str:
+    """Use the address supplied by the ASGI server, not client-controlled forwarding headers."""
+    return request.client.host if request.client and request.client.host else 'unknown'
+
+
+async def read_limited_body(request: Request, maximum_bytes: int, message: str) -> bytes:
+    content_length = request.headers.get('content-length')
+    if content_length:
+        try:
+            if int(content_length) > maximum_bytes:
+                raise HTTPException(413, message)
+        except ValueError as exc:
+            raise HTTPException(400, 'Invalid content length.') from exc
+    chunks = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > maximum_bytes:
+            raise HTTPException(413, message)
+        chunks.append(chunk)
+    return b''.join(chunks)
 
 
 def login_locked(db: Session, normalized_email: str) -> bool:

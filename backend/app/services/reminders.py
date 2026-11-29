@@ -8,9 +8,10 @@ from typing import Protocol
 from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.models.entities import DocumentEvent, NotificationPreference, Reminder, User
+from app.models.entities import Document, DocumentEvent, KnowledgeBase, NotificationPreference, Reminder, User
 from app.models.entities import WhatsAppLink, WhatsAppMessage, MessageUsage
 from app.services.whatsapp_provider import provider_from_env
+from app.services.entitlements import enforce_limit, record_usage
 
 class NotificationChannel(Protocol):
     name: str
@@ -161,23 +162,31 @@ def send_due_reminders(db: Session, now: datetime | None = None) -> int:
             db.commit()
             continue
         try:
+            linked_document=db.get(Document,event.document_id)
+            linked_folder=db.get(KnowledgeBase,linked_document.knowledge_base_id) if linked_document else None
             if reminder.channel == 'in_app':
                 # The reminder row is itself the durable in-app notification.
                 pass
             else:
+                if reminder.channel=='whatsapp':enforce_limit(db,user,'whatsapp_messages',knowledge_base=linked_folder)
                 adapter = CHANNELS.get(reminder.channel)
                 if adapter is None:
                     raise RuntimeError(f'The {reminder.channel} reminder channel is not available.')
                 adapter.send(db, user, event, str(reminder.id))
+                if reminder.channel=='whatsapp':record_usage(db,user,'whatsapp_messages',1,estimated_cost_kes=float(os.getenv('WHATSAPP_COST_PER_MESSAGE_KES','0.25')),knowledge_base=linked_folder,details={'reminder_id':str(reminder.id),'estimated':True})
             reminder.status = 'sent'
             reminder.sent_at = now
             reminder.error = None
             reminder.next_attempt_at = None
             sent += 1
+            from app.services.webhooks import emit_webhook
+            document=db.get(Document,event.document_id)
+            folder=db.get(KnowledgeBase,document.knowledge_base_id) if document else None
+            emit_webhook(db,'reminder.sent',{'reminder_id':str(reminder.id),'event_id':str(event.id),'title':event.title,'channel':reminder.channel,'due_at':event.due_at.isoformat()},user_id=user.id,organization_id=folder.organization_id if folder else None)
         except Exception as exc:
             reminder.attempts += 1
             reminder.status = 'failed'
-            reminder.error = (str(exc) or 'Reminder delivery failed.')[:500]
+            reminder.error = 'Reminder delivery failed. Check notification settings and retry.'
             reminder.next_attempt_at = now + timedelta(minutes=min(5 * (2 ** (reminder.attempts - 1)), 360))
         db.commit()
     return sent

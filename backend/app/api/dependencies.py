@@ -6,22 +6,34 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.core.security import get_token_subject, TokenValidationError
 from app.models.user import User
-from app.models.entities import Subscription, OrganizationMember
 from app.models.entities import PrivacyConsent
 from app.core.config import get_settings
-from sqlalchemy import select, func, or_, exists
+from sqlalchemy import select, exists
 from datetime import datetime, timezone
 def current_user(request: Request, db: Session=Depends(get_db)) -> User:
-    """Require an HttpOnly cookie session and current notices."""
+    """Accept a browser cookie session or a user-scoped integration API key."""
     from app.services.security_controls import SESSION_COOKIE
     token = request.cookies.get(SESSION_COOKIE)
-    if not token:
+    api_key=request.headers.get('Authorization','')
+    user=None
+    if not token and api_key.lower().startswith('bearer dm_live_'):
+        from app.models.entities import IntegrationApiKey
+        from app.services.webhooks import api_key_digest
+        raw=api_key[7:].strip()
+        record=db.scalar(select(IntegrationApiKey).where(IntegrationApiKey.token_hash==api_key_digest(raw),IntegrationApiKey.revoked_at.is_(None)))
+        user=db.get(User,record.user_id) if record else None
+        if record:
+            now=datetime.now(timezone.utc)
+            if not record.last_used_at or (now-record.last_used_at).total_seconds()>900:
+                record.last_used_at=now;db.commit()
+    elif token:
+        try:
+            user_id = UUID(get_token_subject(token))
+        except (ValueError, TokenValidationError):
+            raise HTTPException(401, 'Invalid token')
+        user = db.get(User, user_id)
+    else:
         raise HTTPException(401, 'Authentication required')
-    try:
-        user_id = UUID(get_token_subject(token))
-    except (ValueError, TokenValidationError):
-        raise HTTPException(401, 'Invalid token')
-    user = db.get(User, user_id)
     if not user or not user.is_active:
         raise HTTPException(401, 'Invalid or inactive account')
     allowed_notice_paths = {'/api/v1/auth/me', '/api/v1/auth/logout', '/api/v1/privacy/notices',
@@ -43,25 +55,9 @@ def admin_user(user: User=Depends(current_user)) -> User:
     return user
 
 def subscribed_user(user: User=Depends(current_user), db: Session=Depends(get_db)) -> User:
-    """Optionally require paid access for metered product operations."""
+    """Apply subscription grace/write-state checks; the Free tier remains valid."""
     if not get_settings().SUBSCRIPTIONS_ENFORCED or user.is_superuser:
         return user
-    active = db.scalar(select(Subscription.id).where(
-        Subscription.user_id == user.id,
-        Subscription.organization_id.is_(None),
-        Subscription.status == 'active',
-        Subscription.starts_at <= datetime.now(timezone.utc),
-        Subscription.expires_at > datetime.now(timezone.utc),
-    ).limit(1))
-    if active is None:
-        seat_count = select(func.count(OrganizationMember.id)).where(OrganizationMember.organization_id == Subscription.organization_id).scalar_subquery()
-        active = db.scalar(select(Subscription.id).join(OrganizationMember, OrganizationMember.organization_id == Subscription.organization_id).where(
-            OrganizationMember.user_id == user.id,
-            Subscription.status == 'active',
-            Subscription.starts_at <= datetime.now(timezone.utc),
-            Subscription.expires_at > datetime.now(timezone.utc),
-            or_(Subscription.seat_limit.is_(None), Subscription.seat_limit >= seat_count),
-        ).limit(1))
-    if active is None:
-        raise HTTPException(402, 'Choose a plan and complete M-Pesa payment to use the chatbot.')
+    from app.services.entitlements import assert_write_access
+    assert_write_access(db,user)
     return user

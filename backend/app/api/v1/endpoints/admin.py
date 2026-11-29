@@ -3,14 +3,16 @@ from datetime import datetime, timedelta, timezone
 from importlib.util import find_spec
 import json
 import re
+import secrets
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session, aliased
 from app.api.dependencies import admin_user
 from app.db.session import get_db
-from app.models.entities import AdminAuditLog, AuditEvent, Conversation, Document, Job, KnowledgeBase, Message, MpesaPayment, PaymentRecoveryRequest, Subscription, SubscriptionPlan, User, LibraryDocument, LibraryCollection, AnswerFeedback
+from app.models.entities import AdminAuditLog, AuditEvent, Conversation, Document, Job, KnowledgeBase, Message, MpesaPayment, PaymentRecoveryRequest, Subscription, SubscriptionPlan, User, LibraryDocument, LibraryCollection, AnswerFeedback, InstitutionInvoice, Organization, UsageEvent
 from app.schemas.billing import AdminActivity, AdminAuditEntry, AdminMember, AdminOverview, AdminPayment, AdminPaymentRecoveryView, AdminSubscription, AdminSubscriptionUpdate, MemberUpdate, PaymentRecoveryReview, PaymentRecoveryReviewResult, PlanCreate, PlanResponse, PlanUpdate, RecoveryMatch
 from app.core.config import get_settings
 from app.services.mpesa import mpesa_ready
@@ -25,6 +27,22 @@ def _admin_event(db, admin, action, resource_type, resource_id=None, details=Non
 class AnswerFeedbackReview(BaseModel):
     status: str = Field(pattern='^(reviewed|resolved)$')
     review_note: str | None = Field(default=None, max_length=2000)
+
+class InstitutionInvoiceCreate(BaseModel):
+    organization_id: UUID
+    plan_id: UUID
+    payment_method: str = Field(pattern='^(bank|cheque)$')
+    payment_recorded: bool = False
+    reference: str | None = Field(default=None, max_length=160)
+
+@router.get('/organizations-for-billing')
+def organizations_for_billing(db:Session=Depends(get_db)):
+    return [{'id':str(item.id),'name':item.name,'type':item.type} for item in db.scalars(select(Organization).order_by(Organization.name)).all()]
+
+@router.get('/institution-invoices')
+def institution_invoices(db:Session=Depends(get_db)):
+    rows=db.execute(select(InstitutionInvoice,Organization).join(Organization,Organization.id==InstitutionInvoice.organization_id).order_by(InstitutionInvoice.created_at.desc()).limit(300)).all()
+    return [{'id':str(invoice.id),'invoice_number':invoice.invoice_number,'organization_id':str(invoice.organization_id),'organization_name':org.name,'amount_kes':invoice.amount_kes,'status':invoice.status,'payment_method':invoice.payment_method,'description':invoice.description,'created_at':invoice.created_at,'paid_at':invoice.paid_at} for invoice,org in rows]
 
 @router.get('/answer-feedback')
 def answer_feedback_reports(db: Session = Depends(get_db)):
@@ -88,7 +106,8 @@ def retry_processing_job(job_id: UUID, administrator: User=Depends(admin_user), 
     if job.status != 'failed':
         raise HTTPException(409, 'Only failed processing jobs can be retried.')
     retryable_types = {'index_document', 'extract_events', 'send_due_reminders', 'ingest_library_document',
-        'record_library_update', 'export_user_data', 'export_organization_data', 'delete_user_data',
+        'record_library_update', 'notify_library_watchers', 'send_scheduled_digests', 'suggest_document_organization',
+        'deliver_webhook', 'process_inbound_email', 'send_inbound_email_ack', 'export_user_data', 'export_organization_data', 'delete_user_data',
         'delete_organization_data', 'enforce_organization_retention', 'cleanup_privacy_exports'}
     if job.type not in retryable_types:
         raise HTTPException(400, 'This job type cannot be retried from the admin console.')
@@ -482,10 +501,74 @@ def create_plan(data: PlanCreate, admin: User=Depends(admin_user), db: Session=D
     plan = SubscriptionPlan(**data.model_dump())
     db.add(plan)
     db.flush()
-    _admin_event(db, admin, 'subscription_plan_created', 'subscription_plan', plan.id, {'name':plan.name})
+    _admin_event(db, admin, 'subscription_plan_created', 'subscription_plan', plan.id, {'name':plan.name,'plan_type':plan.plan_type,'entitlements':plan.entitlements})
     db.commit()
     db.refresh(plan)
     return plan
+
+@router.get('/organization-costs')
+def organization_costs(db: Session=Depends(get_db)):
+    organizations=db.scalars(select(Organization).order_by(Organization.name)).all()
+    result=[]
+    for organization in organizations:
+        cost=float(db.scalar(select(func.coalesce(func.sum(UsageEvent.estimated_cost_kes),0)).where(UsageEvent.organization_id==organization.id)) or 0)
+        mpesa=int(db.scalar(select(func.coalesce(func.sum(MpesaPayment.amount_kes),0)).join(Subscription,Subscription.id==MpesaPayment.subscription_id).where(Subscription.organization_id==organization.id,MpesaPayment.status=='paid')) or 0)
+        invoiced=int(db.scalar(select(func.coalesce(func.sum(InstitutionInvoice.amount_kes),0)).where(InstitutionInvoice.organization_id==organization.id,InstitutionInvoice.status=='paid')) or 0)
+        result.append({'organization_id':str(organization.id),'name':organization.name,'estimated_cost_kes':round(cost,2),'revenue_kes':mpesa+invoiced,'margin_kes':round(mpesa+invoiced-cost,2)})
+    return result
+
+@router.post('/institution-invoices',status_code=201)
+def create_institution_invoice(data:InstitutionInvoiceCreate,admin:User=Depends(admin_user),db:Session=Depends(get_db)):
+    organization=db.get(Organization,data.organization_id);plan=db.get(SubscriptionPlan,data.plan_id)
+    if not organization or not plan:raise HTTPException(404,'Organization or plan not found.')
+    if plan.plan_type=='free' or plan.price_kes==0 or plan.plan_type in {'personal','individual'}:raise HTTPException(422,'Choose a paid organization plan for an institution invoice.')
+    if (plan.plan_type=='school')!=(organization.type=='school'):raise HTTPException(422,'The plan type must match the institution workspace.')
+    invoice=InstitutionInvoice(organization_id=organization.id,plan_id=plan.id,invoice_number=f'DM-{datetime.now(timezone.utc):%Y%m%d}-{secrets.token_hex(3).upper()}',amount_kes=plan.price_kes,payment_method=data.payment_method,description=f'{plan.name} · {plan.duration_days} days'+(f' · {data.reference}' if data.reference else ''),recorded_by_user_id=admin.id)
+    db.add(invoice);db.flush()
+    if data.payment_recorded:
+        now=datetime.now(timezone.utc)
+        limits=(plan.entitlements or {}).get('limits',{})
+        subscription=Subscription(user_id=organization.created_by,organization_id=organization.id,plan_id=plan.id,seat_limit=limits.get('seats'),teacher_seat_limit=limits.get('teacher_seats'),student_seat_limit=limits.get('student_seats'),status='active',starts_at=now,expires_at=now+timedelta(days=plan.duration_days))
+        db.add(subscription);db.flush();invoice.subscription_id=subscription.id;invoice.status='paid';invoice.paid_at=now
+    _admin_event(db,admin,'institution_invoice_created','institution_invoice',invoice.id,{'organization_id':str(organization.id),'amount_kes':invoice.amount_kes,'payment_method':invoice.payment_method,'payment_recorded':data.payment_recorded,'reference':data.reference})
+    db.commit();db.refresh(invoice)
+    return {'id':str(invoice.id),'invoice_number':invoice.invoice_number,'organization_id':str(invoice.organization_id),'amount_kes':invoice.amount_kes,'status':invoice.status,'payment_method':invoice.payment_method,'paid_at':invoice.paid_at,'receipt_url':f'/api/v1/admin/institution-invoices/{invoice.id}/invoice.pdf'}
+
+@router.post('/institution-invoices/{invoice_id}/record-payment')
+def record_institution_payment(invoice_id:UUID,admin:User=Depends(admin_user),db:Session=Depends(get_db)):
+    invoice=db.scalar(select(InstitutionInvoice).where(InstitutionInvoice.id==invoice_id).with_for_update())
+    if not invoice:raise HTTPException(404,'Institution invoice not found.')
+    if invoice.status=='paid':raise HTTPException(409,'This invoice payment has already been recorded.')
+    organization=db.get(Organization,invoice.organization_id);plan=db.get(SubscriptionPlan,invoice.plan_id)
+    if not organization or not plan:raise HTTPException(409,'The organization or plan is no longer available.')
+    now=datetime.now(timezone.utc)
+    prior=db.scalar(select(Subscription).where(Subscription.organization_id==organization.id,Subscription.status=='active',Subscription.expires_at>now).order_by(Subscription.expires_at.desc()).with_for_update())
+    starts=prior.expires_at if prior else now
+    limits=(plan.entitlements or {}).get('limits',{})
+    subscription=Subscription(user_id=organization.created_by,organization_id=organization.id,plan_id=plan.id,seat_limit=limits.get('seats'),teacher_seat_limit=limits.get('teacher_seats'),student_seat_limit=limits.get('student_seats'),status='active',starts_at=starts,expires_at=starts+timedelta(days=plan.duration_days))
+    db.add(subscription);db.flush();invoice.subscription_id=subscription.id;invoice.status='paid';invoice.paid_at=now;invoice.recorded_by_user_id=admin.id
+    _admin_event(db,admin,'institution_payment_recorded','institution_invoice',invoice.id,{'organization_id':str(organization.id),'amount_kes':invoice.amount_kes,'method':invoice.payment_method,'subscription_id':str(subscription.id)})
+    db.commit()
+    return {'invoice_id':str(invoice.id),'status':'paid','subscription_id':str(subscription.id),'receipt_url':f'/api/v1/admin/institution-invoices/{invoice.id}/receipt.pdf'}
+
+@router.get('/institution-invoices/{invoice_id}/invoice.pdf')
+@router.get('/institution-invoices/{invoice_id}/receipt.pdf')
+def institution_invoice_receipt(invoice_id:UUID,db:Session=Depends(get_db)):
+    invoice=db.get(InstitutionInvoice,invoice_id)
+    if not invoice:raise HTTPException(404,'Institution invoice not found.')
+    organization=db.get(Organization,invoice.organization_id)
+    # A small self-contained PDF receipt avoids a runtime PDF dependency.
+    lines=[f'DocuMind AI {"receipt" if invoice.status=="paid" else "invoice"} {invoice.invoice_number}',f'Institution: {organization.name if organization else "Organization"}',f'{"Amount paid" if invoice.status=="paid" else "Amount due"}: KES {invoice.amount_kes:,}',f'Payment method: {invoice.payment_method}',f'Date: {(invoice.paid_at or invoice.created_at):%Y-%m-%d %H:%M UTC}',invoice.description[:100]]
+    def escape(value):
+        value=' '.join(str(value).splitlines())
+        value=''.join(char for char in value if ord(char)>=32 and ord(char)!=127)
+        return value.replace('\\','\\\\').replace('(','\\(').replace(')','\\)')
+    stream='BT /F1 12 Tf 54 760 Td '+ ' '.join(f'({escape(line)}) Tj 0 -24 Td' for line in lines)+' ET'
+    objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',f'<< /Length {len(stream.encode("latin-1", "replace"))} >>\nstream\n{stream}\nendstream']
+    body='%PDF-1.4\n';offsets=[0]
+    for index,obj in enumerate(objects,1):offsets.append(len(body.encode('latin-1', 'replace')));body+=f'{index} 0 obj\n{obj}\nendobj\n'
+    xref=len(body.encode('latin-1', 'replace'));body+=f'xref\n0 {len(offsets)}\n0000000000 65535 f \n'+''.join(f'{offset:010d} 00000 n \n' for offset in offsets[1:])+f'trailer << /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF'
+    return Response(body.encode('latin-1', 'replace'),media_type='application/pdf',headers={'Content-Disposition':f'attachment; filename="{invoice.invoice_number}.pdf"'})
 
 @router.patch('/plans/{plan_id}', response_model=PlanResponse)
 def update_plan(plan_id: UUID, data: PlanUpdate, admin: User=Depends(admin_user), db: Session=Depends(get_db)):

@@ -1,0 +1,5 @@
+SYNTHETIC TEST FIXTURE — not an official KICD curriculum design.
+Grade 5 Mathematics sample learning material for testing citation checks.
+Example outcome: learners identify halves and quarters in classroom objects.
+Example activity: learners fold paper shapes and describe equal parts.
+Example inquiry question: How can we show that two parts are equal?

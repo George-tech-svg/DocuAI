@@ -1,6 +1,6 @@
 # Backend environment setup
 
-For the complete current architecture, API, feature, security, and operations guide, read [SYSTEM_DOCUMENTATION.md](../docs/SYSTEM_DOCUMENTATION.md).
+For the complete current architecture, API, feature, security, and operations guide, read [SYSTEM_DOCUMENTATION.md](../docs/SYSTEM_DOCUMENTATION.md). The complete runtime environment inventory and CI check are in [ENV_INVENTORY.md](../docs/ENV_INVENTORY.md).
 
 ## Vercel deployment
 
@@ -35,13 +35,22 @@ Add backend values in Vercel Project Settings → Environment Variables. Select 
 | `JOB_POLL_SECONDS` | Optional Render worker idle poll interval in seconds; defaults to 3. |
 | `MAX_EXTRACTED_CHARS` | Optional extracted-text limit; capped at 5,000,000 characters. |
 | `API_V1_PREFIX` | Optional API prefix; defaults to `/api/v1`. |
+| `INBOUND_EMAIL_MAX_BODY_BYTES` | Maximum signed inbound-email webhook body; defaults to 15,000,000 bytes. |
+| `WHATSAPP_WEBHOOK_MAX_BODY_BYTES` | Maximum signed Bird webhook body; defaults to 1,000,000 bytes. |
+| `INBOUND_EMAIL_RATE_PER_MINUTE` | Database-backed request limit per source IP; defaults to 30. |
+| `WHATSAPP_WEBHOOK_RATE_PER_MINUTE` | Database-backed request limit per source IP; defaults to 120. |
+| `UPLOAD_USER_RATE_PER_HOUR` | Database-backed upload request limit per account; defaults to 20. |
+| `UPLOAD_IP_RATE_PER_HOUR` | Database-backed upload request limit per source IP; defaults to 60. |
+| `SECURITY_COUNTER_RETENTION_DAYS` | Age after which security counter rows are removed; defaults to 90 days. |
+| `FINISHED_JOB_RETENTION_DAYS` | Age after which completed/failed job rows are removed; defaults to 90 days. |
+| `AUDIT_EVENT_RETENTION_DAYS` | Age after which organization and admin audit rows are removed; defaults to 2,555 days. |
 | `SMTP_HOST` | SMTP host for email reminders; required to deliver the email channel. |
 | `SMTP_PORT` | SMTP port; defaults to `587`. |
 | `SMTP_USER` / `SMTP_PASSWORD` | Optional SMTP authentication credentials. |
 | `SMTP_FROM` | Optional sender address; defaults to `SMTP_USER`. |
 | `SMTP_STARTTLS` | Optional STARTTLS switch; defaults to `true`. |
 
-Never expose `DATABASE_URL`, `JWT_SECRET_KEY`, provider secrets, Daraja values, SMTP credentials, or `ADMIN_BOOTSTRAP_CODE` through `VITE_*` variables. The app currently does not need a Google client secret in the browser or backend for its ID-token verification flow.
+The backend loads only `backend/.env`; shell/deployment environment variables take precedence. It never reads `frontend/.env`. Never expose `DATABASE_URL`, `JWT_SECRET_KEY`, provider secrets, Daraja values, SMTP credentials, or `ADMIN_BOOTSTRAP_CODE` through `VITE_*` variables. The app currently does not need a Google client secret in the browser or backend for its ID-token verification flow.
 
 ### Google sign-in
 
@@ -63,7 +72,7 @@ Use Python 3.12 (`backend/.python-version`) and install `backend/requirements.tx
 python -m uvicorn app.main:app --reload
 ```
 
-Run the worker in a separate long-lived process after applying the migrations:
+Run the worker in a separate long-lived process after applying all migrations through `0027`:
 
 ```powershell
 python worker.py

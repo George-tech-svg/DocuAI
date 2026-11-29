@@ -154,7 +154,7 @@ def process_export(db: Session, export_id: UUID) -> None:
         db.rollback()
         current = db.get(DataExportRequest, export_id)
         if current:
-            current.status = 'failed'; current.error = str(exc)[:500]; db.commit()
+            current.status = 'failed'; current.error = 'The export could not be prepared. Please retry or contact support.'; db.commit()
         raise
 
 
@@ -230,7 +230,7 @@ def process_deletion(db: Session, deletion_id: UUID) -> None:
         db.rollback()
         current = db.get(DataDeletionRequest, deletion_id)
         if current:
-            current.status = 'failed'; current.error = str(exc)[:500]; db.commit()
+            current.status = 'failed'; current.error = 'Deletion could not be completed. Support will retry the cleanup.'; db.commit()
         raise
 
 
@@ -238,6 +238,7 @@ def enforce_organization_retention(db: Session, now: datetime | None = None) -> 
     now = now or datetime.now(timezone.utc)
     organizations = db.scalars(select(Organization).where(Organization.retention_days.is_not(None))).all()
     removed = 0
+    failures: list[str] = []
     for org in organizations:
         cutoff = now - timedelta(days=org.retention_days)
         folders = db.scalars(select(KnowledgeBase).where(KnowledgeBase.organization_id == org.id)).all()
@@ -245,12 +246,16 @@ def enforce_organization_retention(db: Session, now: datetime | None = None) -> 
             docs = db.scalars(select(Document).where(Document.knowledge_base_id == folder.id, Document.created_at < cutoff)).all()
             for doc in docs:
                 try:
-                    if doc.cloudinary_public_id: delete_file(doc.cloudinary_public_id, doc.cloudinary_resource_type or 'raw')
+                    # Use the same strict cleanup path as account/org erasure.
+                    # A legacy row with a URL but no asset ID must not be
+                    # deleted from Postgres while its original remains stored.
+                    _delete_documents_from_cloudinary([doc])
                     db.add(AuditEvent(organization_id=org.id, actor_user_id=None, action='retention_document_deleted',
                         resource_type='document', resource_id=str(doc.id), details={'filename':doc.original_filename,'retention_days':org.retention_days}))
                     db.delete(doc); db.commit(); removed += 1
-                except Exception:
+                except Exception as exc:
                     db.rollback()
+                    failures.append(f'{doc.id}: storage cleanup failed')
             old_chats = db.scalars(select(Conversation).where(Conversation.knowledge_base_id == folder.id,
                 Conversation.created_at < cutoff)).all()
             for conv in old_chats:
@@ -258,6 +263,10 @@ def enforce_organization_retention(db: Session, now: datetime | None = None) -> 
                     resource_type='conversation', resource_id=str(conv.id), details={'retention_days':org.retention_days}))
                 db.delete(conv); removed += 1
         db.commit()
+    if failures:
+        # Let the durable worker mark this scheduled job failed and expose the
+        # reason in Admin → Jobs instead of silently leaving retained files.
+        raise RuntimeError(f'{len(failures)} organization retention deletion(s) failed. First error: {failures[0]}')
     return removed
 
 

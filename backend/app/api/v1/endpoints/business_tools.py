@@ -31,6 +31,7 @@ from app.schemas.business_tools import (AnalyzeDocumentRequest, ConfirmToolRunRe
     ReceiptAnalysis, TenderAnalysis, VaultItemInput)
 from app.services.ai_provider import active_model_name, get_ai_provider
 from app.services.permissions import can
+from app.services.entitlements import require_feature, record_ai_estimate, enforce_limit
 from app.services.reminders import _create_reminders
 
 router = APIRouter(prefix='/tools', tags=['Business tools'])
@@ -180,6 +181,8 @@ def _load_document(db: Session, user: User, document_id: UUID):
     if document.status != 'ready':
         raise HTTPException(409, 'Wait for the document to finish processing before using this tool.')
     kb = db.get(KnowledgeBase, document.knowledge_base_id)
+    if kb and kb.kind == 'matter' and kb.matter_ai_disabled:
+        raise HTTPException(403, 'AI features are disabled for this matter by the organization administrator.')
     return document, kb
 
 
@@ -201,6 +204,8 @@ def _run_response(run: BusinessToolRun, sources: dict[str, dict] | None = None):
 @router.post('/kra-notice/analyze', status_code=201)
 async def analyze_kra_notice(data: AnalyzeDocumentRequest, user: User=Depends(current_user), db: Session=Depends(get_db)):
     document, kb = _load_document(db, user, data.document_id)
+    require_feature(db,user,'kra_reader',kb)
+    enforce_limit(db,user,'questions',knowledge_base=kb)
     sources = _source_map(db, document)
     searchable = ' '.join(item['quote'] for item in sources.values())
     sources.update(_library_sources(db, searchable + ' KRA tax objection notice payment instalment clarification', 8))
@@ -214,6 +219,7 @@ async def analyze_kra_notice(data: AnalyzeDocumentRequest, user: User=Depends(cu
         'explanation, what_kra_requests[], amounts[], tax_type|null, deadlines[{title,due_at ISO datetime|null,evidence}], '
         'options[{title,explanation,source_kind:"library"}], documents_to_gather[], draft_reply_letter, draft_citations[], disclaimer.')
     result = await _structured(prompt, sources, KRAAnalysis, library_only_options=True)
+    record_ai_estimate(db,user,{'prompt':prompt,'sources':sources},result.model_dump(mode='json'),knowledge_base=kb)
     run = _create_run(db, user, document, kb, 'kra_notice', result, sources)
     db.add(AuditEvent(organization_id=kb.organization_id if kb else None, actor_user_id=user.id,
         action='kra_notice_analysis_created', resource_type='business_tool_run', resource_id=str(run.id), details={}))
@@ -224,6 +230,8 @@ async def analyze_kra_notice(data: AnalyzeDocumentRequest, user: User=Depends(cu
 @router.post('/tender-checker/analyze', status_code=201)
 async def analyze_tender(data: AnalyzeDocumentRequest, user: User=Depends(current_user), db: Session=Depends(get_db)):
     document, kb = _load_document(db, user, data.document_id)
+    require_feature(db,user,'tender_checker',kb)
+    enforce_limit(db,user,'questions',knowledge_base=kb)
     sources = _source_map(db, document, 20)
     prompt = ('TENDER CHECKER. Extract only what is explicitly present: tendering entity, closing deadline, submission method, '
         'eligibility, mandatory documents, bid security, and evaluation criteria. Return null or [] for missing facts; do not infer. '
@@ -233,6 +241,7 @@ async def analyze_tender(data: AnalyzeDocumentRequest, user: User=Depends(curren
         'eligibility_requirements[] and mandatory_documents[] each {requirement:{value,source_id,quote,confidence},mandatory,category}, '
         'bid_security, evaluation_criteria[], disclaimer.')
     result = await _structured(prompt, sources, TenderAnalysis)
+    record_ai_estimate(db,user,{'prompt':prompt,'sources':sources},result.model_dump(mode='json'),knowledge_base=kb)
     run = _create_run(db, user, document, kb, 'tender', result, sources)
     db.add(AuditEvent(organization_id=kb.organization_id if kb else None, actor_user_id=user.id,
         action='tender_analysis_created', resource_type='business_tool_run', resource_id=str(run.id), details={}))
@@ -261,12 +270,15 @@ def _match_terms(text: str) -> set[str]:
 @router.post('/receipts/analyze', status_code=201)
 async def analyze_receipt(data: AnalyzeDocumentRequest, user: User=Depends(current_user), db: Session=Depends(get_db)):
     document, kb = _load_document(db, user, data.document_id)
+    require_feature(db,user,'kra_reader',kb)
+    enforce_limit(db,user,'questions',knowledge_base=kb)
     sources = _source_map(db, document, 6)
     prompt = ('RECEIPT AND INVOICE CAPTURE. Read only visible text. Extract supplier, supplier PIN, date, line items, VAT, total, '
         'and payment method. Do not declare or infer eTIMS validity. Every non-null field needs an EvidenceClaim with an exact quote '
         'and source id. For line item amount provide Decimal when explicitly visible, otherwise null. Schema ReceiptAnalysis: '
         'supplier, supplier_pin, receipt_date, line_items[{description,quantity,amount,evidence}],vat_amount,total_amount,payment_method,disclaimer.')
     result = await _structured(prompt, sources, ReceiptAnalysis)
+    record_ai_estimate(db,user,{'prompt':prompt,'sources':sources},result.model_dump(mode='json'),knowledge_base=kb)
     fingerprint = _receipt_fingerprint(result)
     duplicate = db.scalar(select(ReceiptRecord.id).where(ReceiptRecord.user_id == user.id,
         ReceiptRecord.fingerprint == fingerprint).limit(1)) is not None

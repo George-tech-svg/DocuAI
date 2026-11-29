@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import String, Text, ForeignKey, Boolean, Integer, BigInteger, DateTime, UniqueConstraint, false, Index, text, Numeric
+from sqlalchemy import String, Text, ForeignKey, Boolean, Integer, BigInteger, DateTime, UniqueConstraint, false, Index, text, Numeric, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from pgvector.sqlalchemy import Vector
@@ -35,6 +35,7 @@ class User(Base):
 
 class KnowledgeBase(Base):
     __tablename__ = 'knowledge_bases'
+    __table_args__ = (Index('uq_legal_matter_org_number','organization_id','matter_number',unique=True,postgresql_where=text("kind = 'matter' AND matter_number IS NOT NULL")),)
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
     organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id', ondelete='CASCADE'), nullable=True, index=True)
@@ -47,6 +48,11 @@ class KnowledgeBase(Base):
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     is_sensitive: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    client_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    matter_number: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    matter_status: Mapped[str] = mapped_column(String(30), default='open', server_default='open')
+    matter_ai_disabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    auto_file_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
     user = relationship('User', back_populates='knowledge_bases')
     documents = relationship('Document', back_populates='knowledge_base', cascade='all, delete-orphan')
     conversations = relationship('Conversation', back_populates='knowledge_base')
@@ -159,6 +165,8 @@ class SubscriptionPlan(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
     name: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text, default='')
+    plan_type: Mapped[str] = mapped_column(String(20), default='individual', server_default='individual')
+    entitlements: Mapped[dict] = mapped_column(JSONB, default=dict, server_default='{}')
     price_kes: Mapped[int] = mapped_column(Integer)
     duration_days: Mapped[int] = mapped_column(Integer, default=30)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')
@@ -171,10 +179,13 @@ class Subscription(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
     organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id', ondelete='CASCADE'), nullable=True, index=True)
     seat_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    teacher_seat_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    student_seat_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('subscription_plans.id', ondelete='RESTRICT'), index=True)
     status: Mapped[str] = mapped_column(String(20), default='pending')
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    grace_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
@@ -224,9 +235,35 @@ class AdminAuditLog(Base):
     details: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
 
+class UsageEvent(Base):
+    __tablename__ = 'usage_events'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id', ondelete='SET NULL'), nullable=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(40), index=True)
+    quantity: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    estimated_cost_kes: Mapped[float] = mapped_column(Float, default=0, server_default='0')
+    details: Mapped[dict] = mapped_column(JSONB, default=dict, server_default='{}')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+class InstitutionInvoice(Base):
+    __tablename__ = 'institution_invoices'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    organization_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('organizations.id', ondelete='CASCADE'), index=True)
+    plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('subscription_plans.id', ondelete='RESTRICT'), index=True)
+    subscription_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('subscriptions.id', ondelete='SET NULL'), nullable=True, index=True)
+    invoice_number: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    amount_kes: Mapped[int] = mapped_column(Integer)
+    payment_method: Mapped[str] = mapped_column(String(20), default='bank')
+    status: Mapped[str] = mapped_column(String(20), default='issued', index=True)
+    description: Mapped[str] = mapped_column(Text, default='')
+    recorded_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
 class Job(Base):
     __tablename__ = 'jobs'
-    __table_args__ = (Index('ix_jobs_status_run_after', 'status', 'run_after'),)
+    __table_args__ = (Index('ix_jobs_status_run_after', 'status', 'run_after'), Index('ix_jobs_finished_updated_at', 'updated_at'))
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
     type: Mapped[str] = mapped_column(String(80), nullable=False)
     payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
@@ -239,6 +276,12 @@ class Job(Base):
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now, nullable=False)
+
+class WorkerHeartbeat(Base):
+    __tablename__ = 'worker_heartbeats'
+    worker_id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, nullable=False, index=True)
+    version: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
 class LibraryCollection(Base):
     __tablename__ = 'library_collections'
@@ -277,6 +320,14 @@ class LibraryDocument(Base):
     page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     chunk_count: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
     processing_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    curriculum_tags: Mapped[dict] = mapped_column(JSONB, default=dict, server_default='{}')
+    case_name: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    case_citation: Mapped[str | None] = mapped_column(String(300), nullable=True, index=True)
+    court: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
+    judgment_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    judges: Mapped[list] = mapped_column(JSONB, default=list, server_default='[]')
+    parties: Mapped[list] = mapped_column(JSONB, default=list, server_default='[]')
+    case_number: Mapped[str | None] = mapped_column(String(180), nullable=True)
     ocr_used: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
     ocr_confidence: Mapped[float | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -292,6 +343,8 @@ class LibraryChunk(Base):
     page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     section_title: Mapped[str | None] = mapped_column(String(180), nullable=True)
     content: Mapped[str] = mapped_column(Text)
+    curriculum_tags: Mapped[dict] = mapped_column(JSONB, default=dict, server_default='{}')
+    paragraph_number: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
     embedding: Mapped[list[float]] = mapped_column(Vector(384))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     document = relationship('LibraryDocument', back_populates='chunks')
@@ -303,6 +356,51 @@ class LibraryUpdate(Base):
     previous_document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('library_documents.id', ondelete='SET NULL'), nullable=True)
     new_document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('library_documents.id', ondelete='CASCADE'), index=True)
     change_kind: Mapped[str] = mapped_column(String(20), default='added')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+class MatterMember(Base):
+    __tablename__ = 'matter_members'
+    __table_args__ = (UniqueConstraint('knowledge_base_id', 'user_id', name='uq_matter_member'),)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    knowledge_base_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('knowledge_bases.id', ondelete='CASCADE'), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    role: Mapped[str] = mapped_column(String(20), default='member', server_default='member')
+    assigned_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class MatterAccessLog(Base):
+    __tablename__ = 'matter_access_logs'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    knowledge_base_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('knowledge_bases.id', ondelete='CASCADE'), index=True)
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
+    action: Mapped[str] = mapped_column(String(50), index=True)
+    resource_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    resource_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+class LegalPlaybook(Base):
+    __tablename__ = 'legal_playbooks'
+    __table_args__ = (UniqueConstraint('organization_id', 'name', name='uq_legal_playbook_org_name'),)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    organization_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('organizations.id', ondelete='CASCADE'), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    clauses: Mapped[list] = mapped_column(JSONB, default=list)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+class LegalToolRun(Base):
+    __tablename__ = 'legal_tool_runs'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id', ondelete='SET NULL'), nullable=True, index=True)
+    matter_knowledge_base_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('knowledge_bases.id', ondelete='CASCADE'), nullable=True, index=True)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('documents.id', ondelete='SET NULL'), nullable=True, index=True)
+    playbook_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('legal_playbooks.id', ondelete='SET NULL'), nullable=True, index=True)
+    tool_type: Mapped[str] = mapped_column(String(30), index=True)
+    input_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    output_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    sources_json: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
 
 class DocumentEvent(Base):
@@ -330,6 +428,8 @@ class NotificationPreference(Base):
     quiet_start: Mapped[str | None] = mapped_column(String(5), nullable=True)
     quiet_end: Mapped[str | None] = mapped_column(String(5), nullable=True)
     timezone: Mapped[str] = mapped_column(String(80), default='Africa/Nairobi', server_default='Africa/Nairobi')
+    digest_frequency: Mapped[str] = mapped_column(String(12), default='off', server_default='off')
+    digest_channel: Mapped[str] = mapped_column(String(12), default='email', server_default='email')
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
 class Reminder(Base):
@@ -353,6 +453,11 @@ class Organization(Base):
     name: Mapped[str] = mapped_column(String(180))
     type: Mapped[str] = mapped_column(String(30))
     retention_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    student_removal_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    documents_monthly_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    questions_monthly_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ocr_pages_monthly_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    messages_monthly_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='RESTRICT'), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
@@ -400,6 +505,7 @@ class PrivacyConsent(Base):
 
 class SecurityCounter(Base):
     __tablename__ = 'security_counters'
+    __table_args__ = (Index('ix_security_counters_updated_at', 'updated_at'),)
     bucket_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     scope: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
     count: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
@@ -501,6 +607,106 @@ class MessageUsage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
+class NotificationDigest(Base):
+    __tablename__ = 'notification_digests'
+    __table_args__ = (UniqueConstraint('user_id','period_key',name='uq_notification_digest_user_period'),)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id',ondelete='CASCADE'),index=True)
+    period_key: Mapped[str] = mapped_column(String(80))
+    channel: Mapped[str] = mapped_column(String(12))
+    content: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16),default='queued',server_default='queued')
+    attempts: Mapped[int] = mapped_column(Integer,default=0,server_default='0')
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True,index=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True)
+    error: Mapped[str | None] = mapped_column(Text,nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now,index=True)
+
+class LibraryWatchRule(Base):
+    __tablename__ = 'library_watch_rules'
+    __table_args__ = (UniqueConstraint('user_id','knowledge_base_id','collection_id',name='uq_library_watch_rule'),Index('uq_library_watch_rule_global','user_id','collection_id',unique=True,postgresql_where=text('knowledge_base_id IS NULL')))
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,default=uid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id',ondelete='CASCADE'),index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id',ondelete='CASCADE'),nullable=True,index=True)
+    knowledge_base_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('knowledge_bases.id',ondelete='CASCADE'),nullable=True)
+    collection_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('library_collections.id',ondelete='CASCADE'),index=True)
+    tags: Mapped[list] = mapped_column(JSONB,default=list)
+    active: Mapped[bool] = mapped_column(Boolean,default=True,server_default='true')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+
+class DocumentSuggestion(Base):
+    __tablename__ = 'document_suggestions'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,default=uid)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('documents.id',ondelete='CASCADE'),unique=True,index=True)
+    suggested_type: Mapped[str] = mapped_column(String(32))
+    target_knowledge_base_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('knowledge_bases.id',ondelete='SET NULL'),nullable=True)
+    confidence: Mapped[float] = mapped_column(Float,default=0)
+    reason: Mapped[str | None] = mapped_column(Text,nullable=True)
+    status: Mapped[str] = mapped_column(String(16),default='suggested',server_default='suggested',index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True)
+
+class InboundEmailAddress(Base):
+    __tablename__ = 'inbound_email_addresses'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,default=uid)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id',ondelete='CASCADE'),nullable=True,index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id',ondelete='CASCADE'),nullable=True,index=True)
+    knowledge_base_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('knowledge_bases.id',ondelete='CASCADE'),index=True)
+    address: Mapped[str] = mapped_column(String(254),unique=True,index=True)
+    allowed_senders: Mapped[list] = mapped_column(JSONB,default=list)
+    active: Mapped[bool] = mapped_column(Boolean,default=True,server_default='true')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+
+class InboundEmailMessage(Base):
+    __tablename__ = 'inbound_email_messages'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,default=uid)
+    address_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('inbound_email_addresses.id',ondelete='CASCADE'),index=True)
+    provider_message_id: Mapped[str] = mapped_column(String(200),unique=True)
+    sender: Mapped[str] = mapped_column(String(254))
+    sender_verified: Mapped[bool] = mapped_column(Boolean,default=False,server_default='false')
+    subject: Mapped[str | None] = mapped_column(String(500),nullable=True)
+    attachments: Mapped[list] = mapped_column(JSONB,default=list)
+    status: Mapped[str] = mapped_column(String(20),default='queued',server_default='queued')
+    error: Mapped[str | None] = mapped_column(Text,nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now,index=True)
+
+class IntegrationApiKey(Base):
+    __tablename__ = 'integration_api_keys'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,default=uid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id',ondelete='CASCADE'),index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id',ondelete='CASCADE'),nullable=True,index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    prefix: Mapped[str] = mapped_column(String(16))
+    token_hash: Mapped[str] = mapped_column(String(64),unique=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+
+class WebhookEndpoint(Base):
+    __tablename__ = 'webhook_endpoints'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,default=uid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id',ondelete='CASCADE'),index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id',ondelete='CASCADE'),nullable=True,index=True)
+    url: Mapped[str] = mapped_column(Text)
+    secret: Mapped[str] = mapped_column(String(80))
+    events: Mapped[list] = mapped_column(JSONB,default=list)
+    active: Mapped[bool] = mapped_column(Boolean,default=True,server_default='true')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+
+class WebhookDelivery(Base):
+    __tablename__ = 'webhook_deliveries'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,default=uid)
+    endpoint_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('webhook_endpoints.id',ondelete='CASCADE'),index=True)
+    event_type: Mapped[str] = mapped_column(String(80))
+    payload: Mapped[dict] = mapped_column(JSONB,default=dict)
+    status: Mapped[str] = mapped_column(String(16),default='queued',server_default='queued',index=True)
+    attempts: Mapped[int] = mapped_column(Integer,default=0,server_default='0')
+    http_status: Mapped[int | None] = mapped_column(Integer,nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text,nullable=True)
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True,index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True)
+
 class WhatsAppDocumentUpload(Base):
     __tablename__ = 'whatsapp_document_uploads'
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
@@ -568,5 +774,50 @@ class PayrollRate(Base):
     source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+class SchoolToolRun(Base):
+    __tablename__ = 'school_tool_runs'
+    __table_args__ = (Index('ix_school_tool_runs_owner_created', 'user_id', 'created_at'),
+        Index('ix_school_tool_runs_parent_version', 'parent_id', 'version_number'))
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id', ondelete='CASCADE'), nullable=True, index=True)
+    tool_type: Mapped[str] = mapped_column(String(32), index=True)
+    status: Mapped[str] = mapped_column(String(20), default='suggested', server_default='suggested')
+    input_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    output_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    sources_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('school_tool_runs.id', ondelete='CASCADE'), nullable=True, index=True)
+    version_number: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+class SchoolQuizAttempt(Base):
+    __tablename__ = 'school_quiz_attempts'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('school_tool_runs.id', ondelete='CASCADE'), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id', ondelete='CASCADE'), nullable=True, index=True)
+    answers_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    total: Mapped[int] = mapped_column(Integer, default=0)
+    weak_topics: Mapped[list] = mapped_column(JSONB, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class SchoolStudentRoster(Base):
+    __tablename__ = 'school_student_roster'
+    __table_args__ = (UniqueConstraint('organization_id', 'email', name='uq_school_roster_org_email'),)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    organization_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('organizations.id', ondelete='CASCADE'), index=True)
+    email: Mapped[str] = mapped_column(String(255), index=True)
+    full_name: Mapped[str] = mapped_column(String(150))
+    class_name: Mapped[str] = mapped_column(String(120), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default='invited', server_default='invited', index=True)
+    guardian_authorization_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    authorization_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    remove_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)

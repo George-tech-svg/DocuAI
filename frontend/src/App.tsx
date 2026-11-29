@@ -47,6 +47,9 @@ const LibraryPage = lazy(() => import("./LibraryPage"));
 const OrganizationsPage = lazy(() => import("./OrganizationsPage"));
 const DataProcessingPage = lazy(() => import("./DataProcessingPage"));
 const BusinessToolsPage = lazy(() => import("./BusinessToolsPage"));
+const SchoolToolsPage = lazy(() => import("./SchoolToolsPage"));
+const AutomationSettings = lazy(() => import("./AutomationSettings"));
+const LegalToolsPage = lazy(() => import("./LegalToolsPage"));
 import type {
   AuthenticationResponse,
   ChatMessage,
@@ -181,7 +184,7 @@ export default function App() {
   const [privacyExports,setPrivacyExports]=useState<{id:string;status:string;error:string|null;created_at:string;expires_at:string|null;download_url:string|null}[]>([]);
   const [privacyExportBusy,setPrivacyExportBusy]=useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [activePage, setActivePage] = useState<"workspace" | "admin" | "billing" | "settings" | "upcoming" | "library" | "organizations" | "data-processing" | "tools">("workspace");
+  const [activePage, setActivePage] = useState<"workspace" | "admin" | "billing" | "settings" | "upcoming" | "library" | "organizations" | "data-processing" | "tools" | "schools" | "legal">("workspace");
   const [legalPage, setLegalPage] = useState<"terms" | "privacy" | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -1410,6 +1413,7 @@ export default function App() {
         <Suspense fallback={<section className="settings-detail" role="status">Loading answer language settings…</section>}><AnswerLanguageSettings token={token} /></Suspense>
         <section className="settings-detail"><h2>Plan and billing</h2><p>Review your plan or subscription payment status.</p><button type="button" onClick={() => { setBillingOrganizationId(null); setActivePage("billing"); }}><CreditCard size={16} /> Open plan &amp; billing</button></section>
         <Suspense fallback={<section className="settings-detail" role="status">Loading WhatsApp settings…</section>}><WhatsAppSettings token={token} /></Suspense>
+        <Suspense fallback={<section className="settings-detail" role="status">Loading automation settings…</section>}><AutomationSettings token={token} /></Suspense>
         <section className="settings-detail"><h2>Legal and privacy</h2><div className="settings-links"><button type="button" onClick={() => openLegalPage("terms")}>Read Terms of service</button><button type="button" onClick={() => openLegalPage("privacy")}>Read Privacy notice</button></div></section>
         <section className="settings-detail"><h2>Data processing</h2><p>Review which service providers process information and what each provider is used for.</p><button type="button" onClick={() => setActivePage("data-processing")}>Open data processing page</button></section>
         <section className="settings-detail privacy-export-card"><h2>Download all my data</h2><p>Prepare a ZIP containing your personal folder metadata, original files, conversation JSON and PDF exports. Organization-owned data is excluded.</p><button className="admin-secondary" type="button" disabled={privacyExportBusy} onClick={()=>void requestPersonalExport()}>{privacyExportBusy?'Requesting export…':'Request my data ZIP'}</button><button type="button" onClick={()=>void refreshPrivacyExports()}>Refresh export status</button><div className="privacy-export-list">{privacyExports.map(item=><p key={item.id}><strong>{item.status}</strong> · {new Date(item.created_at).toLocaleString()} {item.error&&<span className="error"> · {item.error}</span>}{item.download_url&&<a href={item.download_url} rel="noreferrer">Download ZIP</a>}</p>)}</div></section>
@@ -1424,6 +1428,8 @@ export default function App() {
   if (activePage === "billing") return <Suspense fallback={<div className="app-loading" role="status">Loading billing…</div>}><BillingPage token={token} organizationId={billingOrganizationId} onBack={() => setActivePage(billingOrganizationId ? "organizations" : "workspace")} /></Suspense>;
   if (activePage === "upcoming") return <Suspense fallback={<div className="app-loading" role="status">Loading important dates…</div>}><ImportantDates token={token} upcoming onBack={() => setActivePage("workspace")} /></Suspense>;
   if (activePage === "tools") return <Suspense fallback={<div className="app-loading" role="status">Loading business tools…</div>}><BusinessToolsPage token={token} isAdmin={!!userProfile?.is_superuser} onBack={() => setActivePage("workspace")} /></Suspense>;
+  if (activePage === "schools") return <Suspense fallback={<div className="app-loading" role="status">Loading school tools…</div>}><SchoolToolsPage token={token} onBack={() => setActivePage("workspace")} /></Suspense>;
+  if (activePage === "legal") return <Suspense fallback={<div className="app-loading" role="status">Loading legal tools…</div>}><LegalToolsPage token={token} onBack={() => setActivePage("workspace")} onOpenMatter={(id,organizationId) => { setActiveOrganizationId(organizationId ?? ""); setSelectedKnowledgeBaseId(id); setSelectedDocumentId(""); setChatScope("folder"); setConversationVisibility("private"); setActivePage("workspace"); }} /></Suspense>;
 
   const visibleKnowledgeBases = knowledgeBases.filter((knowledgeBase) => (knowledgeBase.organization_id ?? "") === activeOrganizationId);
   const selectedKnowledgeBase = visibleKnowledgeBases.find(
@@ -1683,6 +1689,12 @@ export default function App() {
               <button type="button" onClick={() => { setActivePage("tools"); setIsMobileSidebarOpen(false); }}>
                 <Briefcase size={17} /> Business tools
               </button>
+              <button type="button" onClick={() => { setActivePage("schools"); setIsMobileSidebarOpen(false); }}>
+                <BookOpen size={17} /> School tools
+              </button>
+              <button type="button" onClick={() => { setActivePage("legal"); setIsMobileSidebarOpen(false); }}>
+                <Briefcase size={17} /> Legal tools
+              </button>
               <button type="button" onClick={() => { setActivePage("billing"); setIsMobileSidebarOpen(false); }}>
                 <CreditCard size={17} /> Plan &amp; billing
               </button>
@@ -1868,7 +1880,7 @@ export default function App() {
               {selectedKnowledgeBase && <div className="chat-scope-row">
             <div className="chat-scope-toggle" role="group" aria-label="Chat search scope" onKeyDown={(event) => {
               if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-              const scopes = selectedDocument ? ["document", "folder", "folder_library"] : ["folder", "folder_library"];
+              const scopes: typeof chatScope[] = selectedDocument ? ["document", "folder", "folder_library"] : ["folder", "folder_library"];
               const currentIndex = Math.max(0, scopes.indexOf(chatScope));
               const nextScope = event.key === "ArrowRight"
                 ? scopes[(currentIndex + 1) % scopes.length]

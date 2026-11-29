@@ -1,6 +1,6 @@
 """Central authorization for personal and organization-owned resources."""
 from sqlalchemy import select
-from app.models.entities import AuditEvent, Conversation, Document, DocumentEvent, KnowledgeBase, Organization, OrganizationMember
+from app.models.entities import AuditEvent, Conversation, Document, DocumentEvent, KnowledgeBase, MatterMember, Organization, OrganizationMember
 
 ROLE_ACTIONS = {
     'owner': frozenset({'read', 'chat', 'upload', 'manage_folders', 'manage_members', 'manage_billing', 'delete_organization'}),
@@ -34,6 +34,40 @@ def _organization_for(db, resource):
         return _organization_for(db, document) if document else None
     return None
 
+def _matter_folder(db, resource):
+    if isinstance(resource, KnowledgeBase):
+        return resource if resource.kind == 'matter' else None
+    if isinstance(resource, Document):
+        folder = db.get(KnowledgeBase, resource.knowledge_base_id)
+        return folder if folder and folder.kind == 'matter' else None
+    if isinstance(resource, Conversation) and resource.knowledge_base_id:
+        folder = db.get(KnowledgeBase, resource.knowledge_base_id)
+        return folder if folder and folder.kind == 'matter' else None
+    if isinstance(resource, DocumentEvent):
+        document = db.get(Document, resource.document_id)
+        return _matter_folder(db, document) if document else None
+    return None
+
+def _can_matter(db, user, action: str, folder: KnowledgeBase) -> bool:
+    if folder.organization_id is None:
+        return folder.user_id == user.id and action in ROLE_ACTIONS['owner']
+    org_role = db.scalar(select(OrganizationMember.role).where(
+        OrganizationMember.organization_id == folder.organization_id,
+        OrganizationMember.user_id == user.id))
+    assigned_role = db.scalar(select(MatterMember.role).where(
+        MatterMember.knowledge_base_id == folder.id, MatterMember.user_id == user.id))
+    # Organization administrators may administer assignment and matter settings,
+    # but cannot read or chat in a matter unless they are explicitly assigned.
+    if action in {'manage_folders', 'manage_members'} and org_role in {'owner', 'admin'}:
+        return True
+    if assigned_role in {'owner', 'admin'}:
+        return action in ROLE_ACTIONS['admin']
+    if assigned_role == 'member':
+        return action in ROLE_ACTIONS['member']
+    if assigned_role == 'viewer':
+        return action in ROLE_ACTIONS['viewer']
+    return False
+
 def can(user, action: str, resource, db) -> bool:
     """Answer whether user may perform action on a model resource.
 
@@ -44,14 +78,22 @@ def can(user, action: str, resource, db) -> bool:
         return False
     if isinstance(resource, Conversation):
         if resource.visibility == 'private':
-            return resource.user_id == user.id and action in ROLE_ACTIONS['owner']
+            matter = _matter_folder(db, resource)
+            if matter: return _can_matter(db, user, action, matter)
+            if resource.user_id == user.id and action in ROLE_ACTIONS['owner']:
+                return True
+            return False
         if resource.user_id == user.id and action in {'manage_folders'}:
             return True
+        matter = _matter_folder(db, resource)
+        if matter: return _can_matter(db, user, action, matter)
         organization = _organization_for(db, resource)
         if organization:
             role = db.scalar(select(OrganizationMember.role).where(OrganizationMember.organization_id == organization.id, OrganizationMember.user_id == user.id))
             return bool(role and role_allows(role, action))
         return resource.user_id == user.id and action in ROLE_ACTIONS['owner']
+    matter = _matter_folder(db, resource)
+    if matter: return _can_matter(db, user, action, matter)
     organization = _organization_for(db, resource)
     if organization:
         role = db.scalar(select(OrganizationMember.role).where(

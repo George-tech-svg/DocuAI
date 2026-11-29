@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.api.dependencies import current_user
 from app.db.session import get_db
-from app.models.entities import AuditEvent, Conversation, Document, KnowledgeBase, Organization, OrganizationInvite, OrganizationMember, Subscription, SubscriptionPlan, User
+from app.models.entities import AuditEvent, Conversation, Document, KnowledgeBase, Organization, OrganizationInvite, OrganizationMember, SchoolStudentRoster, Subscription, SubscriptionPlan, User
 from app.models.user import User as UserModel
 from app.services.permissions import can, require_organization_role
 
@@ -97,12 +97,37 @@ def accept_invite(token: str, user: UserModel = Depends(current_user), db: Sessi
         if invite and invite.status == 'pending': invite.status = 'expired'; db.commit()
         raise HTTPException(404, 'This invitation is invalid, expired, or already used.')
     if invite.email.casefold() != user.email.casefold(): raise HTTPException(403, 'Sign in with the email address this invitation was sent to.')
+    org = db.scalar(select(Organization).where(Organization.id == invite.organization_id).with_for_update())
+    if org and not db.scalar(select(OrganizationMember.id).where(OrganizationMember.organization_id==org.id,OrganizationMember.user_id==user.id)):
+        from app.services.entitlements import enforce_limit
+        enforce_limit(db,user,'seats',knowledge_base=org)
     active_sub = db.scalar(select(Subscription).where(Subscription.organization_id == invite.organization_id, Subscription.status == 'active', Subscription.starts_at <= now, Subscription.expires_at > now).order_by(Subscription.expires_at.desc()).limit(1))
     member_count = db.scalar(select(func.count(OrganizationMember.id)).where(OrganizationMember.organization_id == invite.organization_id)) or 0
     if active_sub and active_sub.seat_limit is not None and member_count >= active_sub.seat_limit:
         raise HTTPException(409, 'This organization has reached its subscription seat limit. Ask an owner to add seats before accepting.')
+    roster = None
+    if org:
+        if org.type == 'school':
+            roster = db.scalar(select(SchoolStudentRoster).where(SchoolStudentRoster.organization_id == org.id,
+                func.lower(SchoolStudentRoster.email) == user.email.lower(), SchoolStudentRoster.status == 'invited').with_for_update())
+            from app.services.entitlements import enforce_limit
+            enforce_limit(db,user,'student_seats' if roster else 'teacher_seats',knowledge_base=org)
+            if active_sub and active_sub.student_seat_limit is not None and roster:
+                students = db.scalar(select(func.count(SchoolStudentRoster.id)).where(
+                    SchoolStudentRoster.organization_id == org.id, SchoolStudentRoster.status == 'active')) or 0
+                if students >= active_sub.student_seat_limit:
+                    raise HTTPException(409, 'This school subscription has reached its student seat limit.')
+            elif active_sub and active_sub.teacher_seat_limit is not None and not roster:
+                students = db.scalar(select(func.count(SchoolStudentRoster.id)).where(
+                    SchoolStudentRoster.organization_id == org.id, SchoolStudentRoster.status == 'active')) or 0
+                if member_count - students >= active_sub.teacher_seat_limit:
+                    raise HTTPException(409, 'This school subscription has reached its teacher seat limit.')
     if not db.scalar(select(OrganizationMember.id).where(OrganizationMember.organization_id == invite.organization_id, OrganizationMember.user_id == user.id)):
         db.add(OrganizationMember(organization_id=invite.organization_id, user_id=user.id, role=invite.role))
+    if roster:
+        roster.user_id = user.id
+        roster.status = 'active'
+        roster.updated_at = now
     invite.status = 'accepted'
     _audit(db, invite.organization_id, user.id, 'member_joined', 'organization_invite', invite.id, {'email': user.email, 'role': invite.role})
     db.commit()
@@ -131,7 +156,14 @@ def update_retention(organization_id: UUID, data: RetentionUpdate,
 def list_members(organization_id: UUID, user: UserModel = Depends(current_user), db: Session = Depends(get_db)):
     org = _org(db, organization_id, user)
     rows = db.execute(select(OrganizationMember, User).join(User, User.id == OrganizationMember.user_id).where(OrganizationMember.organization_id == org.id).order_by(OrganizationMember.joined_at)).all()
-    return [{'id': member.id, 'user_id': account.id, 'name': account.full_name, 'email': account.email, 'role': member.role, 'joined_at': member.joined_at} for member, account in rows]
+    result=[]
+    for member, account in rows:
+        learner = db.scalar(select(SchoolStudentRoster).where(SchoolStudentRoster.organization_id == org.id,
+            SchoolStudentRoster.user_id == account.id, SchoolStudentRoster.status == 'active')) if org.type == 'school' else None
+        result.append({'id': member.id, 'user_id': account.id, 'name': account.full_name, 'email': account.email,
+            'role': member.role, 'joined_at': member.joined_at,'class_name':learner.class_name if learner else None,
+            'student':bool(learner)})
+    return result
 
 @router.post('/{organization_id}/invites', status_code=201)
 def create_invite(organization_id: UUID, data: InviteCreate, user: UserModel = Depends(current_user), db: Session = Depends(get_db)):
@@ -208,10 +240,14 @@ def log_export(organization_id: UUID, data: ExportAuditRequest, user: UserModel 
 def organization_billing(organization_id: UUID, user: UserModel = Depends(current_user), db: Session = Depends(get_db)):
     org = _org(db, organization_id, user, 'manage_billing')
     now = datetime.now(timezone.utc)
-    sub = db.scalar(select(Subscription).where(Subscription.organization_id == org.id, Subscription.status == 'active', Subscription.starts_at <= now, Subscription.expires_at > now).order_by(Subscription.expires_at.desc()).limit(1))
+    sub = db.scalar(select(Subscription).where(Subscription.organization_id == org.id, Subscription.starts_at <= now,
+        ((Subscription.status=='active')&(Subscription.expires_at>now))|((Subscription.status=='grace')&(Subscription.grace_until>now))).order_by(Subscription.expires_at.desc()).limit(1))
     count = db.scalar(select(func.count(OrganizationMember.id)).where(OrganizationMember.organization_id == org.id)) or 0
     plan = db.get(SubscriptionPlan, sub.plan_id) if sub else None
-    return {'organization_id': org.id, 'member_count': count, 'seat_limit': sub.seat_limit if sub else None, 'subscription': {'plan_name': plan.name if plan else None, 'status': sub.status, 'expires_at': sub.expires_at} if sub else None}
+    return {'organization_id': org.id, 'member_count': count, 'seat_limit': sub.seat_limit if sub else None,
+        'teacher_seat_limit':sub.teacher_seat_limit if sub else None,'student_seat_limit':sub.student_seat_limit if sub else None,
+        'subscription': {'plan_name': plan.name if plan else None, 'plan_type':plan.plan_type if plan else None,
+            'status': sub.status, 'expires_at': sub.expires_at,'grace_until':sub.grace_until} if sub else None}
 
 @router.delete('/{organization_id}', status_code=204)
 def delete_organization(organization_id: UUID, user: UserModel = Depends(current_user), db: Session = Depends(get_db)):

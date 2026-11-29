@@ -25,9 +25,10 @@ from app.services.language import detect_language, requested_language, requested
 from app.services.answer_validation import confidence_from_retrieval, FALLBACK_ANSWER
 from app.services.trusted_answers import trusted_answer
 from app.services.permissions import can
-from app.models.entities import AuditEvent, LibraryCollection, LibraryDocument, LibraryChunk, KnowledgeBase, OrganizationMember, AnswerFeedback
+from app.models.entities import AuditEvent, LibraryCollection, LibraryDocument, LibraryChunk, KnowledgeBase, MatterAccessLog, MatterMember, OrganizationMember, AnswerFeedback
 from app.services.security_controls import enforce_rate_limit
 from app.services.user_guide import GUIDE_CONTEXT, GUIDE_PASSAGES, is_guide_question
+from app.services.entitlements import enforce_limit, entitlement_context, require_feature, record_usage
 from sqlalchemy import literal_column
 router = APIRouter(tags=['Chat'])
 logger = logging.getLogger(__name__)
@@ -72,6 +73,10 @@ def _resolve_scope(db, user_id, data: ChatRequest):
         document_id = document.id
         owned_document(db, user_id, knowledge_base_id, document_id, 'chat')
     conversation = None
+    if knowledge_base_id:
+        knowledge_base = db.get(KnowledgeBase, knowledge_base_id)
+        if knowledge_base and knowledge_base.kind == 'matter' and knowledge_base.matter_ai_disabled:
+            raise HTTPException(403, 'AI features are disabled for this matter by the organization administrator.')
     if data.conversation_id:
         conversation = db.scalar(select(Conversation).where(
             Conversation.id == data.conversation_id,
@@ -242,6 +247,10 @@ def _save_chat(user_id, knowledge_base_id, document_id, library_collection_id, s
             )
             db.add(conversation)
             db.flush()
+        kb = db.get(KnowledgeBase, knowledge_base_id) if knowledge_base_id else None
+        if kb and kb.kind == 'matter':
+            db.add(MatterAccessLog(knowledge_base_id=kb.id, actor_user_id=user_id,
+                action='chat', resource_type='conversation', resource_id=str(conversation.id)))
         next_message_index = db.scalar(
             select(func.coalesce(func.max(Message.message_index), -1)).where(
                 Message.conversation_id == conversation.id
@@ -276,7 +285,17 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
     # private documents and combined folder chats still require an active plan.
     if data.scope_type != 'library':
         subscribed_user(user, db)
-    enforce_rate_limit(db, 'chat-user', str(user.id), 40, 60)
+    target_folder = None
+    if data.scope_type in ('folder','folder_library'):
+        target_folder = db.get(KnowledgeBase, data.scope_id) if data.scope_id else None
+    elif data.scope_type == 'document' and data.scope_id:
+        selected_document = db.get(Document, data.scope_id)
+        target_folder = db.get(KnowledgeBase, selected_document.knowledge_base_id) if selected_document else None
+    if data.scope_type in ('library','folder_library'):
+        require_feature(db,user,'library',target_folder)
+    enforce_limit(db,user,'questions',knowledge_base=target_folder)
+    _resolved_plan,_resolved_subscription,plan_entitlements=entitlement_context(db,user,target_folder)
+    enforce_rate_limit(db, 'chat-user', str(user.id), int(plan_entitlements.get('limits',{}).get('requests_per_minute',10)), 60)
     started = perf_counter()
     try:
         if is_guide_question(data.question):
@@ -316,6 +335,9 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
             answer = FALLBACK_ANSWER
             if data.scope_type in ('library', 'folder_library'):
                 answer += '\n\n*General information only, not legal or tax advice. Check the official source.*'
+        matter_folder = db.get(KnowledgeBase, knowledge_base_id) if knowledge_base_id else None
+        if matter_folder and matter_folder.kind == 'matter':
+            answer += '\n\nResearch aid only. A qualified advocate must verify.'
         logger.warning('Chat answer generation completed in %.1f seconds.', perf_counter() - stage_started)
         stage_started = perf_counter()
         answer_metadata = {'answer_language': language, 'confidence_score': retrieval_details['confidence_score'],
@@ -325,6 +347,12 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
             _save_chat, user.id, knowledge_base_id, document_id, library_collection_id, data.scope_type, data.visibility, conversation_id,
             data.question, search_query, answer, sources, answer_metadata,
         )
+        token_estimate = max(1, (len(data.question) + len(answer) + sum(len(getattr(source, 'excerpt', '') or '') for source in sources)) // 4)
+        rate = float(__import__('os').getenv('DEEPSEEK_COST_PER_1K_TOKENS_KES','0.10'))
+        record_usage(db,user,'questions',1,knowledge_base=target_folder)
+        record_usage(db,user,'deepseek_tokens',token_estimate,estimated_cost_kes=(token_estimate / 1000) * rate,
+            knowledge_base=target_folder,details={'estimate':True,'model':get_settings().DEEPSEEK_MODEL})
+        db.commit()
         logger.warning('Chat persistence completed in %.1f seconds; total %.1f seconds.', perf_counter() - stage_started, perf_counter() - started)
         return ChatResponse(answer=answer, conversation_id=saved_conversation_id, assistant_message_id=assistant_message_id,
             sources=sources, answer_language=language, confidence_score=retrieval_details['confidence_score'],
@@ -337,8 +365,9 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
 def conversations(user: User=Depends(current_user), db: Session=Depends(get_db)):
     # The workspace only needs a bounded recent history for initial render. A
     # composite index avoids sorting an ever-growing account history on login.
-    shared_org_folders = select(Conversation.id).join(KnowledgeBase, KnowledgeBase.id == Conversation.knowledge_base_id).join(OrganizationMember, OrganizationMember.organization_id == KnowledgeBase.organization_id).where(OrganizationMember.user_id == user.id, Conversation.visibility == 'shared')
-    rows = db.scalars(select(Conversation).where((Conversation.user_id == user.id) | Conversation.id.in_(shared_org_folders)).order_by(Conversation.is_pinned.desc(), Conversation.created_at.desc()).limit(200)).all()
+    shared_org_folders = select(Conversation.id).join(KnowledgeBase, KnowledgeBase.id == Conversation.knowledge_base_id).join(OrganizationMember, OrganizationMember.organization_id == KnowledgeBase.organization_id).where(OrganizationMember.user_id == user.id, Conversation.visibility == 'shared', KnowledgeBase.kind != 'matter')
+    assigned_matter_chats = select(Conversation.id).join(KnowledgeBase, KnowledgeBase.id == Conversation.knowledge_base_id).join(MatterMember, MatterMember.knowledge_base_id == KnowledgeBase.id).where(MatterMember.user_id == user.id)
+    rows = db.scalars(select(Conversation).where((Conversation.user_id == user.id) | Conversation.id.in_(shared_org_folders) | Conversation.id.in_(assigned_matter_chats)).order_by(Conversation.is_pinned.desc(), Conversation.created_at.desc()).limit(200)).all()
     return [conversation for conversation in rows if can(user, 'read', conversation, db)]
 
 @router.patch('/conversations/{conversation_id}', response_model=ConversationResponse)
@@ -384,6 +413,11 @@ def messages(conversation_id: UUID, user: User=Depends(current_user), db: Sessio
         .where(Message.conversation_id == conversation_id)
         .order_by(Message.message_index, Message.created_at)
     ).all()
+    kb = db.get(KnowledgeBase, conversation.knowledge_base_id) if conversation.knowledge_base_id else None
+    if kb and kb.kind == 'matter':
+        db.add(MatterAccessLog(knowledge_base_id=kb.id, actor_user_id=user.id,
+            action='read_conversation', resource_type='conversation', resource_id=str(conversation.id)))
+        db.commit()
     response = []
     for message in saved_messages:
         try:

@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 from app.models.knowledge_base import KnowledgeBase
 from app.models.conversation import Conversation
 from app.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseUpdate
-from app.services.storage import delete_file
-from app.models.entities import User, Organization, OrganizationMember, AuditEvent
+from app.services.job_queue import enqueue_cloudinary_cleanup
+from app.models.entities import User, Organization, OrganizationMember, AuditEvent, MatterMember
 from app.services.permissions import can, require_organization_role
 
 class KnowledgeBaseNotFoundError(Exception):
@@ -48,6 +48,10 @@ def update_knowledge_base(db: Session, user_id: UUID, knowledge_base_id: UUID, d
     kb = get_knowledge_base(db, user_id, knowledge_base_id)
     user = db.get(User, user_id)
     if not can(user, 'manage_folders', kb, db): raise KnowledgeBaseNotFoundError()
+    # A matter must remain a matter: changing its kind through the generic
+    # folder endpoint would make its contents visible to ordinary org members.
+    if kb.kind == 'matter' and data.kind is not None:
+        raise KnowledgeBaseNotFoundError()
     for k, v in data.model_dump(exclude_unset=True).items():
         setattr(kb, k, v)
     db.commit()
@@ -58,14 +62,20 @@ def delete_knowledge_base(db: Session, user_id: UUID, knowledge_base_id: UUID):
     kb = get_knowledge_base(db, user_id, knowledge_base_id)
     user = db.get(User, user_id)
     if not can(user, 'manage_folders', kb, db): raise KnowledgeBaseNotFoundError()
-    # Remove external originals before cascading their Neon metadata/chunks.
-    # Keep the knowledge base intact if Cloudinary cannot complete deletion.
+    # Organization managers can manage assignment/settings, but deleting a
+    # confidential client file requires an explicitly assigned matter manager.
+    if kb.kind == 'matter':
+        assignment = db.scalar(select(MatterMember.role).where(
+            MatterMember.knowledge_base_id == kb.id,
+            MatterMember.user_id == user_id,
+        ))
+        if assignment not in {'owner', 'admin'}:
+            raise KnowledgeBaseNotFoundError()
+    # Queue external cleanup transactionally before cascading metadata. Job
+    # retries preserve the Cloudinary deletion even during provider outages.
     for document in kb.documents:
         if document.cloudinary_public_id:
-            try:
-                delete_file(document.cloudinary_public_id, document.cloudinary_resource_type or 'raw')
-            except Exception as exc:
-                raise RuntimeError('Could not delete all original files from Cloudinary') from exc
+            enqueue_cloudinary_cleanup(db, document.cloudinary_public_id, document.cloudinary_resource_type or 'raw')
     for conversation in list(kb.conversations):
         db.delete(conversation)
     if kb.organization_id:

@@ -13,6 +13,7 @@ from app.db.session import get_db
 from app.models.entities import Job, User, WhatsAppLink, WhatsAppLinkChallenge, WhatsAppMessage, WhatsAppConsentEvent, MessageUsage
 from app.services.whatsapp_provider import provider_from_env, verify_standard_webhook
 from app.services.whatsapp_policy import command_kind, is_duplicate_message
+from app.services.security_controls import enforce_rate_limit, read_limited_body, request_ip_key
 
 router = APIRouter(prefix='/channels/whatsapp', tags=['WhatsApp'])
 
@@ -65,9 +66,9 @@ def request_link(data: LinkRequest, user: User=Depends(current_user), db: Sessio
         if not outbound.provider_message_id: usage.cost_status = 'unknown'
         db.commit()
     except Exception as exc:
-        outbound.status = 'failed'; outbound.error = str(exc)[:500]; usage.cost_status = 'unknown'
+        outbound.status = 'failed'; outbound.error = 'WhatsApp provider unavailable.'; usage.cost_status = 'unknown'
         db.delete(challenge); db.commit()
-        raise HTTPException(503, str(exc) or 'Could not send a WhatsApp verification code.') from exc
+        raise HTTPException(503, 'Could not send a WhatsApp verification code. Please try again later.') from exc
     return {'message': 'A verification code has been sent to WhatsApp. Enter it here or reply LINK followed by the code in WhatsApp. It expires in 10 minutes.'}
 
 def _consume_challenge(db: Session, user_id, phone: str, code: str):
@@ -110,7 +111,8 @@ def unlink(user: User=Depends(current_user), db: Session=Depends(get_db)):
 @router.post('/webhook')
 async def bird_webhook(request: Request, db: Session=Depends(get_db)):
     settings = get_settings()
-    raw = await request.body()
+    enforce_rate_limit(db, 'whatsapp-webhook-ip', request_ip_key(request), settings.WHATSAPP_WEBHOOK_RATE_PER_MINUTE, 60)
+    raw = await read_limited_body(request, settings.WHATSAPP_WEBHOOK_MAX_BODY_BYTES, 'WhatsApp webhook payload is too large.')
     webhook_id = request.headers.get('webhook-id', '')
     timestamp = request.headers.get('webhook-timestamp', '')
     signature = request.headers.get('webhook-signature', '')

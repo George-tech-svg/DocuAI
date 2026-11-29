@@ -14,6 +14,10 @@ services:
         sync: false
       - key: DEEPSEEK_MODEL
         value: deepseek-flash
+      - key: FRONTEND_ORIGIN
+        value: https://docuai-jet.vercel.app
+      - key: PRIVACY_EXPORT_MAX_MB
+        value: "500"
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY
@@ -22,8 +26,6 @@ services:
         sync: false
       - key: SMTP_HOST
         sync: false
-      - key: SMTP_PORT
-        value: "587"
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASSWORD
@@ -32,6 +34,8 @@ services:
         sync: false
       - key: SMTP_STARTTLS
         value: "true"
+      - key: SMTP_PORT
+        value: "587"
       - key: BIRD_API_KEY
         sync: false
       - key: BIRD_WORKSPACE_ID
@@ -44,6 +48,50 @@ services:
         sync: false
       - key: BIRD_WHATSAPP_OTP_TEMPLATE_SLUG
         value: bird_otp
+      - key: CLAMAV_HOST
+        sync: false
+      - key: CLAMAV_PORT
+        value: "3310"
+      - key: DEEPSEEK_COST_PER_1K_TOKENS_KES
+        value: "0.10"
+      - key: OCR_COST_PER_PAGE_KES
+        value: "0.50"
+      - key: WHATSAPP_COST_PER_MESSAGE_KES
+        value: "0.25"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: production
+      - key: SENTRY_TRACES_SAMPLE_RATE
+        value: "0"
+      - key: WORKER_HEARTBEAT_STALE_SECONDS
+        value: "180"
+      - key: QUEUE_BACKLOG_ALERT_SECONDS
+        value: "600"
+      - key: QUEUE_BACKLOG_ALERT_COUNT
+        value: "100"
+      - key: CLOUDINARY_RECONCILE_ALERT_COUNT
+        value: "1"
+      - key: SECURITY_COUNTER_RETENTION_DAYS
+        value: "90"
+      - key: FINISHED_JOB_RETENTION_DAYS
+        value: "90"
+      - key: AUDIT_EVENT_RETENTION_DAYS
+        value: "2555"
+      - key: INBOUND_EMAIL_MAX_BODY_BYTES
+        value: "15000000"
+      - key: WHATSAPP_WEBHOOK_MAX_BODY_BYTES
+        value: "1000000"
+      - key: INBOUND_EMAIL_RATE_PER_MINUTE
+        value: "30"
+      - key: WHATSAPP_WEBHOOK_RATE_PER_MINUTE
+        value: "120"
+      - key: UPLOAD_USER_RATE_PER_HOUR
+        value: "20"
+      - key: UPLOAD_IP_RATE_PER_HOUR
+        value: "60"
       - key: MAX_UPLOAD_MB
         value: "10"
       - key: MAX_EXTRACTED_CHARS

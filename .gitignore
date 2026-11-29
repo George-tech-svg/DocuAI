@@ -1,5 +1,10 @@
 .env
 **/.env
+/.env
+/backend/.env
+/frontend/.env
+/.env.vercel
+/frontend/.env.vercel
 backend/.env.render
 /.env.vercel
 frontend/.env.vercel

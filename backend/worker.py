@@ -11,28 +11,28 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from sqlalchemy.orm import sessionmaker
 from app.db.session import get_engine
-from app.models.entities import Document, Job, KnowledgeBase
+from app.models.entities import Document, Job, KnowledgeBase, User
 from app.services.document_service import process_upload
-from app.services.job_queue import claim_next_job, complete_job, fail_job, heartbeat, enqueue_extract_events, enqueue_reminder_minute
+from app.services.job_queue import claim_next_job, complete_job, fail_job, heartbeat, enqueue_extract_events, enqueue_reminder_minute, enqueue_digest_minute, enqueue_operational_minute, enqueue_cloudinary_reconciliation
 from app.services.storage import download_file
-from app.core.config import max_upload_mb
+from app.core.config import get_settings, max_upload_mb
+from app.core.observability import configure_logging, initialize_error_monitoring, capture_exception
 
-logging.basicConfig(level=os.getenv('LOG_LEVEL', 'INFO'))
+logging.basicConfig(level=get_settings().LOG_LEVEL)
+configure_logging()
+initialize_error_monitoring()
 logger = logging.getLogger('documind.worker')
 SessionLocal = sessionmaker(bind=get_engine(), expire_on_commit=False)
 WORKER_ID = f'{socket.gethostname()}-{uuid4()}'
-POLL_SECONDS = max(1, int(os.getenv('JOB_POLL_SECONDS', '3')))
+POLL_SECONDS = get_settings().JOB_POLL_SECONDS
 MAX_BYTES = max_upload_mb() * 1_000_000
 
 
 def safe_job_error(error: Exception) -> str:
-    detail = getattr(error, 'detail', None)
-    if isinstance(detail, str) and 0 < len(detail) <= 500:
-        return detail
-    if isinstance(error, (ValueError, RuntimeError)):
-        message = str(error).strip()
-        if message and len(message) <= 500 and '\n' not in message:
-            return message
+    if isinstance(error, ValueError):
+        return 'The file could not be read. Check that it is a supported, undamaged document.'
+    if isinstance(error, RuntimeError):
+        return 'Document processing could not be completed. Please retry or contact support.'
     return 'We could not process this file. Please check that it is valid and try again.'
 
 
@@ -43,6 +43,8 @@ def _heartbeat_loop(job_id: UUID, stop: threading.Event):
                 if not heartbeat(db, job_id, WORKER_ID):
                     logger.warning('Lost lock for job %s', job_id)
                     return
+                from app.services.operational_monitoring import record_worker_heartbeat
+                record_worker_heartbeat(db, WORKER_ID)
         except Exception:
             logger.exception('Could not refresh job lock for %s', job_id)
 
@@ -63,14 +65,46 @@ def run_job(job: Job):
             new_id = UUID(str(payload['new_document_id']))
             exists = db.scalar(select(LibraryUpdate.id).where(LibraryUpdate.new_document_id == new_id).limit(1))
             if not exists:
-                db.add(LibraryUpdate(collection_id=UUID(str(payload['collection_id'])), previous_document_id=UUID(str(payload['previous_document_id'])) if payload.get('previous_document_id') else None, new_document_id=new_id, change_kind=payload.get('change_kind', 'added')))
+                row=LibraryUpdate(collection_id=UUID(str(payload['collection_id'])), previous_document_id=UUID(str(payload['previous_document_id'])) if payload.get('previous_document_id') else None, new_document_id=new_id, change_kind=payload.get('change_kind', 'added'))
+                db.add(row);db.flush()
+                db.add(Job(type='notify_library_watchers',payload={'update_id':str(row.id)},max_attempts=4))
                 db.commit()
+        return
+    if job.type == 'notify_library_watchers':
+        from app.services.automation import send_library_update_alerts
+        with SessionLocal() as db: send_library_update_alerts(db,UUID(str(payload['update_id'])))
+        return
+    if job.type == 'send_scheduled_digests':
+        from app.services.automation import send_scheduled_digests
+        scheduled=datetime.fromisoformat(str(payload.get('minute'))) if payload.get('minute') else datetime.now(timezone.utc)
+        with SessionLocal() as db: send_scheduled_digests(db,scheduled)
+        return
+    if job.type == 'suggest_document_organization':
+        from app.services.automation import suggest_document_organization
+        with SessionLocal() as db: suggest_document_organization(db,UUID(str(payload['document_id'])))
+        return
+    if job.type == 'deliver_webhook':
+        from app.services.webhooks import deliver_webhook
+        with SessionLocal() as db: deliver_webhook(db,UUID(str(payload['delivery_id'])))
+        return
+    if job.type == 'process_inbound_email':
+        from app.services.inbound_email import process_inbound_email
+        with SessionLocal() as db: process_inbound_email(db,UUID(str(payload['message_id'])))
+        return
+    if job.type == 'send_inbound_email_ack':
+        from app.services.inbound_email import send_inbound_email_ack
+        with SessionLocal() as db: send_inbound_email_ack(db,UUID(str(payload['message_id'])),int(payload['attachment_count']),str(payload.get('virus_scan','not configured')))
         return
     if job.type == 'extract_events' and document_id:
         from app.services.event_extraction import extract_events_for_document
         from app.models.entities import WhatsAppDocumentUpload
         with SessionLocal() as db:
-            extract_events_for_document(db, UUID(str(document_id)))
+            document = db.get(Document, UUID(str(document_id)))
+            matter = db.get(KnowledgeBase, document.knowledge_base_id) if document else None
+            if not matter or matter.kind != 'matter' or not matter.matter_ai_disabled:
+                extract_events_for_document(db, UUID(str(document_id)))
+            else:
+                logger.info('Skipping external event extraction because matter AI is disabled for document %s.', document_id)
             upload = db.scalar(__import__('sqlalchemy').select(WhatsAppDocumentUpload).where(WhatsAppDocumentUpload.document_id == UUID(str(document_id))))
             if upload:
                 db.add(Job(type='whatsapp_document_ready', payload={'document_id': str(document_id)}, max_attempts=4))
@@ -111,10 +145,39 @@ def run_job(job: Job):
         with SessionLocal() as db:
             cleanup_expired_exports(db)
         return
+    if job.type == 'remove_expired_school_students':
+        from app.api.v1.endpoints.school_tools import remove_expired_students
+        with SessionLocal() as db:
+            remove_expired_students(db)
+        return
     if job.type == 'send_due_reminders':
         from app.services.reminders import send_due_reminders
         with SessionLocal() as db:
             send_due_reminders(db)
+        return
+    if job.type == 'apply_subscription_expiry':
+        from app.services.entitlements import apply_subscription_expiry
+        with SessionLocal() as db:
+            apply_subscription_expiry(db)
+        return
+    if job.type == 'cleanup_operational_retention':
+        from app.services.operational_retention import cleanup_operational_records
+        with SessionLocal() as db:
+            cleanup_operational_records(db)
+        return
+    if job.type == 'cleanup_cloudinary_asset':
+        from app.services.cloudinary_maintenance import cleanup_cloudinary_asset
+        cleanup_cloudinary_asset(str(payload['public_id']), str(payload.get('resource_type', 'raw')), str(payload.get('asset_type', 'upload')))
+        return
+    if job.type == 'reconcile_cloudinary_assets':
+        from app.services.cloudinary_maintenance import reconcile_cloudinary_assets
+        with SessionLocal() as db:
+            reconcile_cloudinary_assets(db)
+        return
+    if job.type == 'operational_alert_scan':
+        from app.services.operational_monitoring import scan_operational_alerts
+        with SessionLocal() as db:
+            scan_operational_alerts(db)
         return
     if job.type == 'process_whatsapp_message':
         from app.services.whatsapp_jobs import process_whatsapp_message
@@ -151,7 +214,16 @@ def run_job(job: Job):
         if result is None:
             logger.info('Document %s was deleted before its job ran.', document_uuid)
         elif result.status == 'ready':
+            from app.services.entitlements import record_usage
+            uploader=db.get(User,result.uploaded_by_user_id) if result.uploaded_by_user_id else None
+            kb=db.get(KnowledgeBase,kb_id)
+            if uploader:
+                record_usage(db,uploader,'documents_processed',1,knowledge_base=kb)
             enqueue_extract_events(db, document_uuid)
+            db.add(Job(type='suggest_document_organization',payload={'document_id':str(document_uuid)},max_attempts=3))
+            from app.services.webhooks import emit_webhook
+            kb=db.get(KnowledgeBase,kb_id)
+            emit_webhook(db,'document.ready',{'document_id':str(document_uuid),'filename':filename,'status':'ready'},user_id=user_id,organization_id=kb.organization_id if kb else None)
             db.commit()
 
 
@@ -171,6 +243,7 @@ def process_one() -> bool:
             complete_job(db, job_id, WORKER_ID)
         logger.info('Completed job %s.', job_id)
     except Exception as exc:
+        capture_exception(exc)
         safe_error = safe_job_error(exc)
         logger.exception('Job %s failed: %s', job_id, safe_error)
         with SessionLocal() as db:
@@ -199,6 +272,11 @@ def main():
     last_schedule_minute = None
     last_usage_sync = None
     last_privacy_day = None
+    last_school_day = None
+    last_digest_minute = None
+    last_operational_minute = None
+    last_cloudinary_reconcile_week = None
+    last_worker_heartbeat = 0.0
     while True:
         try:
             current_minute = datetime.now(timezone.utc).replace(second=0, microsecond=0)
@@ -206,6 +284,20 @@ def main():
                 with SessionLocal() as db:
                     enqueue_reminder_minute(db, current_minute)
                 last_schedule_minute = current_minute
+            if current_minute != last_digest_minute:
+                with SessionLocal() as db: enqueue_digest_minute(db,current_minute)
+                last_digest_minute=current_minute
+            if current_minute != last_operational_minute:
+                with SessionLocal() as db: enqueue_operational_minute(db, current_minute)
+                last_operational_minute = current_minute
+            current_week = current_minute.strftime('%G-W%V')
+            if current_week != last_cloudinary_reconcile_week:
+                with SessionLocal() as db: enqueue_cloudinary_reconciliation(db, current_minute)
+                last_cloudinary_reconcile_week = current_week
+            if time.monotonic() - last_worker_heartbeat >= 30:
+                from app.services.operational_monitoring import record_worker_heartbeat
+                with SessionLocal() as db: record_worker_heartbeat(db, WORKER_ID)
+                last_worker_heartbeat = time.monotonic()
             if last_usage_sync is None or (datetime.now(timezone.utc) - last_usage_sync).total_seconds() >= 600:
                 with SessionLocal() as db:
                     db.add(Job(type='sync_whatsapp_usage', payload={'requested_at': datetime.now(timezone.utc).isoformat()}, max_attempts=3))
@@ -217,12 +309,20 @@ def main():
                     db.add(Job(type='cleanup_privacy_exports', payload={'scheduled_at':current_minute.isoformat()}, max_attempts=3))
                     db.commit()
                 last_privacy_day = current_minute.date()
+            if current_minute.date() != last_school_day:
+                with SessionLocal() as db:
+                    db.add(Job(type='remove_expired_school_students', payload={'scheduled_at':current_minute.isoformat()}, max_attempts=3))
+                    db.add(Job(type='apply_subscription_expiry', payload={'scheduled_at':current_minute.isoformat()}, max_attempts=3))
+                    db.add(Job(type='cleanup_operational_retention', payload={'scheduled_at':current_minute.isoformat()}, max_attempts=3))
+                    db.commit()
+                last_school_day = current_minute.date()
             if not process_one():
                 time.sleep(POLL_SECONDS)
         except KeyboardInterrupt:
             logger.info('Worker shutdown requested.')
             return
-        except Exception:
+        except Exception as exc:
+            capture_exception(exc)
             logger.exception('Worker poll failed; will retry.')
             time.sleep(POLL_SECONDS)
 

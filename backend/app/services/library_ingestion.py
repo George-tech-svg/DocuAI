@@ -22,6 +22,7 @@ from app.services.ocr import extract_document
 logger = logging.getLogger(__name__)
 LIBRARY_MAX_BYTES = 50_000_000
 _SECTION = re.compile(r'\b(?:section|sec\.?|article|art\.?|regulation|reg\.?)\s+\d+[A-Za-z]?(?:\s*\([^)]{1,50}\))?', re.I)
+_PARAGRAPH = re.compile(r'(?:\[\s*(\d{1,5}[A-Za-z]?)\s*\]|¶\s*(\d{1,5}[A-Za-z]?)|\bparagraph\s+(\d{1,5}[A-Za-z]?))', re.I)
 
 def validate_official_source_url(url: str) -> str:
     """Accept a direct public HTTPS file URL; never crawl or follow redirects."""
@@ -91,6 +92,10 @@ def _section_for_chunk(content: str) -> str | None:
     found = _SECTION.search(content)
     return found.group(0)[:180] if found else None
 
+def _paragraph_for_chunk(content: str) -> str | None:
+    found = _PARAGRAPH.search(content)
+    return next((value for value in found.groups() if value), None) if found else None
+
 def ingest_library_document(db: Session, document_id, force: bool = False) -> dict:
     """Index the linked official file and preserve every previous content version."""
     document = db.get(LibraryDocument, document_id)
@@ -149,7 +154,11 @@ def ingest_library_document(db: Session, document_id, force: bool = False) -> di
                 original_filename=document.original_filename, storage_url=document.storage_url,
                 cloudinary_public_id=document.cloudinary_public_id, cloudinary_resource_type=document.cloudinary_resource_type,
                 document_date=document.document_date, version_label=document.version_label,
-                effective_from=document.effective_from, status='processing', is_current=False,
+                effective_from=document.effective_from, curriculum_tags=dict(document.curriculum_tags or {}),
+                case_name=document.case_name, case_citation=document.case_citation, court=document.court,
+                judgment_date=document.judgment_date, judges=list(document.judges or []),
+                parties=list(document.parties or []), case_number=document.case_number,
+                status='processing', is_current=False,
             )
             db.add(replacement)
             db.flush()
@@ -169,7 +178,8 @@ def ingest_library_document(db: Session, document_id, force: bool = False) -> di
             vectors = [vector for vectors in iter_embedding_batches([content for _, content in batch], batch_size=16) for vector in vectors]
             for local_index, ((page, content), vector) in enumerate(zip(batch, vectors)):
                 db.add(LibraryChunk(library_document_id=document.id, chunk_index=offset + local_index,
-                    page_number=page, section_title=_section_for_chunk(content), content=content, embedding=vector))
+                    page_number=page, section_title=_section_for_chunk(content), content=content, embedding=vector,
+                    curriculum_tags=dict(document.curriculum_tags or {}), paragraph_number=_paragraph_for_chunk(content)))
             db.commit()
         current = db.scalar(select(LibraryDocument).where(
             LibraryDocument.collection_id == document.collection_id,
@@ -197,7 +207,7 @@ def ingest_library_document(db: Session, document_id, force: bool = False) -> di
         failed = db.get(LibraryDocument, failed_record_id)
         if failed:
             failed.status = 'failed'
-            failed.processing_error = (str(exc) or 'Library ingestion failed.')[:500]
+            failed.processing_error = 'Library document ingestion failed. Please retry or contact an administrator.'
             db.commit()
         logger.exception('Official library ingestion failed for record %s.', document_id)
         raise

@@ -6,7 +6,11 @@ export interface KnowledgeBase {
   is_archived: boolean;
   is_pinned: boolean;
   is_sensitive?: boolean;
-  kind?: "standard" | "company_vault";
+  kind?: "standard" | "company_vault" | "matter";
+  client_name?: string | null;
+  matter_number?: string | null;
+  matter_status?: string;
+  matter_ai_disabled?: boolean;
   organization_id?: string | null;
   user_id?: string;
 }

@@ -3,8 +3,8 @@ import type { FormEvent } from "react";
 import { ArrowLeft, CheckCircle2, CreditCard, RefreshCw } from "lucide-react";
 import { getErrorMessage, request } from "./api";
 
-type Plan = { id: string; name: string; description: string; price_kes: number; duration_days: number };
-type Billing = { subscription: { plan_name: string; status: string; expires_at: string | null } | null; payments: { id: string; amount_kes: number; status: string; mpesa_receipt: string | null; result_description: string | null; created_at: string }[]; mpesa_ready: boolean; organization_member_count?: number; organization_seat_limit?: number | null };
+type Plan = { id: string; name: string; description: string; price_kes: number; duration_days: number; plan_type: 'free'|'personal'|'individual'|'business'|'organization'|'school'|'law_firm'; entitlements: Record<string,unknown> };
+type Billing = { subscription: { plan_name: string; status: string; expires_at: string | null; grace_until?: string | null } | null; payments: { id: string; amount_kes: number; status: string; mpesa_receipt: string | null; result_description: string | null; created_at: string }[]; mpesa_ready: boolean; organization_member_count?: number; organization_seat_limit?: number | null };
 type RecoveryRequest = { id: string; phone_number: string; paid_at: string; mpesa_message: string; status: string; rejection_reason: string | null; created_at: string; reviewed_at: string | null };
 
 function localDateTimeValue() {
@@ -12,6 +12,8 @@ function localDateTimeValue() {
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   return now.toISOString().slice(0, 16);
 }
+
+function planTerm(days:number){return days===365?'per year':days===30?'per month':`per ${days} days`;}
 
 export default function BillingPage({ token, onBack, organizationId = null }: { token: string; onBack: () => void; organizationId?: string | null }) {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -27,6 +29,8 @@ export default function BillingPage({ token, onBack, organizationId = null }: { 
   const [mpesaMessage, setMpesaMessage] = useState("");
   const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [seatLimit, setSeatLimit] = useState(1);
+  const [teacherSeats,setTeacherSeats]=useState(1);
+  const [studentSeats,setStudentSeats]=useState(30);
 
   async function refresh() {
     setError("");
@@ -35,13 +39,13 @@ export default function BillingPage({ token, onBack, organizationId = null }: { 
       const [availablePlans, current, requests] = await Promise.all([
         request<Plan[]>("/billing/plans", token),
         organizationId
-          ? Promise.all([request<{ subscription: { plan_name: string; status: string; expires_at: string | null } | null; member_count: number; seat_limit: number | null }>(`/organizations/${organizationId}/billing`, token), request<Billing>("/billing/me", token)]).then(([org, personal]) => ({ ...personal, subscription: org.subscription, organization_member_count: org.member_count, organization_seat_limit: org.seat_limit }))
+          ? Promise.all([request<{ subscription: { plan_name: string; status: string; expires_at: string | null; grace_until:string|null } | null; member_count: number; seat_limit: number | null }>(`/organizations/${organizationId}/billing`, token), request<Billing>("/billing/me", token)]).then(([org, personal]) => ({ ...personal, subscription: org.subscription, organization_member_count: org.member_count, organization_seat_limit: org.seat_limit }))
           : request<Billing>("/billing/me", token),
         request<RecoveryRequest[]>("/billing/payment-recovery", token),
       ]);
       setPlans(availablePlans);
       setBilling(current);
-      if (organizationId) setSeatLimit(Math.max(current.organization_member_count ?? 1, current.organization_seat_limit ?? current.organization_member_count ?? 1));
+      if (organizationId) {const total=Math.max(current.organization_member_count ?? 1, current.organization_seat_limit ?? current.organization_member_count ?? 1);setSeatLimit(total);setTeacherSeats(total);setStudentSeats(30);}
       setRecoveryRequests(requests);
     } catch (e) { setError(getErrorMessage(e)); }
     finally { setLoading(false); }
@@ -53,8 +57,10 @@ export default function BillingPage({ token, onBack, organizationId = null }: { 
     event.preventDefault();
     setBusyPlanId(planId); setError(""); setMessage("");
     try {
+      const plan=plans.find(item=>item.id===planId);
+      const schoolSeats=!!organizationId&&plan?.plan_type==='school';
       const response = await request<{ customer_message: string }>("/billing/checkout", token, {
-        method: "POST", body: JSON.stringify({ plan_id: planId, phone_number: phone, ...(organizationId ? { organization_id: organizationId, seat_limit: seatLimit } : {}) }),
+        method: "POST", body: JSON.stringify({ plan_id: planId, phone_number: phone, ...(organizationId ? { organization_id: organizationId, seat_limit: schoolSeats?teacherSeats+studentSeats:seatLimit, ...(schoolSeats?{teacher_seat_limit:teacherSeats,student_seat_limit:studentSeats}:{}) } : {}) }),
       });
       setMessage(response.customer_message || "Approve the M-Pesa prompt on your phone. Your plan begins once the payment is confirmed.");
       await refresh();
@@ -81,6 +87,7 @@ export default function BillingPage({ token, onBack, organizationId = null }: { 
     finally { setRecoveryBusy(false); }
   }
   const hasPendingRecovery = recoveryRequests.some((request) => request.status === "pending");
+  const visiblePlans = plans.filter((plan) => plan.plan_type!=='free' && plan.price_kes>0 && (organizationId ? !['individual','personal'].includes(plan.plan_type) : ['individual','personal'].includes(plan.plan_type)));
 
   return (
     <div className="admin-shell billing-shell">
@@ -95,16 +102,16 @@ export default function BillingPage({ token, onBack, organizationId = null }: { 
       <main className="admin-content">
         <section className="billing-current">
           <div><span>Current access</span><h2>{billing?.subscription?.plan_name ?? "No active plan"}</h2></div>
-          <p>{billing?.subscription ? `${billing.subscription.status}${billing.subscription.expires_at ? ` · valid through ${new Date(billing.subscription.expires_at).toLocaleDateString()}` : ""}` : "Choose a plan below to start using DocuMind AI."}</p>
+          <p>{billing?.subscription ? `${billing.subscription.status}${billing.subscription.expires_at ? ` · valid through ${new Date(billing.subscription.expires_at).toLocaleDateString()}` : ""}${billing.subscription.grace_until ? ` · read-only grace through ${new Date(billing.subscription.grace_until).toLocaleDateString()}` : ""}` : "Choose a plan below to start using DocuMind AI."}</p>
         </section>
         {!loading && billing && !billing.mpesa_ready && <div className="admin-note billing-warning" role="status">M-Pesa payments are not set up yet. Please contact support.</div>}
-        <div className="admin-section-heading"><div><h2>{organizationId ? "Team plan" : "Monthly plans"}</h2><p>Enter your M-Pesa number, choose a plan, then tap Pay with M-Pesa. Approve the payment request on your phone. Your plan starts after payment is confirmed.</p></div></div>
+        <div className="admin-section-heading"><div><h2>{organizationId ? "Team plan" : "Available plans"}</h2><p>Choose monthly or annual access, enter your M-Pesa number, and approve the payment request. Your plan starts after payment is confirmed.</p></div></div>
         <label className="billing-phone">M-Pesa phone number<input inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="0712 345 678" /></label>
-        {organizationId && <label className="billing-phone">People included in the plan<input type="number" min={1} max={500} value={seatLimit} onChange={(event) => setSeatLimit(Math.max(1, Number(event.target.value)))} /><small>Include everyone who needs access to this team.</small></label>}
-        <div className="billing-plan-list">{plans.map((plan) => <article className="admin-plan-card" key={plan.id}><div><strong>{plan.name}</strong><p>{plan.description}</p><b>KSh {plan.price_kes.toLocaleString()} <small>/ {plan.duration_days} days</small></b></div><form onSubmit={(event) => void startPayment(event, plan.id)}><button className="admin-primary" type="submit" disabled={!billing?.mpesa_ready || !phone.trim() || !!busyPlanId}><CreditCard size={16} />{busyPlanId === plan.id ? "Sending prompt…" : "Pay with M-Pesa"}</button></form></article>)}</div>
+        {organizationId && <label className="billing-phone">People included in the plan<input type="number" min={1} max={500} value={seatLimit} onChange={(event) => setSeatLimit(Math.max(1, Number(event.target.value)))} /><small>Include everyone who needs access to this team. School plans use separate teacher and learner limits below.</small></label>}
+        <div className="billing-plan-list">{visiblePlans.map((plan) => <article className="admin-plan-card" key={plan.id}><div><strong>{plan.name}</strong><p>{plan.description}</p><small>{plan.plan_type==='school'?'School plan':plan.plan_type==='law_firm'?'Law firm plan':['organization','business'].includes(plan.plan_type)?'Business plan':'Personal plan'}</small><b>KSh {plan.price_kes.toLocaleString()} <small>{planTerm(plan.duration_days)}</small></b></div><form onSubmit={(event) => void startPayment(event, plan.id)}>{organizationId&&plan.plan_type==='school'&&<div className="school-plan-seat-fields"><label>Teacher seats<input type="number" min={1} max={5000} value={teacherSeats} onChange={e=>setTeacherSeats(Math.max(1,Number(e.target.value)))}/></label><label>Student seats<input type="number" min={1} max={50000} value={studentSeats} onChange={e=>setStudentSeats(Math.max(1,Number(e.target.value)))}/></label></div>}<button className="admin-primary" type="submit" disabled={!billing?.mpesa_ready || !phone.trim() || !!busyPlanId}><CreditCard size={16} />{busyPlanId === plan.id ? "Sending prompt…" : "Pay with M-Pesa"}</button></form></article>)}</div>
         {!loading && plans.length === 0 && <p className="admin-note billing-empty">No plans are available yet.</p>}
         <div className="admin-section-heading"><div><h2>Recent payments</h2><p>Pending prompts are not treated as successful payments.</p></div></div>
-        <div className="admin-list">{billing?.payments.map((payment) => <article className="admin-row" key={payment.id}><div className="admin-row-main"><strong>KSh {payment.amount_kes.toLocaleString()} · {payment.status}</strong><small>{payment.mpesa_receipt ? `M-Pesa receipt ${payment.mpesa_receipt}` : payment.result_description || "Awaiting M-Pesa confirmation"}</small></div><time>{new Date(payment.created_at).toLocaleDateString()}</time></article>)}</div>
+        <div className="admin-list">{billing?.payments.map((payment) => <article className="admin-row" key={payment.id}><div className="admin-row-main"><strong>KSh {payment.amount_kes.toLocaleString()} · {payment.status}</strong><small>{payment.mpesa_receipt ? `M-Pesa receipt ${payment.mpesa_receipt}` : payment.result_description || "Awaiting M-Pesa confirmation"}</small></div>{payment.status==='paid'&&<a href={`/api/v1/billing/payments/${payment.id}/receipt.pdf`} target="_blank" rel="noreferrer">Receipt PDF</a>}<time>{new Date(payment.created_at).toLocaleDateString()}</time></article>)}</div>
 
         <section className="payment-recovery-section" aria-labelledby="payment-recovery-title">
           <div className="admin-section-heading"><div><h2 id="payment-recovery-title">I paid but don’t have access</h2><p>Send your payment details for a manual review. Submitting this form does not grant access.</p></div></div>

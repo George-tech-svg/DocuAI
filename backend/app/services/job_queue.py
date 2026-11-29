@@ -29,6 +29,14 @@ def enqueue_library_update(db: Session, collection_id: UUID, previous_document_i
     db.flush()
     return job
 
+def enqueue_cloudinary_cleanup(db: Session, public_id: str, resource_type: str = 'raw', asset_type: str = 'upload') -> Job:
+    job = Job(type='cleanup_cloudinary_asset', payload={
+        'public_id': public_id, 'resource_type': resource_type, 'asset_type': asset_type,
+    }, max_attempts=10)
+    db.add(job)
+    db.flush()
+    return job
+
 def enqueue_extract_events(db: Session, document_id: UUID) -> Job | None:
     exists = db.scalar(select(Job.id).where(Job.type == 'extract_events', Job.payload['document_id'].astext == str(document_id), Job.status.in_(['queued', 'running', 'done'])).limit(1))
     if exists:
@@ -48,6 +56,40 @@ def enqueue_reminder_minute(db: Session, now: datetime | None = None) -> Job | N
         db.commit()
         return None
     job = Job(type='send_due_reminders', payload={'minute': minute.isoformat()}, run_after=minute)
+    db.add(job)
+    db.commit()
+    return job
+
+def enqueue_digest_minute(db: Session, now: datetime | None = None) -> Job | None:
+    now = now or datetime.now(timezone.utc)
+    minute = now.replace(second=0, microsecond=0)
+    db.execute(text('SELECT pg_advisory_xact_lock(741902114)'))
+    exists = db.scalar(select(Job.id).where(Job.type == 'send_scheduled_digests', Job.payload['minute'].astext == minute.isoformat(), Job.status.in_(['queued','running','done'])).limit(1))
+    if exists:
+        db.commit(); return None
+    job = Job(type='send_scheduled_digests',payload={'minute':minute.isoformat()},run_after=minute)
+    db.add(job);db.commit();return job
+
+def enqueue_operational_minute(db: Session, now: datetime | None = None) -> Job | None:
+    now = now or datetime.now(timezone.utc)
+    minute = now.replace(second=0, microsecond=0)
+    db.execute(text('SELECT pg_advisory_xact_lock(741902115)'))
+    exists = db.scalar(select(Job.id).where(Job.type == 'operational_alert_scan', Job.payload['minute'].astext == minute.isoformat()).limit(1))
+    if exists:
+        db.commit(); return None
+    job = Job(type='operational_alert_scan', payload={'minute': minute.isoformat()}, max_attempts=3)
+    db.add(job)
+    db.commit()
+    return job
+
+def enqueue_cloudinary_reconciliation(db: Session, now: datetime | None = None) -> Job | None:
+    now = now or datetime.now(timezone.utc)
+    week = now.strftime('%G-W%V')
+    db.execute(text('SELECT pg_advisory_xact_lock(741902116)'))
+    exists = db.scalar(select(Job.id).where(Job.type == 'reconcile_cloudinary_assets', Job.payload['week'].astext == week).limit(1))
+    if exists:
+        db.commit(); return None
+    job = Job(type='reconcile_cloudinary_assets', payload={'week': week}, max_attempts=3)
     db.add(job)
     db.commit()
     return job

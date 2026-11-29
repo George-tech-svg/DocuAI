@@ -41,4 +41,4 @@ def delete(kb_id: UUID, user: User=Depends(current_user), db: Session=Depends(ge
     except KnowledgeBaseNotFoundError:
         raise HTTPException(404, 'Knowledge base not found')
     except RuntimeError as exc:
-        raise HTTPException(502, str(exc)) from exc
+        raise HTTPException(502, 'The folder could not be deleted from storage. Please try again later.') from exc

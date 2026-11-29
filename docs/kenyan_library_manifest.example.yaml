@@ -38,8 +38,40 @@ collections:
     category: education
     description: Official education laws and guidance.
     documents: []
+  - slug: curriculum
+    name: KICD curriculum designs and syllabi
+    category: curriculum
+    description: Official curriculum material. Add only direct official source URLs after checking terms of use.
+    documents:
+      - title: REPLACE_WITH_OFFICIAL_CURRICULUM_TITLE
+        short_name: replace-with-grade-and-learning-area
+        source_url: REPLACE_WITH_DIRECT_OFFICIAL_HTTPS_FILE_URL
+        publisher: REPLACE_WITH_PUBLISHER
+        version_label: REPLACE_WITH_VERSION_OR_YEAR
+        curriculum_tags:
+          grade: REPLACE_WITH_GRADE
+          learning_area: REPLACE_WITH_LEARNING_AREA
+          strand: REPLACE_WITH_STRAND_OR_REMOVE
   - slug: courts
     name: Courts
     category: courts
     description: Official court materials.
     documents: []
+  - slug: judgments
+    name: Judgments
+    category: judgments
+    description: Case materials ingested only after checking the applicable licence and permission.
+    documents:
+      - title: REPLACE_WITH_CASE_NAME
+        short_name: replace-with-stable-case-id
+        source_url: REPLACE_WITH_DIRECT_OFFICIAL_HTTPS_FILE_URL
+        publisher: REPLACE_WITH_PUBLISHER
+        version_label: REPLACE_WITH_REPORTED_CITATION_OR_VERSION
+        legal_metadata:
+          case_name: REPLACE_WITH_CASE_NAME
+          case_citation: REPLACE_WITH_FULL_CITATION
+          court: REPLACE_WITH_COURT
+          judgment_date: null
+          judges: []
+          parties: []
+          case_number: null

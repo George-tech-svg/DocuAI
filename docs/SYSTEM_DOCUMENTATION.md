@@ -2,8 +2,7 @@
 
 **Document purpose:** a practical guide to the product, features, architecture, setup, and operational limits currently represented in this repository.
 
-**Last reviewed:** 28 November 2026
-**Repository baseline reviewed:** `956d8c9` (`Refresh full system documentation`).
+**Last reviewed:** 29 November 2026
 
 > This guide describes the code in this repository. A feature can be implemented here and still need valid provider credentials, a database migration, a Vercel redeploy, or setup in a provider console before it works in production. No secret values belong in this document.
 
@@ -24,6 +23,8 @@
 13. [Repository map](#13-repository-map)
 14. [Operational checklist](#14-operational-checklist)
 15. [Phase 6: language, grounding, confidence, and feedback](#phase-6-language-grounding-confidence-and-feedback)
+16. [Phase 9: schools and students](#phase-9-schools-and-students)
+17. [Phase 10: legal professionals](#phase-10-legal-professionals)
 
 ## 1. Product summary
 
@@ -254,7 +255,7 @@ Payment recovery matching is a **suggestion** against Daraja payments already st
 
 ## 9. Environment configuration
 
-Set these as **backend/server** variables in Vercel Project Settings → Environment Variables. Do not put backend secrets in `VITE_*` variables or browser code. Apply changes to the relevant environment (Production/Preview/Development) and redeploy.
+The complete current variable list, secrecy classification, service ownership, and CI completeness check are in [ENV_INVENTORY.md](ENV_INVENTORY.md). Set backend values as **server** variables in the API or worker service settings. Do not put backend secrets in `VITE_*` variables or browser code. Apply changes to the relevant environment (Production/Preview/Development) and redeploy.
 
 | Variable | Required/use | Notes |
 |---|---|---|
@@ -302,7 +303,9 @@ After adding or changing backend environment variables, redeploy the relevant Ve
 
 ### Database migrations
 
-The SQLAlchemy schema is migrated with Alembic. Run `npm run migrate` from the repository root after pulling a change that adds or modifies a database table/column and before using that backend version. The migration script invokes Alembic from the backend directory. Migration history is in `backend/migrations/versions/`; current migrations include the initial schema, compatibility fixes for an existing Neon database, archive/pin fields, plans/payments, Google-only nullable passwords, payment recovery/audit tables, conversation scope, per-message search metadata, the PostgreSQL full-text GIN index, and durable jobs/OCR columns. The latest repository migration is `0013_durable_jobs_and_ocr.py`.
+The current migration head is `0027`. See [ROLLBACK.md](ROLLBACK.md) before downgrading and [BACKUP_RESTORE.md](BACKUP_RESTORE.md) before a Neon recovery. The `0027` worker heartbeat table must be applied before `/api/v1/deep-health` can report worker readiness.
+
+The SQLAlchemy schema is migrated with Alembic. Run `npm run migrate` from the repository root after pulling a change that adds or modifies a database table/column and before using that backend version. The migration script invokes Alembic from the backend directory. Migration history is in `backend/migrations/versions/`; it covers the initial schema, compatibility fixes, document processing, privacy, organizations, business/school/legal tools, automations, and billing entitlements. The latest repository migration is `0025_money_and_limits.py`. Before applying migrations to production, confirm the database backup and rollback plan, and verify the target revision in `alembic_version`.
 
 Do not run ad-hoc SQL to create the first administrator. Use the first-admin setup page and configured bootstrap code. The database migration is not a substitute for Google, Cloudinary, DeepSeek, or Daraja configuration.
 
@@ -633,7 +636,7 @@ Terms and privacy acceptance is saved as policy version and timestamp. Updating 
 
 ### Organization retention and sensitive folders
 
-An organization owner/admin may set automatic deletion after 1 to 3,650 days, or leave it blank to disable. A daily worker job deletes documents and conversations older than that age and writes audit entries. Confirm that this schedule suits the organization's policy and any obligations before enabling it; the action is permanent.
+An organization owner/admin may set automatic deletion after 1 to 3,650 days, or leave it blank to disable. A daily worker job deletes documents and conversations older than that age and writes audit entries. If an original has no Cloudinary asset ID or remote deletion fails, the document remains in the database and the durable job is marked failed so the error is visible under **Admin → Jobs** and can be retried. Confirm that this schedule suits the organization's policy and any obligations before enabling it; the action is permanent.
 
 A sensitive folder shows a warning on upload and explains that chat can send selected passages to DeepSeek. This is warning-only: the current implementation **does not block** external AI processing. Answer, follow-up rewrite, and retrieval-query translation calls use `backend/app/services/ai_provider.py`; this adapter is the planned seam for a self-hosted/region-specific provider. No self-hosted model or regional processing is included in this phase.
 
@@ -716,4 +719,104 @@ Uploads must first pass the existing upload limits and reach `ready`. PDF/TXT/DO
 - [ ] Review the app's displays and PDF/XLSX exports for the information-only disclaimers and source attribution.
 
 Unit tests and synthetic fixtures are in `backend/tests/test_business_tools.py` and `backend/tests/fixtures/business_tools/`. A local syntax compile and migration-head check are not substitutes for a live PostgreSQL migration, configured model call, OCR run, reminder delivery, or production browser review.
+
+## Phase 9: schools and students
+
+Phase 9 adds teacher and learner workflows on top of the existing shared library, indexed documents, school organizations, audit trail, and M-Pesa plans. Generated content is a draft for teacher/student review; it is not an official curriculum interpretation or assessment guarantee.
+
+### Curriculum library and CBC Planner
+
+The shared-library manifest accepts a `curriculum` collection category and optional `curriculum_tags` on each document with `grade`, `learning_area`, and `strand`. The CLI copies those tags to every indexed library chunk. No KICD documents or source URLs are bundled; replace the placeholders in `docs/kenyan_library_manifest.example.yaml` only with official materials you have permission to ingest. CBC planning matches current, ready curriculum versions by exact grade and learning-area tags, then generates one editable table row per requested week. Strand, sub-strand, outcomes, learning activities, inquiry questions, resources, and assessment entries require a verbatim quote and citation to a retrieved curriculum chunk. If no tagged curriculum source is present, the API refuses to draft a plan rather than using model memory. Teachers can review/save the table and export Word or PDF with the sources.
+
+### Exams, student practice, and class messages
+
+The Exam Generator uses an authorized ready class document or a topic found in the shared library. It creates questions, sections, marks, difficulty, source-backed marking points, and a total-mark check. Teachers can edit questions, regenerate one question, keep numbered versions, and export Word/PDF. The learner quiz API hides correct choices until an attempt is submitted; attempts store server-scored results and missed topics. Student Mode can create cited summaries, flashcards, quizzes, simple English explanations, or simple Kiswahili explanations from selected material. A progress panel lists topics to practise again. Class-message drafts support English and Kiswahili and can be edited/copied; they are not sent automatically.
+
+### Schools, minors, and plans
+
+School workspaces use the existing `school` organization type. Owners/admins can import up to 1,000 learner rows per CSV (`email,full_name,class_name`), record the school's parent/guardian authorization attestation, send registration invitations, see class roster status, and remove a learner from the school without deleting that person's account. The learner must still register and accept the invitation. A term-end date schedules removal of active memberships and revocation of pending invitations; the job does not erase personal accounts or private files. Student Mode displays and records a permission reminder without collecting birth dates. These engineering controls do not replace school safeguarding, child-consent, or age-appropriate design review.
+
+Administrators can create plans of type `individual`, `organization`, or `school`. School purchases attach separate teacher and student seat limits to an organization subscription; invite acceptance checks those limits. The regular total seat limit also applies. A school organization can only purchase the School plan type. The plan catalogue must be configured by the platform administrator; migration `0022` does not invent prices or activate a plan.
+
+### Data, deployment, and review checklist
+
+Migration `0022` follows `0021`; it adds curriculum metadata, school tool/version records, quiz attempts, learner roster/authorization records, term-end settings, and separate school subscription limits. Apply it after reviewing a database backup and before deploying the API, worker, and frontend together. The new endpoints are under `/api/v1/school`; CSV roster import sends email invitations using the existing backend SMTP configuration. The Render worker schedules term-end membership removal daily.
+
+- [ ] Add only official KICD documents after reviewing access, copyright, and reuse terms. Fill the curriculum manifest tags accurately; the example manifest contains placeholders, not invented sources.
+- [ ] Apply migration `0022`, confirm migrations are at head, and deploy API, frontend, and Render worker.
+- [ ] Configure a school organization and School plan. Verify teacher and student seat checks at invitation acceptance and checkout.
+- [ ] Test CBC with matching curriculum tags and with no matching source; verify the latter refuses and every generated table claim cites a quote/page/version.
+- [ ] Test exam versioning, question regeneration, mark totals, teacher edits, and both export formats.
+- [ ] Test learner practice in English and Kiswahili, quiz answer hiding before submit, server scoring, and weak-topic progress.
+- [ ] Import a synthetic CSV in staging, verify consent attestation, invitation and class mapping, manually remove a learner, and exercise term-end removal. Confirm the person's account and personal files remain intact.
+- [ ] Review the student-facing notice, guardian/school responsibilities, privacy notice, data retention, and school terms with qualified Kenyan education/privacy counsel before using real learner data.
+
+Synthetic fixtures and unit tests are in `backend/tests/fixtures/school/` and `backend/tests/test_school_tools.py`. They do not represent real KICD content. Model quality, production KICD source permissions, Word/PDF rendering in target schools, mail delivery, database migration, and term-end behavior still need staging verification.
+
+## Phase 10: legal professionals
+
+Phase 10 adds legal research and contract-review tools with matter-level confidentiality. Every legal page, saved output, export and matter-chat answer displays **“Research aid only. A qualified advocate must verify.”** These tools do not give legal advice and cannot guarantee that a search found every relevant authority or contract clause.
+
+### Case law and legislation research
+
+The shared-library manifest and admin API accept the `judgments` category and metadata for case name, full citation, court, judgment date, judges, parties and case number. Library chunks store a detected printed paragraph number where available; if none is printed or detected, the UI cites the page and says the paragraph was not identified. Research filters by court, year and query keywords and combines local vector similarity with PostgreSQL full-text ranking. Returned citations include the case/document name, stored citation/version, court or publisher, date, page/paragraph and the exact retrieved passage. The answer text is assembled only from retrieved passages; if no match exists, it says the current library has no matching judgment. This feature searches only material that an administrator or operator has ingested; no case-law coverage is implied.
+
+For Kenya Law content, review the **specific item's** rights notice and the current [Kenya Law Terms of Use](https://kenyalaw.org/terms-of-use/) before copying it into the library. The published terms describe attribution and non-commercial restrictions for reuse of NCLR works. A commercial subscription product should obtain written permission or a license that expressly covers commercial use where required; do not assume that one document's notice applies to every judgment, report, editorial feature, headnote, image or database element. Confirm permission for storing and indexing full text, OCR, embeddings, AI-provider processing, retaining old versions, quoting passages in user answers, and redistributing passages in exports; also confirm attribution, share-alike obligations, access/download limits, privacy redactions, and any API or bulk-download rules. Ask NCLR or qualified counsel if scope is unclear. The library manifest contains placeholders only.
+
+### Contract review and citation checking
+
+Contract review accepts a ready document from a matter folder and extracts parties, term, payment, termination, renewal, liability, indemnity, confidentiality, governing law and dispute resolution. It compares findings with an optional organization playbook and returns an issues list with a short explanation, exact quote and document page for each finding. Review processes the extracted contract through the configured external AI provider. The page warns the user before review; obtain the client's authorization or disable AI for the matter first. Very long contracts are rejected for one-pass review instead of being silently truncated. Contract reports export to Word. Citation checking scans pasted text for common case citation and statutory-section patterns and returns **found**, **not found**, or **quote mismatch**. A “found” result only means a matching entry/passage exists in the ingested library; it does not prove that the authority supports the sentence.
+
+### Matter workspaces, dates, and confidentiality
+
+Law-firm organization members with folder-management access can create a matter with client name, matter number and status. The matter is a folder, so its uploaded files and conversations use existing document/chat storage. Its creator is assigned as matter owner. Other organization members need an explicit matter assignment; ordinary organization membership does not grant access to matter contents. Assigned members can read and chat according to their matter role. Matter managers can assign/remove colleagues and review the access log. Matter conversations are visible to assigned matter members even when the conversation's stored visibility is private; they remain hidden from unassigned organization users. A Word research memo collects matter conversation questions/answers and citations, and includes matter-linked library research.
+
+Matter administrators can disable AI per matter. When disabled, member chat, contract review, business/student AI tools, WhatsApp answers and automatic event extraction are blocked for that matter's documents. Local file indexing remains available so document lists and originals continue to work. The switch is not a retroactive deletion of text already sent to an external provider before it was enabled.
+
+The matter deadline form accepts only a date that appears explicitly in the supplied excerpt. It never computes a limitation period or derives a date from a number of days. New hearing, filing-deadline, limitation or mention entries remain **suggested** and do not send reminders until a person checks the excerpt and confirms the event through the existing Phase 2 event flow. Confirmed reminders use the user's configured lead days, channels, timezone and quiet hours. The original excerpt and page remain attached to the event.
+
+### Migration, endpoints, and review
+
+Migration `0023` extends the library and knowledge-base kinds, adds case metadata and paragraph references, and creates matter assignments/access logs, organization playbooks and legal-tool runs. Apply it after `0022` and deploy the API and frontend together. The main endpoints are under `/api/v1/legal`: `POST /research`, `POST /contracts/review`, `GET /runs/{id}/export.docx`, `POST /citation-check`, matter create/list/update/member/access-log endpoints, playbook endpoints, `POST /matters/{id}/deadlines/suggest`, and `GET /matters/{id}/memo.docx`.
+
+- [ ] Ingest only authorized legal materials and retain source URL, full citation, version and item-specific rights details.
+- [ ] Check restricted and assigned-only matter access using an unassigned organization member; check matter conversations, files, exports and access logs.
+- [ ] Disable AI for a matter and confirm chat, contract review, related tools, WhatsApp answers and event extraction stop sending its content to the model provider.
+- [ ] Run case research with and without a matching library case; confirm returned quotes are verbatim and full citations and page/paragraph references are visible.
+- [ ] Review contracts with a synthetic fixture, confirm all findings point to exact quotes/pages, test the playbook comparison, and open the Word export.
+- [ ] Paste citations and a quoted passage into Citation Checker; verify found/not found/quote mismatch handling and inspect false-positive limitations.
+- [ ] Add a deadline whose explicit date appears in the quote, verify it stays suggested until separately confirmed, and verify a relative limitation period is rejected rather than calculated.
+- [ ] Review the Kenya Law rights notice and commercial permission with NCLR or counsel before enabling commercial ingestion.
+
+Synthetic test material and unit checks are in `backend/tests/fixtures/legal/` and `backend/tests/test_legal_tools.py`. They are not real case law and cannot substitute for a production database migration, provider configuration, permission testing with multiple accounts, or legal review of source licenses.
+
+## Phase 11: Automations
+
+Migration `0024` adds per-user digest preferences and send history, explicit library collection watch rules, document organization suggestions, private inbound email aliases, integration API keys, webhook endpoints/delivery logs, folder auto-file settings, and nullable organization monthly limits. Apply it after migration `0023` and deploy API and worker together. The worker runs a scheduler tick every minute; each user's timezone determines a 7:00 local send time. Weekly digests run Mondays; daily and off are also available. Delivery rows are idempotent per user and day/week, retry transient failures up to five times, and include dates in the coming week, watched library updates, failed indexing, and suggested dates needing review. In-app copies appear under Important dates → Reminders & delivery. WhatsApp uses the existing opt-in and 24-hour window rules; outside the window an approved notification template must be configured.
+
+Library updates can be watched by collection and optional folder/tags. The alert compares retrieved old/new passages and only presents a specific change when it can verify exact quotes in both versions. Otherwise it says the document was updated and links to the official source. It does not assert legal effect. The user chooses the collection-to-folder relationship; arbitrary folder contents are not sent to a model to infer relevance.
+
+Each user or law-firm/organization folder can have a random inbound alias. The receiving provider must POST the normalized JSON to `/api/v1/automation/email/inbound` and sign the exact raw request bytes using HMAC-SHA256 in `X-DocuMind-Signature` (`sha256=<hex>`). The payload includes `to`, `from`, `sender_verified`, `message_id`, `subject`, and attachments (`filename`, `content_base64`). The signed `sender_verified` flag must represent the provider's SPF/DKIM/authentication result; DocuMind additionally checks the sender against the configured allow-list. Only verified account emails are allow-listed by default. Matter folders are deliberately excluded from email-in. Attachments use the configured upload limit, existing content-signature validator, and the existing indexing queue. When `CLAMAV_HOST` is configured, the worker scans with ClamAV INSTREAM; without it, the acknowledgement explicitly says a virus scan was not configured. The provider must deliver inbound mail only to the configured alias domain; no public mailbox is exposed by the app.
+
+Auto-organize classifies a ready document into invoice, contract, notice, receipt, letter, exam, or notes. Classification is a suggestion that a user can accept or dismiss. A move happens only after acceptance, except when the user enabled auto-file on a destination folder; matter folders are excluded to preserve confidentiality. The model sees extracted passages for classification, so the existing external-AI processing warning and matter AI switch still apply.
+
+Create API keys and webhook endpoints in Account settings → Automations and integrations. API key tokens have `dm_live_` prefixes, are SHA-256 hashed in the database, displayed only at creation, and can be revoked. Third-party API requests send `Authorization: Bearer <key>`; browser cookie auth continues to work. FastAPI publishes the interactive OpenAPI document at `/docs` and machine-readable schema at `/openapi.json`. The webhook events are `document.ready`, `event.created`, and `reminder.sent`. Each webhook body is signed as `HMAC-SHA256(secret, timestamp + '.' + exact_body_bytes)` and delivered in `X-DocuMind-Signature: sha256=<hex>` with timestamp and delivery ID headers. HTTPS endpoints resolving to loopback/private IP space are rejected, redirects are disabled, and failures retry with exponential backoff up to eight attempts. Delivery responses/errors are available at `/api/v1/automation/webhooks/{id}/deliveries`. Receivers should deduplicate using `X-DocuMind-Delivery`.
+
+Organization usage reports current Nairobi-month document uploads, user questions in organization folders, OCR pages on documents processed that month, and WhatsApp message units for organization members. Monthly limits are nullable (unlimited until configured); owners can set them through `PUT /api/v1/automation/organizations/{id}/usage-limits`. Reaching 80% raises a dashboard warning. This dashboard reports use and warnings; it does not yet block operations when a limit is reached. WhatsApp usage is attributed to member accounts because the existing message ledger is user-scoped.
+
+Backend-only environment variables for email-in are `INBOUND_EMAIL_DOMAIN`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and optional `SMTP_STARTTLS`; optional virus scanning uses `CLAMAV_HOST` and `CLAMAV_PORT`. Set them for both the API and the long-lived Render worker where needed. Never place webhook secrets, email secrets, or API keys in frontend environment variables. Check your inbound-email provider's webhook verification, attachment limits, SPF/DKIM results, data-processing terms, and reply-from domain before enabling it.
+
+Automated checks are in `backend/tests/test_automations.py`. Validate in staging that Monday 07:00 is interpreted in each user's timezone; failed digest, email acknowledgement, and webhook jobs retry; duplicate inbound provider IDs do not enqueue a second message; unauthorized senders receive no information; API keys can be revoked; webhook signatures match exact bytes; and ordinary suggested files do not move until accepted. Check that matter folders never enter the auto-organize pipeline.
+
+## Phase 12: Money and limits
+
+Migration `0025` adds a JSON entitlement matrix to plans, `usage_events` for estimated DeepSeek/OCR/WhatsApp costs, subscription grace timestamps, and institution invoices. Apply it after `0024`. Admin → Plans edits every plan limit and feature; a complete entitlement matrix is required. Use `duration_days=365` for annual billing. Supported plan types are Free, Personal, Business, School, and Law Firm, with compatibility for legacy Individual and Organization plan records.
+
+The central service at `app/services/entitlements.py` checks document and storage caps, monthly questions, OCR pages, WhatsApp messages, seat counts, concurrent indexing jobs, request rate, and product feature access. Users see HTTP 402 upgrade guidance when they hit a quota or feature gate. The organization usage dashboard from Phase 11 remains a separate usage report and warning view. The cost dashboard in Admin → Costs compares estimated operational costs with confirmed M-Pesa and paid institution invoice revenue; costs are approximations and omit email, hosting, storage, tax, and other provider charges.
+
+Institutions can be invoiced for bank transfer or cheque from Admin → Plans. Issuing creates an invoice PDF; recording cleared payment grants or extends the organization subscription, writes an audit event, and exposes a receipt PDF. Daraja STK Push remains available for personal and organization plans. No card billing is included.
+
+The worker sends one expiry reminder within three days, then places expired subscriptions into a three-day read-only grace period. Uploads, chat, and gated AI tools are blocked during grace; reading and data export remain available. After grace, subscription status is expired and content is retained. Do not change `SUBSCRIPTIONS_ENFORCED` from its default `false` until the Daraja callback integration scenarios in [BILLING_RUNBOOK.md](BILLING_RUNBOOK.md) pass in staging. Cost rates and rollout checks are also documented there.
+
+Unit checks for entitlement boundaries are in `backend/tests/test_entitlements.py`. The test environment must have the dependencies in `backend/requirements.txt` installed before running the suite.
 

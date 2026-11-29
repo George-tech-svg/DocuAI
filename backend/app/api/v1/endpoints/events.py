@@ -53,14 +53,18 @@ def upcoming_events(user: User=Depends(current_user), db: Session=Depends(get_db
 
 @router.get('/notifications')
 def in_app_notifications(user: User=Depends(current_user), db: Session=Depends(get_db)):
+    from app.models.entities import NotificationDigest
     rows = db.execute(select(Reminder, DocumentEvent, Document).join(DocumentEvent, DocumentEvent.id == Reminder.event_id)
         .join(Document, Document.id == DocumentEvent.document_id)
         .where(Reminder.user_id == user.id)
         .order_by(Reminder.remind_at.desc()).limit(100)).all()
-    return {'items': [{'id': reminder.id, 'event_id': event.id, 'title': event.title,
+    items=[{'id': reminder.id, 'event_id': event.id, 'title': event.title,
         'document_name': document.original_filename, 'channel': reminder.channel, 'remind_at': reminder.remind_at,
         'sent_at': reminder.sent_at, 'status': reminder.status, 'error': reminder.error}
-        for reminder, event, document in rows]}
+        for reminder, event, document in rows]
+    digests=db.scalars(select(NotificationDigest).where(NotificationDigest.user_id==user.id,NotificationDigest.channel=='in_app').order_by(NotificationDigest.created_at.desc()).limit(30)).all()
+    items.extend({'id':row.id,'event_id':'','title':'DocuMind digest','document_name':'Weekly update','channel':'digest','remind_at':row.created_at,'sent_at':row.sent_at,'status':row.status,'error':row.error,'content':row.content} for row in digests)
+    return {'items':items}
 
 @router.post('/events/{event_id}/confirm')
 def confirm_event(event_id: UUID, data: EventEdit, user: User=Depends(current_user), db: Session=Depends(get_db)):
@@ -72,8 +76,11 @@ def confirm_event(event_id: UUID, data: EventEdit, user: User=Depends(current_us
     event.status = 'confirmed'
     pref = _ensure_preferences(db, user.id)
     _create_reminders(db, event, pref)
+    from app.services.webhooks import emit_webhook
+    document=db.get(Document,event.document_id)
+    folder=db.get(KnowledgeBase,document.knowledge_base_id) if document else None
+    emit_webhook(db,'event.created',{'event_id':str(event.id),'document_id':str(event.document_id),'title':event.title,'due_at':event.due_at.isoformat(),'kind':event.kind},user_id=user.id,organization_id=folder.organization_id if folder else None)
     db.commit()
-    document = db.get(Document, event.document_id)
     return _event_view(event, document)
 
 @router.post('/events/{event_id}/dismiss', status_code=204)

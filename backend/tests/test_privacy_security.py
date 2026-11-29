@@ -131,6 +131,61 @@ def test_deletion_stays_retryable_if_cloud_storage_cleanup_fails(monkeypatch):
     assert db.deleted is False
 
 
+def test_successful_account_deletion_removes_account_and_originals(monkeypatch):
+    owner, folder_id, deletion_id = uuid4(), uuid4(), uuid4()
+    deletion = SimpleNamespace(id=deletion_id, target_type='account', target_id=owner,
+        status='queued', error=None, completed_at=None)
+    user = SimpleNamespace(id=owner)
+    folder = SimpleNamespace(id=folder_id, user_id=owner, organization_id=None)
+    document = SimpleNamespace(id=uuid4(), cloudinary_public_id='original-asset',
+        cloudinary_resource_type='raw', storage_url='https://res.cloudinary.com/example/raw/upload/file.pdf')
+    deleted_files = []
+
+    class DeletionDB:
+        def __init__(self): self.responses = [[], [], []]; self.deleted = []; self.added = []; self.commits = 0
+        def get(self, model, _key):
+            if model.__name__ == 'DataDeletionRequest': return deletion
+            if model.__name__ == 'User': return user
+            return None
+        def scalars(self, _statement): return Rows(self.responses.pop(0))
+        def add(self, row): self.added.append(row)
+        def commit(self): self.commits += 1
+        def rollback(self): pass
+        def delete(self, row): self.deleted.append(row)
+
+    db = DeletionDB()
+    monkeypatch.setattr(privacy_jobs, '_personal_scope', lambda *_args: ([folder], [document], []))
+    monkeypatch.setattr(privacy_jobs, 'delete_file', lambda public_id, *_args, **_kwargs: deleted_files.append(public_id))
+
+    privacy_jobs.process_deletion(db, deletion_id)
+
+    assert deleted_files == ['original-asset']
+    assert db.deleted == [user]
+    assert deletion.status == 'done'
+    assert deletion.target_id != owner
+    assert any(getattr(row, 'action', None) == 'account_data_deleted' for row in db.added)
+
+
+def test_retention_cleanup_failure_is_reported_and_keeps_document(monkeypatch):
+    org = SimpleNamespace(id=uuid4(), retention_days=30)
+    folder = SimpleNamespace(id=uuid4())
+    document = SimpleNamespace(id=uuid4(), storage_url='https://res.cloudinary.com/example/raw/file.pdf',
+        cloudinary_public_id=None, cloudinary_resource_type='raw')
+
+    class RetentionDB:
+        def __init__(self): self.responses = [[org], [folder], [document], []]; self.deleted = []; self.commits = 0
+        def scalars(self, _statement): return Rows(self.responses.pop(0))
+        def add(self, _row): pass
+        def delete(self, row): self.deleted.append(row)
+        def commit(self): self.commits += 1
+        def rollback(self): pass
+
+    db = RetentionDB()
+    with pytest.raises(RuntimeError, match='retention deletion'):
+        privacy_jobs.enforce_organization_retention(db)
+    assert document not in db.deleted
+
+
 def test_totp_generates_and_verifies_six_digit_code():
     # RFC 6238 SHA-1 test secret; this implementation intentionally uses 6 digits.
     secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'

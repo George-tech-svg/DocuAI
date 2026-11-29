@@ -64,5 +64,5 @@ async def initiate_stk_push(*, phone_number: str, amount_kes: int, callback_url:
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             raise HTTPException(502, 'Could not start the M-Pesa payment prompt. Please try again.') from exc
     if str(payload.get('ResponseCode')) != '0' or not payload.get('CheckoutRequestID'):
-        raise HTTPException(502, payload.get('CustomerMessage') or payload.get('ResponseDescription') or 'M-Pesa did not accept the payment request.')
+        raise HTTPException(502, 'M-Pesa did not accept the payment request. Please check the number and try again.')
     return payload

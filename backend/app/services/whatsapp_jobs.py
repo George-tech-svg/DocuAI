@@ -1,5 +1,6 @@
 """Durable WhatsApp message handling and cost ledger helpers."""
 from datetime import datetime, timedelta, timezone
+import os
 from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy import select, func
@@ -30,6 +31,7 @@ def _send(db, phone: str, text: str, key: str, user_id=None, inbound=None):
     try:
         provider = provider_from_env()
         link = db.get(WhatsAppLink, user_id) if user_id else None
+        usage_folder=db.get(KnowledgeBase,link.last_used_knowledge_base_id) if link and link.last_used_knowledge_base_id else None
         in_window = bool(inbound or (link and link.last_inbound_at and datetime.now(timezone.utc) - link.last_inbound_at <= timedelta(hours=24)))
         if in_window:
             result = provider.send_text(phone, text, key)
@@ -43,10 +45,16 @@ def _send(db, phone: str, text: str, key: str, user_id=None, inbound=None):
         row.status = 'sent'; row.provider_payload = result
         usage.provider_message_id = row.provider_message_id
         if not row.provider_message_id: usage.cost_status = 'unknown'
+        if user_id:
+            from app.services.entitlements import record_usage
+            estimate=float(os.getenv('WHATSAPP_COST_PER_MESSAGE_KES','0.25'))
+            record_usage(db,db.get(User,user_id),'whatsapp_cost',1,estimated_cost_kes=estimate,knowledge_base=usage_folder,details={'estimated':True})
+            if inbound and ((inbound.text or '').strip().lower() not in {'help','hi','hello','folders','library','upcoming','more','stop','unsubscribe','quit','start','unstop','subscribe'} and not (inbound.text or '').strip().lower().startswith('use ')):
+                record_usage(db,db.get(User,user_id),'whatsapp_messages',1,knowledge_base=usage_folder)
         db.commit()
         return row
     except Exception as exc:
-        row.status = 'failed'; row.error = str(exc)[:500]; usage.cost_status = 'unknown'; db.commit()
+        row.status = 'failed'; row.error = 'WhatsApp delivery failed. Check channel configuration and retry.'; usage.cost_status = 'unknown'; db.commit()
         raise
 
 def _link_code(db, phone, code, inbound):
@@ -107,6 +115,17 @@ def process_whatsapp_message(db, message_id: UUID):
     per_day = db.scalar(select(func.count()).select_from(WhatsAppMessage).where(WhatsAppMessage.user_id == user.id, WhatsAppMessage.direction == 'inbound', WhatsAppMessage.created_at >= since_day)) or 0
     if per_minute > 10 or per_day > 100:
         inbound.status = 'rate_limited'; db.commit(); return
+    is_content_request=inbound.kind=='media' or lower not in {'help','hi','hello','folders','library','upcoming','more','stop','unsubscribe','quit','start','unstop','subscribe'} and not lower.startswith('use ')
+    selected_folder=db.get(KnowledgeBase,link.last_used_knowledge_base_id) if link.last_used_knowledge_base_id else None
+    if is_content_request:
+        from app.services.entitlements import enforce_limit,require_feature
+        try:
+            enforce_limit(db,user,'whatsapp_messages',knowledge_base=selected_folder)
+            if inbound.kind!='media':
+                enforce_limit(db,user,'questions',knowledge_base=selected_folder)
+                if link.last_scope_type=='library':require_feature(db,user,'library')
+        except HTTPException as exc:
+            _send(db,inbound.phone_e164,getattr(exc,'detail','Upgrade your plan to use WhatsApp.'),key,user.id,inbound);return
     if inbound.kind == 'media' or lower not in {'help','hi','hello','folders','library','upcoming','more','stop','unsubscribe','quit','start','unstop','subscribe'} and not lower.startswith('use '):
         try:
             from app.api.dependencies import subscribed_user
@@ -154,6 +173,9 @@ def process_whatsapp_message(db, message_id: UUID):
     else:
         try:
             result = _answer_from_scope(db, user, link, inbound, text)
+            from app.services.entitlements import record_ai_estimate
+            record_ai_estimate(db,user,text,result,knowledge_base=selected_folder)
+            db.commit()
         except Exception:
             import logging
             logging.getLogger('documind.whatsapp').exception('WhatsApp question could not be answered.')
@@ -186,6 +208,10 @@ def _receive_document(db, user, link, inbound):
         content, received_mime = provider_from_env().fetch_media(provider_message_id, inbound.media_id, max_upload_mb() * 1_000_000)
         filename = (media.get('filename') or media.get('file_name') or f'whatsapp-upload{suffix}') if isinstance(media, dict) else f'whatsapp-upload{suffix}'
         filename, content_type = validate_upload(filename, content, max_upload_mb())
+        from app.services.entitlements import enforce_limit,check_concurrent_jobs
+        enforce_limit(db,user,'documents',knowledge_base=kb)
+        enforce_limit(db,user,'storage_mb',knowledge_base=kb,amount=len(content))
+        check_concurrent_jobs(db,user,knowledge_base=kb)
         stored = store_file(filename, content)
         document = Document(knowledge_base_id=kb.id, uploaded_by_user_id=user.id, original_filename=filename,
             content_type=content_type, file_size_bytes=len(content), cloudinary_public_id=stored['public_id'],
@@ -197,7 +223,7 @@ def _receive_document(db, user, link, inbound):
         _send(db, inbound.phone_e164, 'Received. I will tell you when it is ready.', f'wa-reply-{inbound.id}', user.id, inbound)
     except Exception as exc:
         db.rollback()
-        safe = str(exc)[:300] if isinstance(exc, (ValueError, RuntimeError)) else 'The file could not be processed.'
+        safe = 'The file could not be processed. Check that it is supported and try again.'
         _send(db, inbound.phone_e164, f'Could not process this attachment: {safe} Please try again or upload it in the DocuMind app.', f'wa-reply-{inbound.id}', user.id, inbound)
 
 def _answer_from_scope(db, user, link, inbound, question):
@@ -230,6 +256,8 @@ def _answer_from_scope(db, user, link, inbound, question):
     kb = db.get(KnowledgeBase, link.last_used_knowledge_base_id) if link.last_used_knowledge_base_id else None
     if not kb or not can(user, 'chat', kb, db):
         return f'Choose a folder in the DocuMind app first. In WhatsApp, send folders and then use <folder name>. {APP_URL}'
+    if kb.kind == 'matter' and kb.matter_ai_disabled:
+        return 'AI features are disabled for this matter by your organization. Open the DocuMind web app to contact the matter team.'
     vector = embed_texts([search_query])[0]
     hits, meta = retrieve(db, kb.id, search_query, limit=5, query_vector=vector)
     passages = [{'content': hit[0].content, 'document_name': hit[1], 'page_number': hit[0].page_number} for hit in hits]

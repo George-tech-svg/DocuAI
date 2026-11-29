@@ -30,6 +30,11 @@ class KnowledgeBaseResponse(BaseModel):
     is_pinned: bool = False
     is_sensitive: bool = False
     kind: str = 'standard'
+    client_name: str | None = None
+    matter_number: str | None = None
+    matter_status: str = 'open'
+    matter_ai_disabled: bool = False
+    auto_file_enabled: bool = False
     organization_id: UUID | None = None
     user_id: UUID
 

@@ -1,6 +1,7 @@
 """Validate, extract, index, and manage uploaded documents."""
 
 from datetime import datetime, timezone
+import os
 import logging
 from time import perf_counter
 from sqlalchemy import delete, select
@@ -19,6 +20,9 @@ from app.models.entities import User
 from app.services.permissions import require
 
 logger = logging.getLogger(__name__)
+
+class OCRQuotaExceeded(RuntimeError):
+    pass
 
 def owned_kb(db, user_id, kb_id, action='read'):
     """Compatibility wrapper delegating personal/org access to central policy."""
@@ -79,6 +83,19 @@ def process_upload(db: Session, user_id, kb_id, filename: str, data: bytes, docu
         doc.ocr_used = extracted['ocr_used']
         doc.ocr_confidence = extracted['ocr_confidence']
         db.commit()
+        if extracted['ocr_used']:
+            from app.services.entitlements import record_usage, enforce_limit
+            uploader=db.get(User,doc.uploaded_by_user_id) if doc.uploaded_by_user_id else None
+            if uploader:
+                ocr_pages=max(1,len(pages))
+                record_usage(db,uploader,'ocr_pages',ocr_pages,
+                    estimated_cost_kes=ocr_pages*float(os.getenv('OCR_COST_PER_PAGE_KES','0.50')),
+                    knowledge_base=kb,details={'estimated':True})
+                db.commit()
+                # OCR has already run, but stopping here avoids extra embedding
+                # work once the monthly page allowance is exceeded.
+                try:enforce_limit(db,uploader,'ocr_pages',knowledge_base=kb,amount=0)
+                except HTTPException as exc:raise OCRQuotaExceeded(str(exc.detail)) from exc
         logger.info('Document %s: extracted %s page(s) in %.1f seconds.', processing_document_id, len(pages), perf_counter() - stage_started)
         extracted_chars = sum(len(text) for _, text in pages)
         if extracted_chars > max_extracted_chars():
@@ -137,6 +154,11 @@ def process_upload(db: Session, user_id, kb_id, filename: str, data: bytes, docu
         if db.get(Document, processing_document_id) is None:
             db.commit()
             return None
+        if isinstance(exc,OCRQuotaExceeded):
+            db.execute(Document.__table__.update().where(Document.id==processing_document_id).values(
+                status='failed',progress_stage='extracting',processing_error='Document processing failed. Please try again.',updated_at=datetime.now(timezone.utc)))
+            db.commit()
+            return db.get(Document,processing_document_id)
         if raise_on_error:
             db.commit()
             raise
@@ -146,7 +168,7 @@ def process_upload(db: Session, user_id, kb_id, filename: str, data: bytes, docu
             .values(
                 status='failed',
                 progress_stage='extracting',
-                processing_error=str(exc)[:500] or 'Document processing failed.',
+                processing_error='Document processing failed. Please try again.',
                 updated_at=datetime.now(timezone.utc),
             )
         )

@@ -6,11 +6,8 @@ from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
-# The credentials currently live in the project-level frontend/.env file.
-# Resolve it from this module so the backend can be started from either the
-# repository root or backend/ without relying on the shell's working directory.
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-PROJECT_ENV_FILES = (PROJECT_ROOT / 'frontend' / '.env', PROJECT_ROOT / 'backend' / '.env')
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+BACKEND_ENV_FILE = BACKEND_ROOT / '.env'
 MAX_SAFE_UPLOAD_MB = 50
 MAX_SAFE_EXTRACTED_CHARS = 5_000_000
 
@@ -54,8 +51,39 @@ class Settings(BaseSettings):
     BIRD_WHATSAPP_NOTIFICATION_TEMPLATE_SLUG: str = ''
     BIRD_WHATSAPP_OTP_TEMPLATE_SLUG: str = 'bird_otp'
     API_V1_PREFIX: str = '/api/v1'
+    INBOUND_EMAIL_MAX_BODY_BYTES: int = Field(default=15_000_000, ge=1024, le=30_000_000)
+    WHATSAPP_WEBHOOK_MAX_BODY_BYTES: int = Field(default=1_000_000, ge=1024, le=5_000_000)
+    INBOUND_EMAIL_RATE_PER_MINUTE: int = Field(default=30, ge=1, le=10_000)
+    WHATSAPP_WEBHOOK_RATE_PER_MINUTE: int = Field(default=120, ge=1, le=10_000)
+    UPLOAD_USER_RATE_PER_HOUR: int = Field(default=20, ge=1, le=10_000)
+    UPLOAD_IP_RATE_PER_HOUR: int = Field(default=60, ge=1, le=100_000)
+    SECURITY_COUNTER_RETENTION_DAYS: int = Field(default=90, ge=1, le=3650)
+    FINISHED_JOB_RETENTION_DAYS: int = Field(default=90, ge=1, le=3650)
+    AUDIT_EVENT_RETENTION_DAYS: int = Field(default=2555, ge=1, le=7300)
+    INBOUND_EMAIL_DOMAIN: str = ''
+    INBOUND_EMAIL_WEBHOOK_SECRET: str = ''
+    CLAMAV_HOST: str = ''
+    CLAMAV_PORT: int = Field(default=3310, ge=1, le=65535)
+    DEEPSEEK_COST_PER_1K_TOKENS_KES: float = Field(default=0.10, ge=0)
+    OCR_COST_PER_PAGE_KES: float = Field(default=0.50, ge=0)
+    WHATSAPP_COST_PER_MESSAGE_KES: float = Field(default=0.25, ge=0)
+    LOG_LEVEL: str = 'INFO'
+    JOB_POLL_SECONDS: int = Field(default=3, ge=1, le=300)
+    SMTP_HOST: str = ''
+    SMTP_PORT: int = Field(default=587, ge=1, le=65535)
+    SMTP_USER: str = ''
+    SMTP_PASSWORD: str = ''
+    SMTP_FROM: str = ''
+    SMTP_STARTTLS: bool = True
+    SENTRY_DSN: str = ''
+    SENTRY_ENVIRONMENT: str = 'production'
+    SENTRY_TRACES_SAMPLE_RATE: float = Field(default=0.0, ge=0, le=1)
+    WORKER_HEARTBEAT_STALE_SECONDS: int = Field(default=180, ge=30, le=3600)
+    QUEUE_BACKLOG_ALERT_SECONDS: int = Field(default=600, ge=60, le=86400)
+    QUEUE_BACKLOG_ALERT_COUNT: int = Field(default=100, ge=1, le=100000)
+    CLOUDINARY_RECONCILE_ALERT_COUNT: int = Field(default=1, ge=1, le=100000)
     model_config = SettingsConfigDict(
-        env_file=PROJECT_ENV_FILES,
+        env_file=BACKEND_ENV_FILE,
         extra='ignore',
         populate_by_name=True,
     )

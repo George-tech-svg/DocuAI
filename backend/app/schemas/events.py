@@ -3,7 +3,7 @@ from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
 
-EventKind = Literal['deadline', 'expiry', 'hearing', 'payment_due', 'renewal', 'other']
+EventKind = Literal['deadline', 'expiry', 'hearing', 'filing_deadline', 'limitation', 'mention', 'payment_due', 'renewal', 'other']
 
 class EventEdit(BaseModel):
     title: str = Field(min_length=1, max_length=300)

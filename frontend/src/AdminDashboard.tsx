@@ -4,9 +4,11 @@ import { Activity, ArrowLeft, BadgeCheck, CreditCard, FileText, LayoutDashboard,
 import { getErrorMessage, request } from "./api";
 import AdminSecuritySettings from "./AdminSecuritySettings";
 
-type Tab = "overview" | "members" | "activity" | "plans" | "subscriptions" | "payments" | "payment-recovery" | "jobs" | "library" | "answer-reports" | "security" | "audit";
+type Tab = "overview" | "members" | "activity" | "plans" | "costs" | "subscriptions" | "payments" | "payment-recovery" | "jobs" | "library" | "answer-reports" | "security" | "audit";
 type Overview = { members_total: number; members_active: number; documents_total: number; documents_ready: number; documents_failed: number; conversations_total: number; questions_total: number; questions_last_7_days: number; subscriptions_active: number; subscriptions_expiring: number; payments_total: number; payments_pending: number; revenue_kes: number; mpesa_ready: boolean; google_ready: boolean; ai_ready: boolean; storage_ready: boolean };
-type Plan = { id: string; name: string; description: string; price_kes: number; duration_days: number; is_active: boolean };
+type Plan = { id: string; name: string; description: string; price_kes: number; duration_days: number; is_active: boolean; plan_type: 'free'|'personal'|'individual'|'business'|'organization'|'school'|'law_firm'; entitlements: Record<string,unknown> };
+type BillingOrganization={id:string;name:string;type:string};
+type InstitutionInvoice={id:string;invoice_number:string;organization_id:string;organization_name:string;amount_kes:number;status:string;payment_method:string;description:string;created_at:string;paid_at:string|null};
 type Member = { id: string; full_name: string; email: string; is_active: boolean; is_superuser: boolean; current_plan: string | null; subscription_status: string | null; expires_at: string | null; created_at: string };
 type Subscription = { id: string; full_name: string; email: string; plan_name: string; price_kes: number; status: string; expires_at: string | null; created_at: string };
 type Payment = { id: string; full_name: string; email: string; amount_kes: number; phone_number: string; status: string; mpesa_receipt: string | null; result_description: string | null; created_at: string };
@@ -27,6 +29,7 @@ const tabs: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "members", label: "Members", icon: Users },
   { id: "activity", label: "Activity", icon: Activity },
   { id: "plans", label: "Plans", icon: Package },
+  { id: "costs", label: "Costs", icon: CreditCard },
   { id: "subscriptions", label: "Subscriptions", icon: BadgeCheck },
   { id: "payments", label: "Payments", icon: CreditCard },
   { id: "payment-recovery", label: "Payment recovery", icon: CreditCard },
@@ -39,7 +42,7 @@ const tabs: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
 
 function money(amount: number) { return `KSh ${amount.toLocaleString()}`; }
 function date(value: string | null) { return value ? new Date(value).toLocaleDateString() : "—"; }
-const retryableJobTypes = new Set(["index_document", "extract_events", "send_due_reminders", "ingest_library_document", "record_library_update", "export_user_data", "export_organization_data", "delete_user_data", "delete_organization_data", "enforce_organization_retention", "cleanup_privacy_exports"]);
+const retryableJobTypes = new Set(["index_document", "extract_events", "send_due_reminders", "ingest_library_document", "record_library_update", "export_user_data", "export_organization_data", "delete_user_data", "delete_organization_data", "enforce_organization_retention", "cleanup_privacy_exports", "remove_expired_school_students"]);
 
 function PaymentRecoveryCard({ recovery, plans, busy, onReview }: {
   recovery: PaymentRecovery;
@@ -99,6 +102,10 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
   const [members, setMembers] = useState<Member[]>([]);
   const [activities, setActivities] = useState<ActivityEvent[]>([]);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [organizationCosts,setOrganizationCosts]=useState<{organization_id:string;name:string;estimated_cost_kes:number;revenue_kes:number;margin_kes:number}[]>([]);
+  const [billingOrganizations,setBillingOrganizations]=useState<BillingOrganization[]>([]);
+  const [institutionInvoices,setInstitutionInvoices]=useState<InstitutionInvoice[]>([]);
+  const [invoiceOrg,setInvoiceOrg]=useState('');const [invoicePlan,setInvoicePlan]=useState('');const [invoiceMethod,setInvoiceMethod]=useState<'bank'|'cheque'>('bank');const [invoiceReference,setInvoiceReference]=useState('');
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [paymentRecovery, setPaymentRecovery] = useState<PaymentRecovery[]>([]);
@@ -119,6 +126,8 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [duration, setDuration] = useState("30");
+  const [planType, setPlanType] = useState<Plan['plan_type']>('individual');
+  const [planEntitlements,setPlanEntitlements]=useState('{"limits":{"documents":10,"storage_mb":250,"questions":100,"ocr_pages":100,"whatsapp_messages":0,"seats":1,"teacher_seats":0,"student_seats":0,"concurrent_jobs":1,"requests_per_minute":10},"features":{"library":true,"kra_reader":false,"tender_checker":false,"cbc_planner":false,"exam_generator":false,"contract_review":false}}');
 
   async function load(nextTab = tab) {
     setError("");
@@ -127,7 +136,8 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
       if (nextTab === "overview") setOverview(await request<Overview>("/admin/overview", token));
       if (nextTab === "members") setMembers(await request<Member[]>("/admin/members", token));
       if (nextTab === "activity") setActivities(await request<ActivityEvent[]>("/admin/activity", token));
-      if (nextTab === "plans") setPlans(await request<Plan[]>("/admin/plans", token));
+      if (nextTab === "plans") { const [p,o,i]=await Promise.all([request<Plan[]>("/admin/plans",token),request<BillingOrganization[]>("/admin/organizations-for-billing",token),request<InstitutionInvoice[]>("/admin/institution-invoices",token)]);setPlans(p);setBillingOrganizations(o);setInstitutionInvoices(i); }
+      if (nextTab === "costs") setOrganizationCosts(await request("/admin/organization-costs",token));
       if (nextTab === "subscriptions") setSubscriptions(await request<Subscription[]>("/admin/subscriptions", token));
       if (nextTab === "payments") setPayments(await request<Payment[]>("/admin/payments", token));
       if (nextTab === "jobs") setJobQueue(await request<JobQueue>("/admin/jobs", token));
@@ -172,9 +182,11 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
 
   async function createPlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await mutate("/admin/plans", "POST", { name, description, price_kes: Number(price), duration_days: Number(duration) });
-    setName(""); setDescription(""); setPrice(""); setDuration("30");
+    try { const entitlements=JSON.parse(planEntitlements); await mutate("/admin/plans", "POST", { name, description, price_kes: Number(price), duration_days: Number(duration), plan_type: planType, entitlements }); }
+    catch { setError("Plan entitlements must be valid JSON with limits and features."); return; }
+    setName(""); setDescription(""); setPrice(""); setDuration("30"); setPlanType('individual');
   }
+  async function createInstitutionInvoice(event:FormEvent<HTMLFormElement>){event.preventDefault();if(!invoiceOrg||!invoicePlan)return;await mutate('/admin/institution-invoices','POST',{organization_id:invoiceOrg,plan_id:invoicePlan,payment_method:invoiceMethod,reference:invoiceReference||null});setInvoiceReference('');}
 
   async function addLibraryDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
@@ -252,11 +264,15 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
             <h3><Plus size={17} /> Add a plan</h3>
             <label>Plan name<input required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Monthly access" /></label>
             <label>Description<input maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Full access to DocuMind AI" /></label>
-            <div className="admin-form-pair"><label>Price in KSh<input required type="number" min="1" max="1000000" step="1" value={price} onChange={(e) => setPrice(e.target.value)} /></label><label>Duration in days<input required type="number" min="1" max="366" value={duration} onChange={(e) => setDuration(e.target.value)} /></label></div>
+            <label>Plan type<select value={planType} onChange={(e)=>setPlanType(e.target.value as Plan['plan_type'])}><option value="free">Free</option><option value="personal">Personal</option><option value="business">Business</option><option value="school">School (teacher and student seats)</option><option value="law_firm">Law firm</option></select></label>
+            <label>Features and limits (JSON)<textarea rows={8} value={planEntitlements} onChange={e=>setPlanEntitlements(e.target.value)} spellCheck={false}/><small>Limits: documents, storage_mb, questions, ocr_pages, whatsapp_messages, seats, teacher_seats, student_seats, concurrent_jobs, requests_per_minute. Features: library, kra_reader, tender_checker, cbc_planner, exam_generator, contract_review.</small></label>
+            <div className="admin-form-pair"><label>Price in KSh<input required type="number" min="0" max="1000000" step="1" value={price} onChange={(e) => setPrice(e.target.value)} /></label><label>Duration in days<input required type="number" min="1" max="366" value={duration} onChange={(e) => setDuration(e.target.value)} /><small>Use 365 days for annual billing.</small></label></div>
             <button className="admin-primary" disabled={busy}>Create plan</button>
           </form>
-          <div className="admin-plan-list">{plans.map((plan) => <article className="admin-plan-card" key={plan.id}><div><strong>{plan.name}</strong><p>{plan.description || "No description"}</p><b>{money(plan.price_kes)} <small>/ {plan.duration_days} days</small></b></div><div className="admin-plan-actions"><span className={plan.is_active ? "status-active" : "status-inactive"}>{plan.is_active ? "Available" : "Hidden"}</span><button className="admin-secondary" disabled={busy} onClick={() => { const value = window.prompt("Monthly plan price in KSh", String(plan.price_kes)); if (value && /^\d+$/.test(value)) void mutate(`/admin/plans/${plan.id}`, "PATCH", { price_kes: Number(value) }); }}>Edit price</button><button className="admin-secondary" disabled={busy} onClick={() => void mutate(`/admin/plans/${plan.id}`, "PATCH", { is_active: !plan.is_active })}>{plan.is_active ? "Hide" : "Publish"}</button></div></article>)}</div>
+          <div className="admin-plan-list">{plans.map((plan) => <article className="admin-plan-card" key={plan.id}><div><strong>{plan.name}</strong><p>{plan.description || "No description"}</p><small>{plan.plan_type} plan</small><b>{money(plan.price_kes)} <small>/ {plan.duration_days} days</small></b><pre>{JSON.stringify(plan.entitlements??{},null,2)}</pre></div><div className="admin-plan-actions"><span className={plan.is_active ? "status-active" : "status-inactive"}>{plan.is_active ? "Available" : "Hidden"}</span><button className="admin-secondary" disabled={busy} onClick={() => { const value = window.prompt("Plan price in KSh", String(plan.price_kes)); if (value && /^\d+$/.test(value)) void mutate(`/admin/plans/${plan.id}`, "PATCH", { price_kes: Number(value) }); }}>Edit price</button><button className="admin-secondary" disabled={busy} onClick={() => {const value=window.prompt("Edit plan entitlements JSON",JSON.stringify(plan.entitlements??{},null,2));if(value!==null){try{void mutate(`/admin/plans/${plan.id}`,"PATCH",{entitlements:JSON.parse(value)})}catch{setError("Plan entitlements must be valid JSON.")}}}}>Edit limits</button><button className="admin-secondary" disabled={busy} onClick={() => void mutate(`/admin/plans/${plan.id}`, "PATCH", { is_active: !plan.is_active })}>{plan.is_active ? "Hide" : "Publish"}</button></div></article>)}</div>
+          <section className="admin-plan-form"><h3>Institution invoice (bank or cheque)</h3><form onSubmit={createInstitutionInvoice}><label>Organization<select required value={invoiceOrg} onChange={e=>setInvoiceOrg(e.target.value)}><option value="">Select organization</option>{billingOrganizations.map(org=><option key={org.id} value={org.id}>{org.name} · {org.type}</option>)}</select></label><label>Plan<select required value={invoicePlan} onChange={e=>setInvoicePlan(e.target.value)}><option value="">Select plan</option>{plans.filter(p=>p.is_active&&p.plan_type!=='free').map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price_kes)}</option>)}</select></label><label>Payment method<select value={invoiceMethod} onChange={e=>setInvoiceMethod(e.target.value as 'bank'|'cheque')}><option value="bank">Bank transfer</option><option value="cheque">Cheque</option></select></label><label>Reference / note<input value={invoiceReference} onChange={e=>setInvoiceReference(e.target.value)} maxLength={160}/></label><button className="admin-primary" disabled={busy}>Issue invoice</button></form><div className="admin-list">{institutionInvoices.map(i=><article className="admin-row" key={i.id}><div className="admin-row-main"><strong>{i.invoice_number} · {i.organization_name}</strong><span>{money(i.amount_kes)} · {i.payment_method} · {i.status}</span><small>{i.description}</small></div><a href={`/api/v1/admin/institution-invoices/${i.id}/${i.status==='paid'?'receipt':'invoice'}.pdf`} target="_blank" rel="noreferrer">{i.status==='paid'?'Receipt PDF':'Invoice PDF'}</a>{i.status!=='paid'&&<button className="admin-secondary" disabled={busy} onClick={()=>void mutate(`/admin/institution-invoices/${i.id}/record-payment`,'POST')}>Record payment and grant access</button>}</article>)}</div></section>
         </>}
+        {tab === "costs" && <><div className="admin-section-heading"><div><h2>Organization costs and revenue</h2><p>Estimated AI/OCR/message costs compared with confirmed M-Pesa and institution invoice revenue.</p></div></div><div className="admin-list">{organizationCosts.map(row=><article className="admin-row" key={row.organization_id}><div className="admin-row-main"><strong>{row.name}</strong><span>Revenue {money(row.revenue_kes)} · Estimated cost {money(row.estimated_cost_kes)}</span><small>Contribution {money(row.margin_kes)}</small></div></article>)}{!loading&&!organizationCosts.length&&<p className="admin-note">No organization cost events have been recorded yet.</p>}</div></>}
         {tab === "subscriptions" && <>
           <div className="admin-section-heading"><div><h2>Subscriptions</h2><p>Current and previous membership periods.</p></div></div>
           <div className="admin-list">{subscriptions.map((subscription) => <article className="admin-row" key={subscription.id}><div className="admin-row-main"><strong>{subscription.full_name} · {subscription.plan_name}</strong><span>{subscription.email} · {money(subscription.price_kes)}</span><small>{subscription.status} · expires {date(subscription.expires_at)}</small></div>{subscription.status === "active" && <button className="admin-secondary" disabled={busy} onClick={() => void mutate(`/admin/subscriptions/${subscription.id}`, "PATCH", { status: "cancelled" })}>Cancel</button>}</article>)}{!loading && subscriptions.length === 0 && <p className="admin-note">No subscriptions yet.</p>}</div>

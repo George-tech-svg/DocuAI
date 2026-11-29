@@ -1,0 +1,45 @@
+name: Route and security regressions
+
+on:
+  pull_request:
+    paths:
+      - 'backend/app/**'
+      - 'backend/tests/test_route_security.py'
+      - 'backend/tests/test_billing_callback_integration.py'
+      - 'backend/tests/test_security_controls.py'
+      - 'backend/requirements.txt'
+      - 'docs/ENV_INVENTORY.md'
+      - 'scripts/check_env_inventory.py'
+      - 'render.yaml'
+      - 'frontend/**'
+      - '.github/workflows/security-regressions.yml'
+  push:
+    paths:
+      - 'backend/app/**'
+      - 'backend/tests/test_route_security.py'
+      - 'backend/tests/test_billing_callback_integration.py'
+      - 'backend/tests/test_security_controls.py'
+      - 'backend/requirements.txt'
+      - 'docs/ENV_INVENTORY.md'
+      - 'scripts/check_env_inventory.py'
+      - 'render.yaml'
+      - 'frontend/**'
+      - '.github/workflows/security-regressions.yml'
+
+jobs:
+  security-regressions:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://test:test@localhost/test
+      JWT_SECRET_KEY: route-security-test-secret-not-for-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python ../scripts/check_env_inventory.py
+      - run: pytest tests/test_route_security.py tests/test_billing_callback_integration.py tests/test_security_controls.py
