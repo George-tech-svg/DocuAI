@@ -44,6 +44,11 @@ def normalize_question(value: str) -> str:
 def is_out_of_section(question: str, allowed_entries: list[dict[str, Any]]) -> bool:
     """Conservatively refuse questions with no meaningful link to available help text."""
     words = set(normalize_question(question).split())
+    allowed_ids = {item.get("help_id") for item in allowed_entries}
+    # Upload is a distinct workspace action. Generic mentions of files or a
+    # phone in billing help must not make an upload question look in-scope.
+    if "upload" in words and "workspace.upload" not in allowed_ids:
+        return True
     aliases = {"upload": {"add", "file", "files", "document"}, "pay": {"payment", "payments", "billing"}, "create": {"new", "make", "folder"}, "delete": {"remove", "account"}}
     words.update(*(aliases.get(word, set()) for word in tuple(words)))
     ignored = {"a", "about", "can", "do", "does", "for", "how", "i", "it", "me", "my", "of", "please", "the", "this", "to", "use", "what", "where", "which", "why", "with", "you", "your", "nina", "je", "na", "ni", "ya"}

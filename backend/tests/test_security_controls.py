@@ -144,7 +144,7 @@ def test_operational_retention_deletes_counters_finished_jobs_and_old_audits(mon
     get_settings.cache_clear()
     db = FakeSession()
     counts = cleanup_operational_records(db)
-    assert counts == {"security_counters": 2, "finished_jobs": 2, "audit_events": 2, "admin_audit_logs": 2}
+    assert counts == {"security_counters": 2, "finished_jobs": 2, "audit_events": 2, "admin_audit_logs": 2, "help_question_text": 2}
     assert "set_config" in str(db.statements[0])
     assert any("jobs.status" in str(statement.whereclause) for statement in db.statements[2:])
     assert db.commits == 1
