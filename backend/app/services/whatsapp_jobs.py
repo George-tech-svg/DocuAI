@@ -117,11 +117,12 @@ def process_whatsapp_message(db, message_id: UUID):
         inbound.status = 'rate_limited'; db.commit(); return
     is_content_request=inbound.kind=='media' or lower not in {'help','hi','hello','folders','library','upcoming','more','stop','unsubscribe','quit','start','unstop','subscribe'} and not lower.startswith('use ')
     selected_folder=db.get(KnowledgeBase,link.last_used_knowledge_base_id) if link.last_used_knowledge_base_id else None
+    is_translation_command = bool(__import__('re').search(r'\b(translate|tafsiri|geuza|summari[sz]e|fupisha|muhtasari)\b', lower))
     if is_content_request:
         from app.services.entitlements import enforce_limit,require_feature
         try:
             enforce_limit(db,user,'whatsapp_messages',knowledge_base=selected_folder)
-            if inbound.kind!='media':
+            if inbound.kind!='media' and not is_translation_command:
                 enforce_limit(db,user,'questions',knowledge_base=selected_folder)
                 if link.last_scope_type=='library':require_feature(db,user,'library')
         except HTTPException as exc:
@@ -134,6 +135,41 @@ def process_whatsapp_message(db, message_id: UUID):
             detail = getattr(exc, 'detail', None)
             _send(db, inbound.phone_e164, detail or f'Choose a plan in DocuMind before using chat and uploads: {APP_URL}', key, user.id, inbound)
             return
+    if is_translation_command:
+        import asyncio, re
+        from app.models.entities import Document, DocumentChunk
+        from app.schemas.language_tools import LanguageRunCreate
+        from app.services.language import detect_language, requested_translation_language
+        from app.api.v1.endpoints.language_tools import create_language_run
+        if not selected_folder or link.last_scope_type == 'library':
+            _send(db,inbound.phone_e164,f'Choose a folder in DocuMind first, then try translate or summarise again: {APP_URL}',key,user.id,inbound);return
+        docs=db.scalars(select(Document).where(Document.knowledge_base_id==selected_folder.id,Document.status=='ready',Document.is_archived.is_(False)).order_by(Document.updated_at.desc()).limit(20)).all()
+        requested_name=re.sub(r'^(translate|tafsiri|geuza|summari[sz]e|fupisha|muhtasari)\s*','',text,flags=re.I).strip()
+        matching=[doc for doc in docs if requested_name and doc.original_filename.casefold() in requested_name.casefold()]
+        chosen=matching[0] if matching else (docs[0] if len(docs)==1 else None)
+        if not chosen:
+            _send(db,inbound.phone_e164,'Choose one ready document in the app folder, then send “translate filename to Kiswahili” or “fupisha filename kwa Kiingereza”.',key,user.id,inbound);return
+        page_text=' '.join(db.scalars(select(DocumentChunk.content).where(DocumentChunk.document_id==chosen.id).limit(8)).all())
+        is_summary=bool(re.search(r'\b(summari[sz]e|fupisha|muhtasari)\b',lower))
+        target=requested_translation_language(text)
+        if is_summary and not target:
+            target='sw' if detect_language(page_text)=='sw' else 'en'
+        elif not target:
+            target='en' if detect_language(page_text)=='sw' else 'sw'
+        mode='both' if is_summary and bool(re.search(r'\b(translate|tafsiri|geuza)\b',lower)) else ('summarise' if is_summary else 'translate')
+        try:
+            result=asyncio.run(create_language_run(
+                LanguageRunCreate(mode=mode,source_lang='auto',target_lang=target,detail_level='medium',document_id=chosen.id,notify_whatsapp=True),
+                user=user,db=db))
+        except HTTPException as exc:
+            _send(db,inbound.phone_e164,str(getattr(exc,'detail','Language tools are unavailable.')),key,user.id,inbound);return
+        result_url=f'{APP_URL}/language?run={result.id}'
+        if result.status in {'queued','running'}:
+            reply=f'Working on it. I will tell you when it is ready. Full result: {result_url}'
+        else:
+            short=(result.result_json or {}).get('summary') or result.result_text or 'Your result is ready.'
+            reply=f'{short[:430]}\n\nMachine translation. Not an official or certified translation. For legal, court or government use, ask a certified translator.\n\nFull result: {result_url}'
+        _send(db,inbound.phone_e164,reply,key,user.id,inbound);return
     if lower in {'help','hi','hello'}:
         result = 'Send a question about your selected folder, or use folders, use <folder name>, library, upcoming, or stop. Send MORE for the previous full answer in smaller parts.'
     elif lower in {'start','unstop','subscribe'}:

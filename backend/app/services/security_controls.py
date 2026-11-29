@@ -1,4 +1,4 @@
-"""Cookie session, CSRF, rate-limit, lockout, and admin TOTP helpers."""
+"""Cookie session, CSRF, rate-limit, lockout, and authenticator helpers."""
 from __future__ import annotations
 
 import base64
@@ -117,11 +117,6 @@ def verify_totp(secret: str | None, code: str | None, timestamp: int | None = No
         return False
     now = time.time() if timestamp is None else timestamp
     return any(hmac.compare_digest(totp_code(secret, int(now + step * 30)), code) for step in (-1, 0, 1))
-
-
-def require_admin_totp(user, code: str | None) -> None:
-    if user.is_superuser and user.admin_totp_enabled and not verify_totp(user.admin_totp_secret, code):
-        raise HTTPException(401, 'Enter a valid authenticator code to sign in as administrator.')
 
 
 def set_session_cookies(response, user_id: str) -> None:

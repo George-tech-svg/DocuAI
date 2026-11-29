@@ -9,9 +9,9 @@ from app.models.entities import (Document, KnowledgeBase, OrganizationMember,
 FREE = {
     'limits': {'documents': 10, 'storage_mb': 250, 'questions': 100, 'ocr_pages': 100,
         'whatsapp_messages': 0, 'seats': 1, 'teacher_seats': 0, 'student_seats': 0,
-        'concurrent_jobs': 1, 'requests_per_minute': 10},
+        'concurrent_jobs': 1, 'requests_per_minute': 10, 'language_pages': 0},
     'features': {'library': True, 'kra_reader': False, 'tender_checker': False,
-        'cbc_planner': False, 'exam_generator': False, 'contract_review': False},
+        'cbc_planner': False, 'exam_generator': False, 'contract_review': False, 'language_tools': False},
 }
 
 def grace_deadline(expires_at):

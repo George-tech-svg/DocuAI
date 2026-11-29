@@ -281,6 +281,36 @@ def _save_chat(user_id, knowledge_base_id, document_id, library_collection_id, s
 
 @router.post('/chat', response_model=ChatResponse)
 async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=Depends(get_db)):
+    import re
+    language_command = bool(re.search(r'\b(translate|tafsiri|geuza|summari[sz]e|fupisha|muhtasari)\b', data.question, re.I))
+    if language_command:
+        if data.scope_type != 'document' or not data.scope_id:
+            raise HTTPException(422, 'Select one ready document before asking to translate or summarise it.')
+        from app.schemas.language_tools import LanguageRunCreate
+        from app.api.v1.endpoints.language_tools import create_language_run
+        from app.services.language import requested_translation_language
+        prepared = await run_in_threadpool(_prepare_guide_chat, user.id, data)
+        is_summary = bool(re.search(r'\b(summari[sz]e|fupisha|muhtasari)\b', data.question, re.I))
+        target = requested_translation_language(data.question) or ('en' if is_summary else 'sw')
+        mode = 'both' if is_summary and bool(re.search(r'\b(translate|tafsiri|geuza)\b', data.question, re.I)) else ('summarise' if is_summary else 'translate')
+        run = await create_language_run(LanguageRunCreate(mode=mode, source_lang='auto', target_lang=target,
+            detail_level='medium', document_id=data.scope_id), user=user, db=db)
+        url = f'/language?run={run.id}'
+        if run.status in {'queued', 'running'}:
+            answer = f'Working on it. I will tell you when it is ready. [Open progress]({url})'
+        else:
+            snippet = (run.result_json or {}).get('summary') or (run.result_text or '')[:500]
+            answer = f'{snippet}\n\n{(run.result_json or {}).get("disclaimer", "Machine translation. Not an official or certified translation. For legal, court or government use, ask a certified translator.")}\n\n[Open the full result]({url})'
+        knowledge_base_id, document_id, conversation_id, library_collection_id = prepared
+        metadata = {'language_run_id': str(run.id), 'answer_language': 'en', 'model_version': run.model}
+        saved_conversation_id, assistant_message_id = await run_in_threadpool(
+            _save_chat, user.id, knowledge_base_id, document_id, library_collection_id,
+            data.scope_type, data.visibility, conversation_id, data.question, 'language tool',
+            answer, [], metadata,
+        )
+        return ChatResponse(answer=answer, conversation_id=saved_conversation_id,
+            assistant_message_id=assistant_message_id, sources=[], answer_language='en',
+            confidence_score=1, confidence_label='Strong match', search_query='language tool')
     # Shared public-reference questions are available to every signed-in user;
     # private documents and combined folder chats still require an active plan.
     if data.scope_type != 'library':

@@ -51,6 +51,7 @@ const BusinessToolsPage = lazy(() => import("./BusinessToolsPage"));
 const SchoolToolsPage = lazy(() => import("./SchoolToolsPage"));
 const AutomationSettings = lazy(() => import("./AutomationSettings"));
 const LegalToolsPage = lazy(() => import("./LegalToolsPage"));
+const LanguagePage = lazy(() => import("./LanguagePage"));
 import type {
   AuthenticationResponse,
   ChatMessage,
@@ -185,7 +186,8 @@ export default function App() {
   const [privacyExports,setPrivacyExports]=useState<{id:string;status:string;error:string|null;created_at:string;expires_at:string|null;download_url:string|null}[]>([]);
   const [privacyExportBusy,setPrivacyExportBusy]=useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [activePage, setActivePage] = useState<"workspace" | "admin" | "billing" | "settings" | "upcoming" | "library" | "organizations" | "data-processing" | "tools" | "schools" | "legal" | "help">(() => window.location.pathname === "/help" ? "help" : "workspace");
+  const [activePage, setActivePage] = useState<"workspace" | "admin" | "billing" | "settings" | "upcoming" | "library" | "organizations" | "data-processing" | "tools" | "schools" | "legal" | "help" | "language">(() => window.location.pathname === "/help" ? "help" : window.location.pathname === "/language" ? "language" : "workspace");
+  const [languageDocumentId, setLanguageDocumentId] = useState<string | undefined>();
   const help = useHelp();
   const [legalPage, setLegalPage] = useState<"terms" | "privacy" | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
@@ -201,6 +203,7 @@ export default function App() {
   const [adminBootstrapStatus, setAdminBootstrapStatus] = useState<"loading" | "ready" | "error">("loading");
   const [showAdminMenu, setShowAdminMenu] = useState(false);
   const [isAdminLogin, setIsAdminLogin] = useState(false);
+  const [adminPasswordReset, setAdminPasswordReset] = useState(false);
   const [showAdminBootstrap, setShowAdminBootstrap] = useState(false);
   const [adminSetupCode, setAdminSetupCode] = useState("");
 
@@ -216,10 +219,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const syncPath = () => setActivePage(window.location.pathname === "/help" ? "help" : "workspace");
+    const syncPath = () => setActivePage(window.location.pathname === "/help" ? "help" : window.location.pathname === "/language" ? "language" : "workspace");
     window.addEventListener("popstate", syncPath);
     return () => window.removeEventListener("popstate", syncPath);
   }, []);
+
+  function openLanguageTool(documentId?: string) {
+    setLanguageDocumentId(documentId);
+    if (window.location.pathname !== "/language") window.history.pushState({}, "", "/language");
+    setActivePage("language");
+  }
 
   useEffect(() => {
     if (userProfile?.help_language === "en" || userProfile?.help_language === "sw") help.hydrateLanguage(userProfile.help_language);
@@ -294,7 +303,7 @@ export default function App() {
         if (cancelled) return;
         setToken("cookie-session");
         setUserProfile(profile);
-        setActivePage(profile.is_superuser ? "admin" : "workspace");
+        setActivePage(window.location.pathname === "/language" ? "language" : window.location.pathname === "/help" ? "help" : profile.is_superuser ? "admin" : "workspace");
         return request<{required:boolean;terms_version:string;privacy_version:string}>("/privacy/consent/status")
           .then((status) => { if (!cancelled) { setConsentRequired(status.required); setConsentVersions(status); setConsentLoaded(true); } });
       })
@@ -596,7 +605,7 @@ export default function App() {
       const endpoint = isRegistering ? "/auth/register" : "/auth/login";
       const credentials = isRegistering
         ? { full_name: fullName.trim(), email: email.trim(), password, accept_terms: hasAcceptedTerms }
-        : { email: email.trim(), password, admin_login: isAdminLogin, totp_code: totpCode || undefined };
+        : { email: email.trim(), password, admin_login: isAdminLogin };
 
       const response = await request<AuthenticationResponse>(endpoint, "", {
         method: "POST",
@@ -620,7 +629,6 @@ export default function App() {
       setUserProfile(response.user);
       setActivePage(response.user.is_superuser ? "admin" : "workspace");
       setPassword("");
-      setTotpCode("");
       const consent = await request<{required:boolean;terms_version:string;privacy_version:string}>("/privacy/consent/status");
       setConsentRequired(consent.required); setConsentVersions(consent);
       setConsentLoaded(true);
@@ -629,6 +637,19 @@ export default function App() {
     } finally {
       setIsBusy(false);
     }
+  }
+
+  async function handleAdminPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (password.length < 8) { setErrorMessage("Password must be at least 8 characters long."); return; }
+    if (password !== confirmPassword) { setErrorMessage("Passwords do not match. Please check and try again."); return; }
+    if (totpCode.length !== 6) { setErrorMessage("Enter the six-digit recovery authenticator code."); return; }
+    setIsBusy(true); setBusyMessage("Resetting administrator password..."); setErrorMessage(""); setSuccessMessage("");
+    try {
+      const result = await request<{message:string}>("/auth/admin/password-reset", "", {method:"POST",body:JSON.stringify({email:email.trim(),code:totpCode,new_password:password})});
+      setAdminPasswordReset(false); setPassword(""); setConfirmPassword(""); setTotpCode(""); setSuccessMessage(result.message);
+    } catch (error) { setErrorMessage(getErrorMessage(error)); }
+    finally { setIsBusy(false); }
   }
 
   async function handleAdminBootstrap(event: FormEvent<HTMLFormElement>) {
@@ -671,13 +692,12 @@ export default function App() {
     try {
       const response = await request<AuthenticationResponse>("/auth/google", "", {
         method: "POST",
-        body: JSON.stringify({ credential, mode, accept_terms: acceptedTerms, totp_code:totpCode || undefined }),
+        body: JSON.stringify({ credential, mode, accept_terms: acceptedTerms }),
       });
       setToken("cookie-session");
       setUserProfile(response.user);
       setActivePage(response.user.is_superuser ? "admin" : "workspace");
       setPassword("");
-      setTotpCode("");
       const consent = await request<{required:boolean;terms_version:string;privacy_version:string}>("/privacy/consent/status");
       setConsentRequired(consent.required); setConsentVersions(consent);
       setConsentLoaded(true);
@@ -1288,6 +1308,7 @@ export default function App() {
   if (sessionChecking) return <div className="app-loading" role="status">Checking your secure session…</div>;
 
   if (activePage === "help") return <HelpCenterPage onBack={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); }} onOpenPolicies={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); setLegalPage("privacy"); }} />;
+  if (activePage === "language" && token) return <Suspense fallback={<div className="app-loading" role="status">Loading language tools…</div>}><LanguagePage token={token} knowledgeBases={knowledgeBases} initialDocumentId={languageDocumentId} onBack={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); }} /></Suspense>;
 
   if (activePage === 'data-processing' && token) return <Suspense fallback={<div className="app-loading" role="status">Loading data processing details…</div>}><DataProcessingPage token={token} onBack={() => setActivePage(consentRequired ? 'workspace' : 'settings')} /></Suspense>;
 
@@ -1347,13 +1368,13 @@ export default function App() {
           <button disabled={isBusy}>{isBusy ? "Please wait..." : "Register first administrator"}</button>
           <p><button type="button" className="auth-toggle" onClick={() => { setShowAdminBootstrap(false); setErrorMessage(""); }}>Back to sign in</button></p>
         </form>
-        ) : <form className={`auth-card ${isRegistering ? "auth-card-register" : ""}`} autoComplete="off" noValidate onSubmit={handleAuthentication}>
+        ) : <form className={`auth-card ${isRegistering ? "auth-card-register" : ""}`} autoComplete="off" noValidate onSubmit={adminPasswordReset ? handleAdminPasswordReset : handleAuthentication}>
           <div className="brand">
             <BookOpen /> DocuMind <span>AI</span>
           </div>
 
-          <div className="help-section-heading"><h1>{isRegistering ? "Create your account" : isAdminLogin ? "Administrator sign in" : "Welcome back"}</h1><HelpLink helpId={isRegistering ? "auth.create-account" : "auth.sign-in"}/></div>
-          <p>{isAdminLogin ? "Sign in with the email and password for your administrator account." : "Turn your documents into trusted answers."}</p>
+          <div className="help-section-heading"><h1>{isRegistering ? "Create your account" : adminPasswordReset ? "Reset administrator password" : isAdminLogin ? "Administrator sign in" : "Welcome back"}</h1><HelpLink helpId={isRegistering ? "auth.create-account" : "auth.sign-in"}/></div>
+          <p>{adminPasswordReset ? "Use your recovery authenticator to choose a new password." : isAdminLogin ? "Sign in with the email and password for your administrator account." : "Turn your documents into trusted answers."}</p>
 
           {isRegistering && (
             <div className="auth-terms auth-google-terms">
@@ -1368,13 +1389,20 @@ export default function App() {
             </div>
           )}
 
-          {!isAdminLogin && <Suspense fallback={<div className="google-options-loading" role="status">Loading sign-in options…</div>}><GoogleSignIn
+          {!isAdminLogin && !adminPasswordReset && <Suspense fallback={<div className="google-options-loading" role="status">Loading sign-in options…</div>}><GoogleSignIn
             mode={isRegistering ? "register" : "login"}
             acceptedTerms={hasAcceptedTerms}
             onCredential={(credential, mode, accepted) => void handleGoogleSignIn(credential, mode, accepted)}
           /></Suspense>}
 
-          {isRegistering ? (
+          {adminPasswordReset ? (
+            <div className="auth-register-fields">
+              <label>Administrator email<input type="email" required autoComplete="username" placeholder="admin@example.com" value={email} onChange={event=>setEmail(event.target.value)}/></label>
+              <label>Recovery authenticator code<input required inputMode="numeric" autoComplete="one-time-code" value={totpCode} onChange={event=>setTotpCode(event.target.value.replace(/\D/g,'').slice(0,6))}/></label>
+              <label>New password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={password} onChange={event=>setPassword(event.target.value)}/></label>
+              <label>Confirm new password<input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label>
+            </div>
+          ) : isRegistering ? (
             <div className="auth-register-fields">
               <label>Full name<input required minLength={2} maxLength={150} autoComplete="off" placeholder="Your full name" value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>
               <label>Email address<input type="email" required autoComplete="off" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
@@ -1388,7 +1416,6 @@ export default function App() {
             <>
               <input type="email" required autoComplete="off" placeholder="Email address" value={email} onChange={(event) => setEmail(event.target.value)} />
               <input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} />
-              <input type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="Authenticator code (admins only, if enabled)" value={totpCode} onChange={(event) => setTotpCode(event.target.value.replace(/\D/g, '').slice(0,6))} />
             </>
           )}
 
@@ -1403,8 +1430,8 @@ export default function App() {
 
           <button disabled={isBusy}>
             {isBusy
-              ? isRegistering ? "Creating account..." : "Signing in..."
-              : isRegistering
+              ? adminPasswordReset ? "Resetting password..." : isRegistering ? "Creating account..." : "Signing in..."
+            : adminPasswordReset ? "Reset administrator password" : isRegistering
                 ? "Create account"
                 : "Sign in"}
           </button>
@@ -1414,8 +1441,10 @@ export default function App() {
               type="button"
               className="auth-toggle"
               onClick={() => {
-                setIsRegistering(!isRegistering);
-                setIsAdminLogin(false);
+                const returningFromRecovery = adminPasswordReset;
+                if (returningFromRecovery) { setAdminPasswordReset(false); setTotpCode(""); setConfirmPassword(""); setPassword(""); }
+                else setIsRegistering(!isRegistering);
+                setIsAdminLogin(returningFromRecovery);
                 setConfirmPassword("");
                 setHasAcceptedTerms(false);
                 setErrorMessage("");
@@ -1424,9 +1453,10 @@ export default function App() {
             >
                 {isRegistering
                 ? "Already have an account? Sign in"
-                : isAdminLogin ? "Back to regular sign in" : "New here? Create an account"}
+                : adminPasswordReset ? "Back to administrator sign in" : isAdminLogin ? "Back to regular sign in" : "New here? Create an account"}
             </button>
           </p>
+          {!isRegistering && isAdminLogin && !adminPasswordReset && <p><button type="button" className="auth-toggle" onClick={()=>{setAdminPasswordReset(true);setErrorMessage("");setSuccessMessage("");setPassword("");}}>Forgot admin password?</button></p>}
         </form>}
         <nav className="auth-legal-nav" aria-label="Legal information">
           <button type="button" onClick={() => openLegalPage("terms")}>Terms of service</button>
@@ -1531,6 +1561,7 @@ export default function App() {
 
         <div className="help-section-heading"><div className="smalltitle">FOLDERS</div><HelpLink helpId="workspace.folders"/></div>
         <button type="button" className="sidebar-library-link" onClick={() => { setActivePage("library"); setIsMobileSidebarOpen(false); }}><BookOpen size={17}/> Public documents</button>
+        <button type="button" className="sidebar-library-link" onClick={() => { openLanguageTool(); setIsMobileSidebarOpen(false); }}><FileText size={17}/> Translate and summarise</button>
         <label className="organization-switcher">Folders
           <select value={activeOrganizationId} onChange={(event) => { clearCurrentConversation(); setActiveOrganizationId(event.target.value); setSelectedKnowledgeBaseId(""); setSelectedDocumentId(""); setDocuments([]); setChatScope("folder"); setConversationVisibility("private"); }}>
             <option value="">Personal folders</option>
@@ -1642,16 +1673,19 @@ export default function App() {
                                 <small>{document.status === "pending" || document.status === "processing" ? "Getting file ready…" : document.status === "failed" ? "Could not prepare file" : "Waiting"}</small>
                               )}
                             </button>
-                            {canManageActiveOrg && <ItemActionMenu
+                            {(canManageActiveOrg || document.status === "ready") && <ItemActionMenu
                               label={document.original_filename}
                               open={openItemMenuId === `document-${document.id}`}
                               onToggle={() => setOpenItemMenuId((current) => current === `document-${document.id}` ? null : `document-${document.id}`)}
                               onClose={() => setOpenItemMenuId(null)}
                               items={[
+                                ...(document.status === "ready" ? [{ label: "Translate and summarise", icon: <FileText size={15} />, onClick: () => openLanguageTool(document.id) }] : []),
+                                ...(canManageActiveOrg ? [
                                 { label: document.is_pinned ? "Unpin" : "Pin", icon: <Pin size={15} />, onClick: () => void updateItem(`/knowledge-bases/${knowledgeBase.id}/documents/${document.id}`, { is_pinned: !document.is_pinned }) },
                                 { label: "Rename", icon: <Pencil size={15} />, onClick: () => promptRename("file", document.original_filename, (original_filename) => void updateItem(`/knowledge-bases/${knowledgeBase.id}/documents/${document.id}`, { original_filename })) },
                                 { label: document.is_archived ? "Restore" : "Archive", icon: <Archive size={15} />, onClick: () => void updateItem(`/knowledge-bases/${knowledgeBase.id}/documents/${document.id}`, { is_archived: !document.is_archived }) },
                                 { label: "Delete", icon: <Trash2 size={15} />, danger: true, onClick: () => handleDeleteDocument(knowledgeBase.id, document) },
+                                ] : []),
                               ]}
                             />}
                           </div>
@@ -1790,6 +1824,7 @@ export default function App() {
                 : selectedDocument ? "Questions and saved chats are tied to this file. Expand it in the sidebar to reopen a chat." : "Please select a file to use the chatbot."}</p>
             </div>
             <div className="chat-actions">
+              {selectedDocument?.status === "ready" && <button className="chat-tool-button language-header-action" type="button" onClick={() => openLanguageTool(selectedDocument.id)}><FileText size={16}/> Translate and summarise</button>}
               <span className="pill">{documents.length} file{documents.length === 1 ? "" : "s"}</span>
               <HelpLink helpId="chat.download"/><HelpLink helpId="chat.history"/><button className="chat-tool-button" type="button" onClick={() => { setInitialFinderQuery(null); setIsFinderOpen(true); }} title="Find files or chats" aria-label="Find files or chats"><Search size={17} /></button>
               <button className="chat-tool-button" type="button" onClick={handleNewChat} title="New chat" aria-label="Start a new chat" disabled={isBusy || !hasValidChatScope}>

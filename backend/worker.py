@@ -53,6 +53,15 @@ def run_job(job: Job):
     job_id = job.id
     payload = job.payload if isinstance(job.payload, dict) else {}
     document_id = payload.get('document_id')
+    if job.type == 'translate_document':
+        import asyncio
+        from app.models.entities import TranslationRun
+        from app.services.language_tools import process_translation_run
+        with SessionLocal() as db:
+            run = db.get(TranslationRun, UUID(str(payload['translation_run_id'])))
+            if run is not None:
+                asyncio.run(process_translation_run(db, run))
+        return
     if job.type == 'ingest_library_document':
         from app.services.library_ingestion import ingest_library_document
         with SessionLocal() as db:

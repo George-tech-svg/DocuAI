@@ -7,7 +7,7 @@ from app.services.entitlements import FREE, assert_within_limit, feature_include
 
 @pytest.mark.parametrize('metric', [
     'documents','storage_mb','questions','ocr_pages','whatsapp_messages',
-    'seats','teacher_seats','student_seats','concurrent_jobs','requests_per_minute',
+    'seats','teacher_seats','student_seats','concurrent_jobs','requests_per_minute','language_pages',
 ])
 def test_each_plan_limit_allows_usage_at_cap(metric):
     limit=FREE['limits'][metric]
@@ -17,7 +17,7 @@ def test_each_plan_limit_allows_usage_at_cap(metric):
 
 @pytest.mark.parametrize('metric', [
     'documents','storage_mb','questions','ocr_pages','whatsapp_messages',
-    'seats','teacher_seats','student_seats','concurrent_jobs','requests_per_minute',
+    'seats','teacher_seats','student_seats','concurrent_jobs','requests_per_minute','language_pages',
 ])
 def test_each_plan_limit_rejects_usage_over_cap_with_upgrade_message(metric):
     limit=FREE['limits'][metric]
@@ -28,7 +28,7 @@ def test_each_plan_limit_rejects_usage_over_cap_with_upgrade_message(metric):
 
 
 def test_plan_feature_matrix_has_every_requested_tool():
-    assert set(FREE['features'])=={'library','kra_reader','tender_checker','cbc_planner','exam_generator','contract_review'}
+    assert set(FREE['features'])=={'library','kra_reader','tender_checker','cbc_planner','exam_generator','contract_review','language_tools'}
 
 @pytest.mark.parametrize('feature', ['library','kra_reader','tender_checker','cbc_planner','exam_generator','contract_review'])
 def test_each_feature_flag_is_respected(feature):

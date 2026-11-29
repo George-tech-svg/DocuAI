@@ -72,6 +72,7 @@ def test_auth_api_routes_are_registered_in_the_application_router():
     expected = {
         ('/auth/register', 'POST'),
         ('/auth/login', 'POST'),
+        ('/auth/admin/password-reset', 'POST'),
         ('/auth/google', 'POST'),
         ('/auth/google/config', 'GET'),
         ('/auth/csrf', 'GET'),
@@ -102,3 +103,46 @@ def test_google_only_account_cannot_use_password_login():
 
     with pytest.raises(GoogleOnlyAccountError):
         authenticate_user(FakeSession(existing=google_user), 'GOOGLE@example.com', 'any-password')
+
+
+def test_admin_password_login_does_not_require_recovery_authenticator(monkeypatch):
+    from fastapi import Response
+    from app.api.v1.endpoints import auth as auth_endpoint
+    from app.schemas.auth import UserLogin
+
+    admin = SimpleNamespace(is_superuser=True, admin_totp_enabled=True)
+    monkeypatch.setattr(auth_endpoint, 'enforce_rate_limit', lambda *args: None)
+    monkeypatch.setattr(auth_endpoint, 'login_locked', lambda *args: False)
+    monkeypatch.setattr(auth_endpoint, 'authenticate_user', lambda *args: admin)
+    monkeypatch.setattr(auth_endpoint, 'clear_login_failures', lambda *args: None)
+    monkeypatch.setattr(auth_endpoint, '_authenticated_response', lambda user, response, db: {'user': user})
+    request = SimpleNamespace(client=SimpleNamespace(host='127.0.0.1'))
+
+    result = auth_endpoint.login(UserLogin(email='admin@example.com', password='valid-password', admin_login=True),
+                                 request, Response(), object())
+
+    assert result['user'] is admin
+
+
+def test_admin_password_recovery_requires_authenticator_and_changes_password(monkeypatch):
+    from app.api.v1.endpoints import auth as auth_endpoint
+    from app.schemas.auth import AdminPasswordResetRequest
+
+    admin = SimpleNamespace(email='admin@example.com', is_active=True, is_superuser=True,
+                            admin_totp_enabled=True, admin_totp_secret='recovery-secret',
+                            password_hash='old-hash', id=uuid.uuid4())
+    added = []
+    db = SimpleNamespace(scalar=lambda _statement: admin, add=added.append, commit=lambda: None)
+    monkeypatch.setattr(auth_endpoint, 'enforce_rate_limit', lambda *args: None)
+    monkeypatch.setattr(auth_endpoint, 'verify_totp', lambda secret, code: secret == 'recovery-secret' and code == '123456')
+    monkeypatch.setattr(auth_endpoint, 'hash_password', lambda password: f'hashed:{password}')
+    monkeypatch.setattr(auth_endpoint, 'clear_login_failures', lambda *args: None)
+    request = SimpleNamespace(client=SimpleNamespace(host='127.0.0.1'))
+
+    result = auth_endpoint.admin_password_reset(
+        AdminPasswordResetRequest(email='admin@example.com', code='123456', new_password='a-new-password'),
+        request, db)
+
+    assert admin.password_hash == 'hashed:a-new-password'
+    assert added and added[0].action == 'admin_password_reset'
+    assert result['message'].startswith('If this email belongs')

@@ -888,45 +888,47 @@
   },
   "translate.tool": {
     "en": {
-      "title": "Translate information",
-      "whatItIs": "Ask for a translation of information found in selected files.",
-      "whenToUse": "Use this when asking about selected files.",
+      "title": "Translate and summarise",
+      "whatItIs": "Translate or summarise a document or text in English and Kiswahili.",
+      "whenToUse": "Use this when you need another language or a shorter version.",
       "steps": [
-        "Choose This file or This folder.",
-        "Type your question and select Send question.",
-        "Review the answer and its sources."
+        "Choose a ready document or Paste text.",
+        "Choose Translate, Summarise, or Translate and summarise.",
+        "Choose languages, summary size, and pages.",
+        "Select Start and review the result."
       ],
       "tips": [],
-      "watchOut": [],
+      "watchOut": ["Machine translation is not certified. Check names, numbers, and dates."],
       "related": [
         "chat.scope",
         "chat.ask-question",
         "chat.history"
       ],
       "quickQuestions": [
-        "How do I use Translate information?",
+        "How do I translate a document?",
         "What should I check first?",
         "Where can I find the result?"
       ]
     },
     "sw": {
-      "title": "Tafsiri maelezo",
-      "whatItIs": "Omba tafsiri ya maelezo yaliyopatikana kwenye faili ulizochagua.",
-      "whenToUse": "Tumia hapa unapouliza kuhusu faili ulizochagua.",
+      "title": "Tafsiri na fupisha",
+      "whatItIs": "Tafsiri au fupisha hati na maandishi kwa Kiingereza au Kiswahili.",
+      "whenToUse": "Tumia unapohitaji lugha nyingine au toleo fupi.",
       "steps": [
-        "Chagua This file au This folder.",
-        "Andika swali lako na uchague Send question.",
-        "Kagua jibu na vyanzo vyake."
+        "Chagua hati iliyo tayari au Paste text.",
+        "Chagua Translate, Summarise, au Translate and summarise.",
+        "Chagua lugha, ukubwa wa muhtasari na kurasa.",
+        "Chagua Start kisha kagua matokeo."
       ],
       "tips": [],
-      "watchOut": [],
+      "watchOut": ["Tafsiri ya mashine haijathibitishwa. Kagua majina, namba na tarehe."],
       "related": [
         "chat.scope",
         "chat.ask-question",
         "chat.history"
       ],
       "quickQuestions": [
-        "Nitatumiaje Tafsiri maelezo?",
+        "Ninawezaje kutafsiri hati?",
         "Nianze kwa kuangalia nini?",
         "Matokeo yanapatikana wapi?"
       ]
@@ -4252,12 +4254,12 @@
   "admin.security": {
     "en": {
       "title": "Administrator security",
-      "whatItIs": "Set up extra sign-in protection for administrators.",
-      "whenToUse": "Use this when managing the DocuMind platform.",
+      "whatItIs": "Set up an authenticator that can reset a forgotten administrator password. It is not needed to sign in.",
+      "whenToUse": "Use this if you want a recovery option for a forgotten administrator password.",
       "steps": [
-        "Choose an administration section.",
-        "Review the records or settings shown.",
-        "Check your changes before confirming them."
+        "Open Administrator security.",
+        "Choose Set up recovery authenticator and follow the steps.",
+        "If you forget your password, choose Forgot admin password? on the admin sign-in form."
       ],
       "tips": [],
       "watchOut": [],
@@ -4274,12 +4276,12 @@
     },
     "sw": {
       "title": "Usalama wa msimamizi",
-      "whatItIs": "Weka ulinzi wa ziada wa kuingia kwa wasimamizi.",
-      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "whatItIs": "Weka programu ya uthibitishaji inayoweza kuweka upya nenosiri la msimamizi likisahaulika. Haihitajiki kuingia.",
+      "whenToUse": "Tumia ikiwa unataka njia ya kurejesha nenosiri la msimamizi likisahaulika.",
       "steps": [
-        "Chagua sehemu ya usimamizi.",
-        "Kagua rekodi au mipangilio inayoonyeshwa.",
-        "Kagua mabadiliko kabla ya kuyathibitisha."
+        "Fungua Usalama wa msimamizi.",
+        "Chagua Weka programu ya kurejesha nenosiri na ufuate hatua.",
+        "Ukisahau nenosiri, chagua Umesahau nenosiri la msimamizi? kwenye ukurasa wa kuingia."
       ],
       "tips": [],
       "watchOut": [],
@@ -4384,6 +4386,49 @@
       ],
       "quickQuestions": [
         "Nitatumiaje Kanuni za mishahara?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.language-glossary": {
+    "en": {
+      "title": "Language glossary",
+      "whatItIs": "This list keeps approved English and Kiswahili terms consistent.",
+      "whenToUse": "Use it when adding or correcting a shared translation term.",
+      "steps": [
+        "Enter the English term.",
+        "Enter its approved Kiswahili term.",
+        "Choose the closest topic.",
+        "Add a note if translators need context.",
+        "Select Add term or Save."
+      ],
+      "tips": [],
+      "watchOut": ["Only add terms approved for your organization."],
+      "related": ["admin.overview", "translate.tool"],
+      "quickQuestions": [
+        "How do I use Language glossary?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kamusi ya lugha",
+      "whatItIs": "Orodha hii huweka maneno ya Kiingereza na Kiswahili sawa.",
+      "whenToUse": "Tumia kuongeza au kusahihisha neno la tafsiri.",
+      "steps": [
+        "Andika neno la Kiingereza.",
+        "Andika neno lake la Kiswahili lililoidhinishwa.",
+        "Chagua mada inayofaa zaidi.",
+        "Ongeza dokezo ikiwa muktadha unahitajika.",
+        "Chagua Add term au Save."
+      ],
+      "tips": [],
+      "watchOut": ["Ongeza tu maneno yaliyoidhinishwa na shirika lako."],
+      "related": ["admin.overview", "translate.tool"],
+      "quickQuestions": [
+        "Nitatumiaje Kamusi ya lugha?",
         "Nianze kwa kuangalia nini?",
         "Matokeo yanapatikana wapi?"
       ]

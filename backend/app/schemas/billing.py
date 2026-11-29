@@ -3,8 +3,8 @@ from datetime import datetime
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-LIMIT_KEYS={'documents','storage_mb','questions','ocr_pages','whatsapp_messages','seats','teacher_seats','student_seats','concurrent_jobs','requests_per_minute'}
-FEATURE_KEYS={'library','kra_reader','tender_checker','cbc_planner','exam_generator','contract_review'}
+LIMIT_KEYS={'documents','storage_mb','questions','ocr_pages','whatsapp_messages','seats','teacher_seats','student_seats','concurrent_jobs','requests_per_minute','language_pages'}
+FEATURE_KEYS={'library','kra_reader','tender_checker','cbc_planner','exam_generator','contract_review','language_tools'}
 
 def validate_entitlements(value):
     if not isinstance(value,dict):raise ValueError('Entitlements must be an object.')

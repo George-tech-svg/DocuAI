@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     DEEPSEEK_API_KEY: str = ''
     DEEPSEEK_MODEL: str = 'deepseek-flash'
     HELP_MODEL: str = 'deepseek-flash'
+    LANGUAGE_MODEL: str = 'deepseek-flash'
     HELP_DAILY_USER_LIMIT: int = Field(default=50, ge=1, le=10000)
     HELP_DAILY_IP_LIMIT: int = Field(default=200, ge=1, le=100000)
     FRONTEND_ORIGIN: str = Field(

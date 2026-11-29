@@ -40,6 +40,7 @@ for method, path, reason in [
     ("POST", "/api/v1/auth/admin/bootstrap", "First-admin setup guarded by one-time code, bootstrap state and rate limit."),
     ("POST", "/api/v1/auth/register", "Public account creation; rate-limited and cannot grant administrator status."),
     ("POST", "/api/v1/auth/login", "Public credential login; rate-limited and subject to lockout."),
+    ("POST", "/api/v1/auth/admin/password-reset", "Public admin password recovery; requires the administrator's authenticator and is rate-limited by IP and email."),
     ("POST", "/api/v1/auth/google", "Public Google ID-token login; validates provider identity and is rate-limited."),
     ("GET", "/api/v1/billing/plans", "Public active-plan listing; returns no account data."),
     ("POST", "/api/v1/billing/mpesa/callback/{callback_token}", "Daraja callback matched to one-time token and checkout ID; validates metadata and handles replay idempotently."),
@@ -128,6 +129,15 @@ _add("POST", "/api/v1/school", " /organizations/{organization_id}/students/remov
 
 _add("GET", "/api/v1/channels/whatsapp", " /link", _user, "Requires current_user and returns only the signed-in account's link state.")
 _add("POST", "/api/v1/channels/whatsapp", " /link/request /link/confirm /unlink", _user, "Requires current_user and verifies consent/challenge ownership.")
+
+_add("POST", "/api/v1/language", " /runs", _user, "Requires current_user, document read permission, language_tools entitlement and monthly page quota.")
+_add("POST", "/api/v1/language", " /runs/{run_id}/send-whatsapp", _user, "Requires current_user, run ownership, a linked opted-in number and message quota.")
+_add("GET", "/api/v1/language", " /runs /runs/{run_id} /runs/{run_id}/export.{kind}", _user, "Requires current_user and restricts each run to its owner and readable source document.")
+_add("DELETE", "/api/v1/language", " /runs/{run_id}", _user, "Requires current_user and restricts deletion to the run owner.")
+_add("GET", "/api/v1/language", " /glossary", _admin, "Glossary administration requires admin_user.")
+_add("POST", "/api/v1/language", " /glossary", _admin, "Glossary administration requires admin_user.")
+_add("PUT", "/api/v1/language", " /glossary/{term_id}", _admin, "Glossary administration requires admin_user.")
+_add("DELETE", "/api/v1/language", " /glossary/{term_id}", _admin, "Glossary administration requires admin_user.")
 
 
 def _dependency_names(dependant):

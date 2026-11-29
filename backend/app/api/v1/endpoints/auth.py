@@ -11,13 +11,13 @@ from app.db.session import get_db
 from app.api.dependencies import current_user
 from app.models.user import User
 from app.models.entities import PrivacyConsent, AuditEvent
-from app.schemas.auth import UserRegistrationRequest, UserLogin, GoogleLoginRequest, AdminBootstrapRequest, UserResponse, AuthResponse, AnswerLanguageUpdate
+from app.schemas.auth import UserRegistrationRequest, UserLogin, GoogleLoginRequest, AdminBootstrapRequest, AdminPasswordResetRequest, UserResponse, AuthResponse, AnswerLanguageUpdate
 from app.services.auth_service import register_user, authenticate_user, EmailAlreadyRegisteredError, AuthenticationError, GoogleOnlyAccountError
 from app.core.config import get_settings
 from app.core.security import hash_password, verify_password
 from app.services.security_controls import (CSRF_COOKIE, SESSION_COOKIE, clear_login_failures,
     enforce_rate_limit, generate_totp_secret, login_locked, record_login_failure,
-    require_admin_totp, set_session_cookies, verify_totp)
+    set_session_cookies, verify_totp)
 from datetime import datetime, timezone
 from urllib.parse import quote
 router = APIRouter(prefix='/auth', tags=['Authentication'])
@@ -149,11 +149,6 @@ def login(data: UserLogin, request: Request, response: Response, db: Session=Dep
         raise HTTPException(401, 'Incorrect email or password. Please try again.')
     if data.admin_login and not user.is_superuser:
         raise HTTPException(403, 'This account does not have administrator access. Sign in with an administrator account.')
-    try:
-        require_admin_totp(user, data.totp_code)
-    except HTTPException:
-        record_login_failure(db, normalized_email)
-        raise
     clear_login_failures(db, normalized_email)
     return _authenticated_response(user, response, db)
 
@@ -228,8 +223,26 @@ def google_login(data: GoogleLoginRequest, request: Request, response: Response,
         logger.exception('Unexpected failure while creating or linking a Google account')
         raise HTTPException(503, 'Google sign-in could not finish creating or linking this account. Please try again later.') from exc
 
-    require_admin_totp(user, data.totp_code)
     return _authenticated_response(user, response, db, accept_terms=data.accept_terms)
+
+@router.post('/admin/password-reset')
+def admin_password_reset(data: AdminPasswordResetRequest, request: Request, db: Session=Depends(get_db)):
+    """Reset an administrator password using the account's recovery authenticator."""
+    ip_key = _client_key(request)
+    enforce_rate_limit(db, 'admin-password-reset-ip', ip_key, 5, 900)
+    email = str(data.email).lower()
+    enforce_rate_limit(db, 'admin-password-reset-email', email, 5, 900)
+    user = db.scalar(select(User).where(User.email == email))
+    message = 'If this email belongs to an administrator with recovery enabled, the password was reset.'
+    if (not user or not user.is_active or not user.is_superuser or not user.admin_totp_enabled
+            or not verify_totp(user.admin_totp_secret, data.code)):
+        raise HTTPException(400, message)
+    user.password_hash = hash_password(data.new_password)
+    db.add(AuditEvent(organization_id=None, actor_user_id=user.id, action='admin_password_reset',
+        resource_type='user', resource_id=str(user.id), details={'method': 'recovery_authenticator'}))
+    db.commit()
+    clear_login_failures(db, email)
+    return {'message': message}
 
 @router.post('/admin-2fa/setup')
 def admin_totp_setup(user: User=Depends(current_user)):

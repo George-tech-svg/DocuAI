@@ -25,13 +25,16 @@ class UserLogin(BaseModel):
     email: EmailStr
     password: str
     admin_login: bool = False
-    totp_code: str | None = Field(default=None, min_length=6, max_length=8)
 
 class GoogleLoginRequest(BaseModel):
     credential: str = Field(min_length=20, max_length=8192)
     mode: Literal["login", "register"]
     accept_terms: bool = False
-    totp_code: str | None = Field(default=None, min_length=6, max_length=8)
+
+class AdminPasswordResetRequest(BaseModel):
+    email: EmailStr
+    code: str = Field(pattern=r'^\d{6}$')
+    new_password: str = Field(min_length=8, max_length=128)
 
 class AdminBootstrapRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=150)

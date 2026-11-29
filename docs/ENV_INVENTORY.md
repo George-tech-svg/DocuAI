@@ -9,6 +9,7 @@ This is the source of truth for runtime environment names. `scripts/check_env_in
 | `DEEPSEEK_API_KEY` | Secret | API, worker | DeepSeek API credential. Empty disables provider calls. |
 | `DEEPSEEK_MODEL` | Public | API, worker | Model name; default `deepseek-flash`. |
 | `HELP_MODEL` | Public | API | Lower-cost model for section help; default `deepseek-flash`. |
+| `LANGUAGE_MODEL` | Public | API, worker | Model used for English and Kiswahili translation; default `deepseek-flash`. |
 | `HELP_DAILY_USER_LIMIT` | Public | API | Daily help request cap per user; default `50`. |
 | `HELP_DAILY_IP_LIMIT` | Public | API | Daily help request cap per IP; default `200`. |
 | `FRONTEND_ORIGIN` | Public | API, worker | Primary allowed origin and links in messages. |

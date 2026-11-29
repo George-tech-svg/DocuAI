@@ -113,6 +113,44 @@ class DocumentChunk(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     document = relationship('Document', back_populates='chunks')
 
+class TranslationRun(Base):
+    __tablename__ = 'translation_runs'
+    __table_args__ = (
+        Index('ix_translation_runs_user_created', 'user_id', 'created_at'),
+        Index('ix_translation_runs_cache', 'user_id', 'content_hash', 'source_lang', 'target_lang', 'mode', 'detail_level', 'page_from', 'page_to'),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('organizations.id', ondelete='CASCADE'), nullable=True, index=True)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('documents.id', ondelete='CASCADE'), nullable=True, index=True)
+    mode: Mapped[str] = mapped_column(String(16))
+    simplify: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    notify_whatsapp: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    source_lang: Mapped[str] = mapped_column(String(8))
+    target_lang: Mapped[str] = mapped_column(String(8))
+    detail_level: Mapped[str] = mapped_column(String(16))
+    page_from: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page_to: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default='queued', server_default='queued', index=True)
+    progress: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    result_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    source_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    content_hash: Mapped[str] = mapped_column(String(64), index=True)
+    cache_key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    model: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    number_warnings: Mapped[list] = mapped_column(JSONB, default=list, server_default='[]')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+class LanguageGlossary(Base):
+    __tablename__ = 'language_glossary'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    en: Mapped[str] = mapped_column(String(240), nullable=False)
+    sw: Mapped[str] = mapped_column(String(240), nullable=False)
+    domain: Mapped[str] = mapped_column(String(40), nullable=False, default='general', server_default='general', index=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
 class Conversation(Base):
     __tablename__ = 'conversations'
     __table_args__ = (Index('ix_conversations_user_pin_created', 'user_id', 'is_pinned', 'created_at'),)

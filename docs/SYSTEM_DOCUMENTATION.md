@@ -303,9 +303,9 @@ After adding or changing backend environment variables, redeploy the relevant Ve
 
 ### Database migrations
 
-The current migration head is `0029`. See [ROLLBACK.md](ROLLBACK.md) before downgrading and [BACKUP_RESTORE.md](BACKUP_RESTORE.md) before a Neon recovery. The latest revisions add help language preferences and section-scoped assistant feedback.
+The current migration head is `0030`. See [ROLLBACK.md](ROLLBACK.md) before downgrading and [BACKUP_RESTORE.md](BACKUP_RESTORE.md) before a Neon recovery. The latest revisions add help language preferences, section-scoped assistant feedback, and language tools.
 
-The SQLAlchemy schema is migrated with Alembic. Run `npm run migrate` from the repository root after pulling a change that adds or modifies a database table/column and before using that backend version. The migration script invokes Alembic from the backend directory. Migration history is in `backend/migrations/versions/`; it covers the initial schema, compatibility fixes, document processing, privacy, organizations, business/school/legal tools, automations, billing entitlements, operational readiness, and help preferences. The latest repository migration is `0029_help_assistant.py`. Before applying migrations to production, confirm the database backup and rollback plan, and verify the target revision in `alembic_version`.
+The SQLAlchemy schema is migrated with Alembic. Run `npm run migrate` from the repository root after pulling a change that adds or modifies a database table/column and before using that backend version. The migration script invokes Alembic from the backend directory. Migration history is in `backend/migrations/versions/`; it covers the initial schema, compatibility fixes, document processing, privacy, organizations, business/school/legal tools, automations, billing entitlements, operational readiness, and help preferences. The latest repository migration is `0030_language_tools.py`. Before applying migrations to production, confirm the database backup and rollback plan, and verify the target revision in `alembic_version`.
 
 Do not run ad-hoc SQL to create the first administrator. Use the first-admin setup page and configured bootstrap code. The database migration is not a substitute for Google, Cloudinary, DeepSeek, or Daraja configuration.
 

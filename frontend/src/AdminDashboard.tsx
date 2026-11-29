@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Activity, ArrowLeft, BadgeCheck, CreditCard, FileText, LayoutDashboard, MessageCircle, Package, Plus, Users, BookOpen, Flag, ShieldCheck, ScrollText } from "lucide-react";
+import { Activity, ArrowLeft, BadgeCheck, CreditCard, FileText, LayoutDashboard, MessageCircle, Package, Plus, Users, BookOpen, Flag, ShieldCheck, ScrollText, Languages } from "lucide-react";
 import { getErrorMessage, request } from "./api";
 import AdminSecuritySettings from "./AdminSecuritySettings";
 import { HelpLink } from "./HelpSystem";
+import LanguageGlossaryAdmin from "./LanguageGlossaryAdmin";
 
-type Tab = "overview" | "members" | "activity" | "plans" | "costs" | "subscriptions" | "payments" | "payment-recovery" | "jobs" | "library" | "answer-reports" | "security" | "audit";
+type Tab = "overview" | "members" | "activity" | "plans" | "costs" | "subscriptions" | "payments" | "payment-recovery" | "jobs" | "library" | "answer-reports" | "security" | "audit" | "language-glossary";
 type Overview = { members_total: number; members_active: number; documents_total: number; documents_ready: number; documents_failed: number; conversations_total: number; questions_total: number; questions_last_7_days: number; subscriptions_active: number; subscriptions_expiring: number; payments_total: number; payments_pending: number; revenue_kes: number; mpesa_ready: boolean; google_ready: boolean; ai_ready: boolean; storage_ready: boolean };
 type Plan = { id: string; name: string; description: string; price_kes: number; duration_days: number; is_active: boolean; plan_type: 'free'|'personal'|'individual'|'business'|'organization'|'school'|'law_firm'; entitlements: Record<string,unknown> };
 type BillingOrganization={id:string;name:string;type:string};
@@ -36,6 +37,7 @@ const tabs: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "payment-recovery", label: "Payment recovery", icon: CreditCard },
   { id: "jobs", label: "Jobs", icon: Activity },
   { id: "library", label: "Library", icon: BookOpen },
+  { id: "language-glossary", label: "Language glossary", icon: Languages },
   { id: "answer-reports", label: "Answer reports", icon: Flag },
   { id: "security", label: "Security", icon: ShieldCheck },
   { id: "audit", label: "Audit log", icon: ScrollText },
@@ -128,7 +130,7 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
   const [price, setPrice] = useState("");
   const [duration, setDuration] = useState("30");
   const [planType, setPlanType] = useState<Plan['plan_type']>('individual');
-  const [planEntitlements,setPlanEntitlements]=useState('{"limits":{"documents":10,"storage_mb":250,"questions":100,"ocr_pages":100,"whatsapp_messages":0,"seats":1,"teacher_seats":0,"student_seats":0,"concurrent_jobs":1,"requests_per_minute":10},"features":{"library":true,"kra_reader":false,"tender_checker":false,"cbc_planner":false,"exam_generator":false,"contract_review":false}}');
+  const [planEntitlements,setPlanEntitlements]=useState('{"limits":{"documents":10,"storage_mb":250,"questions":100,"ocr_pages":100,"whatsapp_messages":0,"seats":1,"teacher_seats":0,"student_seats":0,"concurrent_jobs":1,"requests_per_minute":10,"language_pages":1000},"features":{"library":true,"kra_reader":false,"tender_checker":false,"cbc_planner":false,"exam_generator":false,"contract_review":false,"language_tools":true}}');
 
   async function load(nextTab = tab) {
     setError("");
@@ -249,7 +251,8 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
             <p className="admin-note">Revenue counts only payments confirmed by the M-Pesa callback. Reconcile any payment marked for review before granting access.</p>
           </>
         )}
-        {tab === "security" && <><div className="admin-section-heading"><div><div className="help-section-heading"><h2>Administrator security</h2><HelpLink helpId="admin.security"/></div><p>Set up a TOTP authenticator for admin sign-in.</p></div></div><AdminSecuritySettings token={token}/></>}
+        {tab === "security" && <><div className="admin-section-heading"><div><div className="help-section-heading"><h2>Administrator security</h2><HelpLink helpId="admin.security"/></div><p>Set up password recovery for your administrator account.</p></div></div><AdminSecuritySettings token={token}/></>}
+        {tab === "language-glossary" && <LanguageGlossaryAdmin token={token}/>}
         {tab === "audit" && <><div className="admin-section-heading"><div><div className="help-section-heading"><h2>Permanent platform audit log</h2><HelpLink helpId="admin.audit"/></div><p>Append-only records of admin actions, consent, data exports, deletions, and security events.</p></div><button className="admin-secondary" disabled={loading} onClick={()=>void load('audit')}>Refresh</button></div><div className="admin-list">{auditEvents.map(item=><article className="admin-row" key={item.id}><div className="admin-row-main"><strong>{item.action.replaceAll('_',' ')}</strong><span>{item.actor_email??'System'} · {item.resource_type}{item.resource_id?` · ${item.resource_id}`:''}</span><small>{JSON.stringify(item.details)}</small></div><time>{new Date(item.created_at).toLocaleString()}</time></article>)}{!loading&&auditEvents.length===0&&<p className="admin-note">No platform audit events recorded.</p>}</div></>}
         {tab === "members" && <>
           <div className="admin-section-heading"><div><div className="help-section-heading"><h2>Members</h2><HelpLink helpId="admin.members"/></div><p>Review accounts and control workspace access.</p></div></div>
@@ -266,7 +269,7 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
             <label>Plan name<input required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Monthly access" /></label>
             <label>Description<input maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Full access to DocuMind AI" /></label>
             <label>Plan type<select value={planType} onChange={(e)=>setPlanType(e.target.value as Plan['plan_type'])}><option value="free">Free</option><option value="personal">Personal</option><option value="business">Business</option><option value="school">School (teacher and student seats)</option><option value="law_firm">Law firm</option></select></label>
-            <label>Features and limits (JSON)<textarea rows={8} value={planEntitlements} onChange={e=>setPlanEntitlements(e.target.value)} spellCheck={false}/><small>Limits: documents, storage_mb, questions, ocr_pages, whatsapp_messages, seats, teacher_seats, student_seats, concurrent_jobs, requests_per_minute. Features: library, kra_reader, tender_checker, cbc_planner, exam_generator, contract_review.</small></label>
+            <label>Features and limits (JSON)<textarea rows={8} value={planEntitlements} onChange={e=>setPlanEntitlements(e.target.value)} spellCheck={false}/><small>Limits: documents, storage_mb, questions, ocr_pages, whatsapp_messages, seats, teacher_seats, student_seats, concurrent_jobs, requests_per_minute, language_pages. Features: library, kra_reader, tender_checker, cbc_planner, exam_generator, contract_review, language_tools.</small></label>
             <div className="admin-form-pair"><label>Price in KSh<input required type="number" min="0" max="1000000" step="1" value={price} onChange={(e) => setPrice(e.target.value)} /></label><label>Duration in days<input required type="number" min="1" max="366" value={duration} onChange={(e) => setDuration(e.target.value)} /><small>Use 365 days for annual billing.</small></label></div>
             <button className="admin-primary" disabled={busy}>Create plan</button>
           </form>
