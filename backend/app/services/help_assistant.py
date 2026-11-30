@@ -28,7 +28,10 @@ HELP_SYSTEM_PROMPT = (
     "Use only the supplied section and related help entries. Do not use, request, or imply access to user documents. "
     "Keep the answer brief and under 250 tokens."
 )
-REGISTRY_PATH = Path(__file__).resolve().parents[3] / "shared" / "help_registry.json"
+# Package the registry inside the backend root. Vercel deploys this service
+# from the backend directory, so a sibling repository-level `shared/` file is
+# not guaranteed to be present at runtime.
+REGISTRY_PATH = Path(__file__).resolve().parents[1] / "data" / "help_registry.json"
 
 
 @lru_cache(maxsize=1)

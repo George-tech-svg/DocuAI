@@ -21,6 +21,12 @@ class FakeProvider:
         return self.answer
 
 
+def test_help_registry_is_packaged_with_backend_and_matches_shared_source():
+    shared_path = Path(__file__).resolve().parents[2] / "shared" / "help_registry.json"
+    assert help_assistant.REGISTRY_PATH.is_file()
+    assert help_assistant.REGISTRY_PATH.read_bytes() == shared_path.read_bytes()
+
+
 def test_quick_question_returns_registry_text_without_model(monkeypatch):
     registry = help_assistant.load_help_registry()
     quick = registry["workspace.upload"]["en"]["quickQuestions"][0]

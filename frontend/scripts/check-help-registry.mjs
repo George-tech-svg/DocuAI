@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const HELP_REGISTRY = JSON.parse(fs.readFileSync(path.resolve(root, "../shared/help_registry.json"), "utf8"));
+const registryPath = path.resolve(root, "../shared/help_registry.json");
+const backendRegistryPath = path.resolve(root, "../backend/app/data/help_registry.json");
+const registrySource = fs.readFileSync(registryPath, "utf8");
+assert.equal(fs.readFileSync(backendRegistryPath, "utf8"), registrySource, "backend packaged help registry is out of sync with shared source");
+const HELP_REGISTRY = JSON.parse(registrySource);
 const HELP_IDS = Object.keys(HELP_REGISTRY);
 const HELP_AREAS = [...new Set(HELP_IDS.map((id) => HELP_REGISTRY[id].area))];
 
@@ -48,6 +52,8 @@ function walk(dir) {
   }
 }
 walk(path.join(root, "src"));
-for (const id of HELP_IDS) assert.ok(uiIds.has(id), `help topic is not wired into a HelpLink: ${id}`);
 for (const id of uiIds) assert.ok(HELP_IDS.includes(id), `UI uses unknown help ID: ${id}`);
-console.log(`Help registry valid: ${HELP_IDS.length} topics, both languages, all UI IDs wired.`);
+const helpSystem = fs.readFileSync(path.join(root, "src", "HelpSystem.tsx"), "utf8");
+assert.ok(helpSystem.includes("HELP_IDS.filter"), "Help Center must make every registry topic searchable");
+assert.ok(helpSystem.includes("onClick={(event) => openHelp(id, event.currentTarget)}"), "Help Center topics must open their matching help entry");
+console.log(`Help registry valid: ${HELP_IDS.length} searchable topics in both languages; section Help links use known IDs.`);

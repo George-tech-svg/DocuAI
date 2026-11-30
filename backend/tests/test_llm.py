@@ -35,11 +35,14 @@ class FakeAsyncClient:
 
 
 def test_answer_question_uses_supported_model_and_bearer_key(monkeypatch):
+    from app.services import ai_provider
+    settings = SimpleNamespace(DEEPSEEK_API_KEY='test-only-key', DEEPSEEK_MODEL='deepseek-chat')
     monkeypatch.setattr(
         llm,
         'get_settings',
-        lambda: SimpleNamespace(DEEPSEEK_API_KEY='test-only-key', DEEPSEEK_MODEL='deepseek-chat'),
+        lambda: settings,
     )
+    monkeypatch.setattr(ai_provider, 'get_settings', lambda: settings)
     monkeypatch.setattr(llm.httpx, 'AsyncClient', FakeAsyncClient)
 
     answer = asyncio.run(llm.answer_question('What is Power BI used for?', 'It is used for reporting.'))

@@ -180,7 +180,7 @@ def create_invite(organization_id: UUID, data: InviteCreate, user: UserModel = D
     token = secrets.token_urlsafe(32)
     invite = OrganizationInvite(organization_id=org.id, email=email, role=data.role, token_hash=hashlib.sha256(token.encode()).hexdigest(), expires_at=now + timedelta(days=7), invited_by_user_id=user.id)
     db.add(invite); db.flush()
-    origin = os.getenv('FRONTEND_ORIGIN', 'https://docuai-jet.vercel.app').rstrip('/')
+    origin = os.getenv('FRONTEND_ORIGIN', 'https://docuai-ljxe.vercel.app').rstrip('/')
     link = f'{origin}/?organization_invite={token}'
     try: _send_invite(email, org.name, link)
     except HTTPException: db.rollback(); raise

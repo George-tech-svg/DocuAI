@@ -37,6 +37,30 @@ export default function SchoolToolsPage({token,onBack}:{token:string;onBack:()=>
   useEffect(()=>{if(tab!=='roster'||!orgId||!canManage)return;void request<Roster[]>(`/school/organizations/${orgId}/students`,token).then(setRoster).catch(e=>setError(getErrorMessage(e)));},[tab,orgId,canManage,token]);
   useEffect(()=>{if(tab==='student')void request('/school/student/progress',token).then(setProgress).catch(e=>setError(getErrorMessage(e)));},[tab,token]);
 
+  async function refreshPage(){
+    setBusy(true);setError('');setNotice('');
+    try{
+      const [organizationList,folderList]=await Promise.all([
+        request<Organization[]>('/organizations',token),
+        request<{items:Folder[]}>('/knowledge-bases',token),
+      ]);
+      setOrgs(organizationList);setFolders(folderList.items);
+      const nextOrg=organizationList.find(item=>item.id===orgId&&item.type==='school')??organizationList.find(item=>item.type==='school');
+      const nextFolder=folderList.items.find(item=>item.id===folderId)??folderList.items[0];
+      setOrgId(nextOrg?.id??'');setFolderId(nextFolder?.id??'');
+      if(nextFolder){
+        const documentList=await request<{items:Doc[]}>(`/knowledge-bases/${nextFolder.id}/documents`,token);
+        setDocs(documentList.items);
+        if(docId&&!documentList.items.some(item=>item.id===docId))setDocId('');
+      }else{setDocs([]);setDocId('');}
+      if(tab==='roster'&&nextOrg&&['owner','admin'].includes(nextOrg.role))setRoster(await request<Roster[]>(`/school/organizations/${nextOrg.id}/students`,token));
+      if(tab==='student')setProgress(await request('/school/student/progress',token));
+      if(run?.tool_type==='exam')await refreshExamVersions(run.id);
+      setNotice('The latest workspace data is loaded.');
+    }catch(e){setError(getErrorMessage(e));}
+    finally{setBusy(false);}
+  }
+
   async function runRequest(path:string,body:unknown){setBusy(true);setError('');setNotice('');setQuizResult(null);try{const result=await request<Run>(path,token,{method:'POST',body:JSON.stringify(body)});setRun(result);return result;}catch(e){setError(getErrorMessage(e));return null;}finally{setBusy(false);}}
   async function createCBC(e:FormEvent){e.preventDefault();if(!orgId){setError('Choose a school workspace to make a curriculum plan.');return;}await runRequest('/school/cbc-plans',{grade,learning_area:area,strand:strand||null,term,weeks,organization_id:orgId});}
   async function refreshExamVersions(id:string){try{setExamVersions(await request<Run[]>(`/school/exams/${id}/versions`,token));}catch(e){setError(getErrorMessage(e));}}
@@ -54,7 +78,7 @@ export default function SchoolToolsPage({token,onBack}:{token:string;onBack:()=>
   async function removeStudent(row:Roster){if(!orgId||!window.confirm(`Remove ${row.full_name} from this school workspace? Their personal account remains.`))return;try{await request(`/school/organizations/${orgId}/students/remove-now?roster_id=${row.id}`,token,{method:'POST'});setRoster(await request<Roster[]>(`/school/organizations/${orgId}/students`,token));}catch(e){setError(getErrorMessage(e));}}
   async function copyMessage(){if(!run?.output?.message)return;try{await navigator.clipboard.writeText(run.output.message);setNotice('Draft copied. Review before sharing.');}catch{setError('Could not copy the draft. Select the text and copy it manually.');}}
 
-  return <main className="school-page"><header className="school-header"><button className="admin-back" onClick={onBack}><ArrowLeft size={17}/> Back to folders</button><div><span>SCHOOLS & LEARNING</span><div className="help-section-heading"><h1><GraduationCap/> School tools</h1><HelpLink helpId={tab === 'cbc' ? "school.cbc-planner" : tab === 'exam' ? "school.exams" : tab === 'student' ? "school.student-mode" : tab === 'messages' ? "school.messages" : "school.student-roster"}/></div><p>Curriculum planning, class assessments, and study practice grounded in selected sources.</p><a href="/policies/children-schools">Read Children and Schools policy</a></div><button className="admin-secondary" onClick={()=>{setError('');if(tab==='roster'&&orgId)void request<Roster[]>(`/school/organizations/${orgId}/students`,token).then(setRoster);if(tab==='student')void request('/school/student/progress',token).then(setProgress);}}><RefreshCw size={15}/> Refresh</button></header>
+  return <main className="school-page"><header className="school-header"><button className="admin-back" onClick={onBack}><ArrowLeft size={17}/> Back to folders</button><div><span>SCHOOLS & LEARNING</span><div className="help-section-heading"><h1><GraduationCap/> School tools</h1><HelpLink helpId={tab === 'cbc' ? "school.cbc-planner" : tab === 'exam' ? "school.exams" : tab === 'student' ? "school.student-mode" : tab === 'messages' ? "school.messages" : "school.student-roster"}/></div><p>Curriculum planning, class assessments, and study practice grounded in selected sources.</p><a href="/policies/children-schools">Read Children and Schools policy</a></div><button className="admin-secondary" onClick={()=>void refreshPage()} disabled={busy}><RefreshCw size={15}/>{busy?'Refreshing…':'Refresh'}</button></header>
     {error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="school-notice" role="status">{notice}</p>}
     <aside className="school-safety"><ShieldCheck size={19}/><p><strong>For learners under 18:</strong> use these tools with permission from a parent, guardian, or school. Do not enter unnecessary personal information. Teachers must review generated school material before sharing or teaching it.</p></aside>
     <div className="school-toolbar"><label>School workspace<select value={orgId} onChange={e=>setOrgId(e.target.value)}><option value="">Personal study / no school</option>{schoolOrgs.map(o=><option key={o.id} value={o.id}>{o.name} · {o.role}</option>)}</select></label><label>Class notes folder<select value={folderId} onChange={e=>setFolderId(e.target.value)}><option value="">Choose folder</option>{folders.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label><label>Source notes / past paper<select value={docId} onChange={e=>setDocId(e.target.value)}><option value="">Use a topic instead</option>{docs.filter(d=>d.status==='ready').map(d=><option key={d.id} value={d.id}>{d.original_filename}</option>)}</select></label></div>

@@ -12,7 +12,7 @@ from app.services.whatsapp_provider import provider_from_env
 from app.services.whatsapp_policy import linked_and_opted_in
 from app.services.permissions import can
 
-APP_URL = 'https://docuai-jet.vercel.app'
+APP_URL = os.getenv('FRONTEND_ORIGIN', 'https://docuai-ljxe.vercel.app').rstrip('/')
 
 def _send(db, phone: str, text: str, key: str, user_id=None, inbound=None):
     existing = db.scalar(select(WhatsAppMessage).where(WhatsAppMessage.idempotency_key == key).with_for_update())

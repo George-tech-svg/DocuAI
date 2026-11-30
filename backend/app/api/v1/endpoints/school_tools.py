@@ -436,7 +436,7 @@ def import_students(organization_id: UUID, file: UploadFile = File(...),
     removal_date = remove_at or org.student_removal_date
     created = 0; errors = []
     from app.api.v1.endpoints.organizations import _send_invite
-    origin = __import__('os').getenv('FRONTEND_ORIGIN', 'https://docuai-jet.vercel.app').rstrip('/')
+    origin = __import__('os').getenv('FRONTEND_ORIGIN', 'https://docuai-ljxe.vercel.app').rstrip('/')
     for line, row in enumerate(records, 2):
         email = (row.get(normalized_headers['email']) or '').strip().casefold()
         full_name = (row.get(normalized_headers['full_name']) or '').strip()[:150]

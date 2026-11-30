@@ -1,0 +1,4484 @@
+{
+  "auth.sign-in": {
+    "en": {
+      "title": "Sign in",
+      "whatItIs": "Use this page to open your DocuMind account.",
+      "whenToUse": "Use this when entering or creating an account.",
+      "steps": [
+        "Enter the account details requested.",
+        "Choose the matching sign-in option.",
+        "Follow the message shown on screen."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "auth.create-account",
+        "auth.admin-setup"
+      ],
+      "quickQuestions": [
+        "How do I use Sign in?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Ingia",
+      "whatItIs": "Tumia ukurasa huu kufungua akaunti yako ya DocuMind.",
+      "whenToUse": "Tumia hapa unapoingia au kufungua akaunti.",
+      "steps": [
+        "Weka maelezo ya akaunti yanayotakiwa.",
+        "Chagua njia sahihi ya kuingia.",
+        "Fuata ujumbe unaoonyeshwa kwenye skrini."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "auth.create-account",
+        "auth.admin-setup"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Ingia?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Getting started"
+  },
+  "auth.create-account": {
+    "en": {
+      "title": "Create an account",
+      "whatItIs": "Create an account to save files and chats.",
+      "whenToUse": "Use this when entering or creating an account.",
+      "steps": [
+        "Enter the account details requested.",
+        "Choose the matching sign-in option.",
+        "Follow the message shown on screen."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "auth.sign-in",
+        "auth.admin-setup"
+      ],
+      "quickQuestions": [
+        "How do I use Create an account?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Fungua akaunti",
+      "whatItIs": "Fungua akaunti ili kuhifadhi faili na mazungumzo.",
+      "whenToUse": "Tumia hapa unapoingia au kufungua akaunti.",
+      "steps": [
+        "Weka maelezo ya akaunti yanayotakiwa.",
+        "Chagua njia sahihi ya kuingia.",
+        "Fuata ujumbe unaoonyeshwa kwenye skrini."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "auth.sign-in",
+        "auth.admin-setup"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Fungua akaunti?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Getting started"
+  },
+  "auth.admin-setup": {
+    "en": {
+      "title": "First admin setup",
+      "whatItIs": "Create the first platform administrator account.",
+      "whenToUse": "Use this when entering or creating an account.",
+      "steps": [
+        "Enter the account details requested.",
+        "Choose the matching sign-in option.",
+        "Follow the message shown on screen."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "auth.sign-in",
+        "auth.create-account"
+      ],
+      "quickQuestions": [
+        "How do I use First admin setup?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Usanidi wa msimamizi wa kwanza",
+      "whatItIs": "Fungua akaunti ya kwanza ya msimamizi wa mfumo.",
+      "whenToUse": "Tumia hapa unapoingia au kufungua akaunti.",
+      "steps": [
+        "Weka maelezo ya akaunti yanayotakiwa.",
+        "Chagua njia sahihi ya kuingia.",
+        "Fuata ujumbe unaoonyeshwa kwenye skrini."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "auth.sign-in",
+        "auth.create-account"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Usanidi wa msimamizi wa kwanza?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Getting started"
+  },
+  "notices.consent": {
+    "en": {
+      "title": "Review notices",
+      "whatItIs": "Review the current service terms and privacy notice.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "account.settings",
+        "account.profile",
+        "account.answer-language"
+      ],
+      "quickQuestions": [
+        "How do I use Review notices?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kagua notisi",
+      "whatItIs": "Kagua masharti ya huduma na notisi ya faragha ya sasa.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "account.settings",
+        "account.profile",
+        "account.answer-language"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Kagua notisi?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "workspace.folders": {
+    "en": {
+      "title": "Folders and files",
+      "whatItIs": "Choose folders and files for your work.",
+      "whenToUse": "Use this when adding or managing your files.",
+      "steps": [
+        "Choose the folder or file you need.",
+        "Use the actions shown for that item.",
+        "Check the result in the file list."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.create-folder",
+        "workspace.folder-actions",
+        "workspace.upload"
+      ],
+      "quickQuestions": [
+        "How do I use Folders and files?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Folda na faili",
+      "whatItIs": "Chagua folda na faili za kazi yako.",
+      "whenToUse": "Tumia hapa unapoongeza au kusimamia faili zako.",
+      "steps": [
+        "Chagua folda au faili unayohitaji.",
+        "Tumia vitendo vinavyoonyeshwa kwa kipengee hicho.",
+        "Kagua matokeo kwenye orodha ya faili."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.create-folder",
+        "workspace.folder-actions",
+        "workspace.upload"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Folda na faili?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "My documents"
+  },
+  "workspace.create-folder": {
+    "en": {
+      "title": "Create a folder",
+      "whatItIs": "Make a folder to keep related files together.",
+      "whenToUse": "Use this when adding or managing your files.",
+      "steps": [
+        "Choose the folder or file you need.",
+        "Use the actions shown for that item.",
+        "Check the result in the file list."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.folder-actions",
+        "workspace.upload"
+      ],
+      "quickQuestions": [
+        "How do I use Create a folder?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Unda folda",
+      "whatItIs": "Unda folda ya kuweka faili zinazohusiana pamoja.",
+      "whenToUse": "Tumia hapa unapoongeza au kusimamia faili zako.",
+      "steps": [
+        "Chagua folda au faili unayohitaji.",
+        "Tumia vitendo vinavyoonyeshwa kwa kipengee hicho.",
+        "Kagua matokeo kwenye orodha ya faili."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.folder-actions",
+        "workspace.upload"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Unda folda?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "My documents"
+  },
+  "workspace.folder-actions": {
+    "en": {
+      "title": "Folder actions",
+      "whatItIs": "Rename, pin, archive, or remove a folder.",
+      "whenToUse": "Use this when adding or managing your files.",
+      "steps": [
+        "Choose the folder or file you need.",
+        "Use the actions shown for that item.",
+        "Check the result in the file list."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.upload"
+      ],
+      "quickQuestions": [
+        "How do I use Folder actions?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Vitendo vya folda",
+      "whatItIs": "Badilisha jina, bandika, weka kwenye kumbukumbu, au ondoa folda.",
+      "whenToUse": "Tumia hapa unapoongeza au kusimamia faili zako.",
+      "steps": [
+        "Chagua folda au faili unayohitaji.",
+        "Tumia vitendo vinavyoonyeshwa kwa kipengee hicho.",
+        "Kagua matokeo kwenye orodha ya faili."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.upload"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Vitendo vya folda?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "My documents"
+  },
+  "workspace.upload": {
+    "en": {
+      "title": "Add files",
+      "whatItIs": "Add supported documents or photos to a folder.",
+      "whenToUse": "Use this when adding or managing your files.",
+      "steps": [
+        "Choose the folder or file you need.",
+        "Use the actions shown for that item.",
+        "Check the result in the file list."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "How do I use Add files?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Ongeza faili",
+      "whatItIs": "Ongeza hati au picha zinazokubaliwa kwenye folda.",
+      "whenToUse": "Tumia hapa unapoongeza au kusimamia faili zako.",
+      "steps": [
+        "Chagua folda au faili unayohitaji.",
+        "Tumia vitendo vinavyoonyeshwa kwa kipengee hicho.",
+        "Kagua matokeo kwenye orodha ya faili."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Ongeza faili?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "My documents"
+  },
+  "workspace.document-status": {
+    "en": {
+      "title": "File status",
+      "whatItIs": "See whether a file is waiting, processing, ready, or failed.",
+      "whenToUse": "Use this when adding or managing your files.",
+      "steps": [
+        "Choose the folder or file you need.",
+        "Use the actions shown for that item.",
+        "Check the result in the file list."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "How do I use File status?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Hali ya faili",
+      "whatItIs": "Angalia kama faili linasubiri, linachakatwa, liko tayari, au limeshindwa.",
+      "whenToUse": "Tumia hapa unapoongeza au kusimamia faili zako.",
+      "steps": [
+        "Chagua folda au faili unayohitaji.",
+        "Tumia vitendo vinavyoonyeshwa kwa kipengee hicho.",
+        "Kagua matokeo kwenye orodha ya faili."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Hali ya faili?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "My documents"
+  },
+  "workspace.delete-confirmation": {
+    "en": {
+      "title": "Delete files or folders",
+      "whatItIs": "Review what will be removed before confirming deletion.",
+      "whenToUse": "Use this when adding or managing your files.",
+      "steps": [
+        "Choose the folder or file you need.",
+        "Use the actions shown for that item.",
+        "Check the result in the file list."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "How do I use Delete files or folders?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Futa faili au folda",
+      "whatItIs": "Kagua kitakachoondolewa kabla ya kuthibitisha ufutaji.",
+      "whenToUse": "Tumia hapa unapoongeza au kusimamia faili zako.",
+      "steps": [
+        "Chagua folda au faili unayohitaji.",
+        "Tumia vitendo vinavyoonyeshwa kwa kipengee hicho.",
+        "Kagua matokeo kwenye orodha ya faili."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Futa faili au folda?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "My documents"
+  },
+  "workspace.search": {
+    "en": {
+      "title": "Find files or chats",
+      "whatItIs": "Search the files and saved chats you can access.",
+      "whenToUse": "Use this when adding or managing your files.",
+      "steps": [
+        "Choose the folder or file you need.",
+        "Use the actions shown for that item.",
+        "Check the result in the file list."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "How do I use Find files or chats?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Tafuta faili au mazungumzo",
+      "whatItIs": "Tafuta faili na mazungumzo yaliyohifadhiwa unayoweza kuona.",
+      "whenToUse": "Tumia hapa unapoongeza au kusimamia faili zako.",
+      "steps": [
+        "Chagua folda au faili unayohitaji.",
+        "Tumia vitendo vinavyoonyeshwa kwa kipengee hicho.",
+        "Kagua matokeo kwenye orodha ya faili."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Tafuta faili au mazungumzo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "My documents"
+  },
+  "workspace.mobile-file-list": {
+    "en": {
+      "title": "Open the file list",
+      "whatItIs": "Open your folders and files on a small screen.",
+      "whenToUse": "Use this when adding or managing your files.",
+      "steps": [
+        "Choose the folder or file you need.",
+        "Use the actions shown for that item.",
+        "Check the result in the file list."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "How do I use Open the file list?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Fungua orodha ya faili",
+      "whatItIs": "Fungua folda na faili zako kwenye skrini ndogo.",
+      "whenToUse": "Tumia hapa unapoongeza au kusimamia faili zako.",
+      "steps": [
+        "Chagua folda au faili unayohitaji.",
+        "Tumia vitendo vinavyoonyeshwa kwa kipengee hicho.",
+        "Kagua matokeo kwenye orodha ya faili."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "workspace.folders",
+        "workspace.create-folder",
+        "workspace.folder-actions"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Fungua orodha ya faili?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "My documents"
+  },
+  "chat.scope": {
+    "en": {
+      "title": "Choose chat scope",
+      "whatItIs": "Choose which files DocuMind searches for your answer.",
+      "whenToUse": "Use this when asking about selected files.",
+      "steps": [
+        "Choose This file or This folder.",
+        "Type your question and select Send question.",
+        "Review the answer and its sources."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.ask-question",
+        "chat.history",
+        "chat.sources"
+      ],
+      "quickQuestions": [
+        "How do I use Choose chat scope?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Chagua eneo la mazungumzo",
+      "whatItIs": "Chagua faili ambazo DocuMind itatafuta jibu lako.",
+      "whenToUse": "Tumia hapa unapouliza kuhusu faili ulizochagua.",
+      "steps": [
+        "Chagua This file au This folder.",
+        "Andika swali lako na uchague Send question.",
+        "Kagua jibu na vyanzo vyake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.ask-question",
+        "chat.history",
+        "chat.sources"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Chagua eneo la mazungumzo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Chat"
+  },
+  "chat.ask-question": {
+    "en": {
+      "title": "Ask a question",
+      "whatItIs": "Ask about information in the selected files.",
+      "whenToUse": "Use this when asking about selected files.",
+      "steps": [
+        "Choose This file or This folder.",
+        "Type your question and select Send question.",
+        "Review the answer and its sources."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.history",
+        "chat.sources"
+      ],
+      "quickQuestions": [
+        "How do I use Ask a question?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Uliza swali",
+      "whatItIs": "Uliza kuhusu maelezo yaliyo kwenye faili ulizochagua.",
+      "whenToUse": "Tumia hapa unapouliza kuhusu faili ulizochagua.",
+      "steps": [
+        "Chagua This file au This folder.",
+        "Andika swali lako na uchague Send question.",
+        "Kagua jibu na vyanzo vyake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.history",
+        "chat.sources"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Uliza swali?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Chat"
+  },
+  "chat.history": {
+    "en": {
+      "title": "Chat history",
+      "whatItIs": "Reopen earlier conversations saved with a file or folder.",
+      "whenToUse": "Use this when asking about selected files.",
+      "steps": [
+        "Choose This file or This folder.",
+        "Type your question and select Send question.",
+        "Review the answer and its sources."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.sources"
+      ],
+      "quickQuestions": [
+        "How do I use Chat history?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Historia ya mazungumzo",
+      "whatItIs": "Fungua tena mazungumzo yaliyohifadhiwa kwenye faili au folda.",
+      "whenToUse": "Tumia hapa unapouliza kuhusu faili ulizochagua.",
+      "steps": [
+        "Chagua This file au This folder.",
+        "Andika swali lako na uchague Send question.",
+        "Kagua jibu na vyanzo vyake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.sources"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Historia ya mazungumzo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Chat"
+  },
+  "chat.sources": {
+    "en": {
+      "title": "Answer sources",
+      "whatItIs": "See which file passages support an answer.",
+      "whenToUse": "Use this when asking about selected files.",
+      "steps": [
+        "Choose This file or This folder.",
+        "Type your question and select Send question.",
+        "Review the answer and its sources."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "How do I use Answer sources?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Vyanzo vya jibu",
+      "whatItIs": "Angalia sehemu za faili zinazounga mkono jibu.",
+      "whenToUse": "Tumia hapa unapouliza kuhusu faili ulizochagua.",
+      "steps": [
+        "Chagua This file au This folder.",
+        "Andika swali lako na uchague Send question.",
+        "Kagua jibu na vyanzo vyake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Vyanzo vya jibu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Chat"
+  },
+  "chat.feedback": {
+    "en": {
+      "title": "Answer feedback",
+      "whatItIs": "Tell us when an answer helped or needs review.",
+      "whenToUse": "Use this when asking about selected files.",
+      "steps": [
+        "Choose This file or This folder.",
+        "Type your question and select Send question.",
+        "Review the answer and its sources."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "How do I use Answer feedback?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Maoni kuhusu jibu",
+      "whatItIs": "Tuambie kama jibu limesaidia au linahitaji kukaguliwa.",
+      "whenToUse": "Tumia hapa unapouliza kuhusu faili ulizochagua.",
+      "steps": [
+        "Chagua This file au This folder.",
+        "Andika swali lako na uchague Send question.",
+        "Kagua jibu na vyanzo vyake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Maoni kuhusu jibu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Chat"
+  },
+  "chat.download": {
+    "en": {
+      "title": "Download a chat",
+      "whatItIs": "Save a conversation or answer as a PDF.",
+      "whenToUse": "Use this when asking about selected files.",
+      "steps": [
+        "Choose This file or This folder.",
+        "Type your question and select Send question.",
+        "Review the answer and its sources."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "How do I use Download a chat?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Pakua mazungumzo",
+      "whatItIs": "Hifadhi mazungumzo au jibu kama PDF.",
+      "whenToUse": "Tumia hapa unapouliza kuhusu faili ulizochagua.",
+      "steps": [
+        "Chagua This file au This folder.",
+        "Andika swali lako na uchague Send question.",
+        "Kagua jibu na vyanzo vyake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Pakua mazungumzo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Chat"
+  },
+  "chat.visibility": {
+    "en": {
+      "title": "Chat sharing",
+      "whatItIs": "Choose whether a conversation stays private or is shared.",
+      "whenToUse": "Use this when asking about selected files.",
+      "steps": [
+        "Choose This file or This folder.",
+        "Type your question and select Send question.",
+        "Review the answer and its sources."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "How do I use Chat sharing?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kushiriki mazungumzo",
+      "whatItIs": "Chagua kama mazungumzo yatabaki yako au yatashirikiwa.",
+      "whenToUse": "Tumia hapa unapouliza kuhusu faili ulizochagua.",
+      "steps": [
+        "Chagua This file au This folder.",
+        "Andika swali lako na uchague Send question.",
+        "Kagua jibu na vyanzo vyake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Kushiriki mazungumzo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Chat"
+  },
+  "translate.tool": {
+    "en": {
+      "title": "Translate and summarise",
+      "whatItIs": "Translate or summarise a document or text in English and Kiswahili.",
+      "whenToUse": "Use this when you need another language or a shorter version.",
+      "steps": [
+        "Choose a ready document or Paste text.",
+        "Choose Translate, Summarise, or Translate and summarise.",
+        "Choose languages, summary size, and pages.",
+        "Select Start and review the result."
+      ],
+      "tips": [],
+      "watchOut": ["Machine translation is not certified. Check names, numbers, and dates."],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "How do I translate a document?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Tafsiri na fupisha",
+      "whatItIs": "Tafsiri au fupisha hati na maandishi kwa Kiingereza au Kiswahili.",
+      "whenToUse": "Tumia unapohitaji lugha nyingine au toleo fupi.",
+      "steps": [
+        "Chagua hati iliyo tayari au Paste text.",
+        "Chagua Translate, Summarise, au Translate and summarise.",
+        "Chagua lugha, ukubwa wa muhtasari na kurasa.",
+        "Chagua Start kisha kagua matokeo."
+      ],
+      "tips": [],
+      "watchOut": ["Tafsiri ya mashine haijathibitishwa. Kagua majina, namba na tarehe."],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "Ninawezaje kutafsiri hati?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Chat"
+  },
+  "help.assistant": {
+    "en": {
+      "title": "Ask the help assistant",
+      "whatItIs": "Ask a question about using DocuMind.",
+      "whenToUse": "Use this when asking about selected files.",
+      "steps": [
+        "Choose This file or This folder.",
+        "Type your question and select Send question.",
+        "Review the answer and its sources."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "How do I use Ask the help assistant?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Uliza msaidizi wa usaidizi",
+      "whatItIs": "Uliza swali kuhusu kutumia DocuMind.",
+      "whenToUse": "Tumia hapa unapouliza kuhusu faili ulizochagua.",
+      "steps": [
+        "Chagua This file au This folder.",
+        "Andika swali lako na uchague Send question.",
+        "Kagua jibu na vyanzo vyake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "chat.scope",
+        "chat.ask-question",
+        "chat.history"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Uliza msaidizi wa usaidizi?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Chat"
+  },
+  "library.browse": {
+    "en": {
+      "title": "Browse public documents",
+      "whatItIs": "Browse official documents added to the shared library.",
+      "whenToUse": "Use this to find or ask about public documents.",
+      "steps": [
+        "Choose a document group or search for words.",
+        "Check the document title and version.",
+        "Select Ask about this group to ask a question."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "library.search",
+        "library.ask"
+      ],
+      "quickQuestions": [
+        "How do I use Browse public documents?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Vinjari hati za umma",
+      "whatItIs": "Vinjari hati rasmi zilizowekwa kwenye maktaba ya pamoja.",
+      "whenToUse": "Tumia hapa kutafuta au kuuliza kuhusu hati za umma.",
+      "steps": [
+        "Chagua kundi la hati au tafuta maneno.",
+        "Kagua jina na toleo la hati.",
+        "Chagua Ask about this group kuuliza swali."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "library.search",
+        "library.ask"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Vinjari hati za umma?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Library"
+  },
+  "library.search": {
+    "en": {
+      "title": "Search public documents",
+      "whatItIs": "Find words in available official documents.",
+      "whenToUse": "Use this to find or ask about public documents.",
+      "steps": [
+        "Choose a document group or search for words.",
+        "Check the document title and version.",
+        "Select Ask about this group to ask a question."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "library.browse",
+        "library.ask"
+      ],
+      "quickQuestions": [
+        "How do I use Search public documents?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Tafuta hati za umma",
+      "whatItIs": "Tafuta maneno kwenye hati rasmi zinazopatikana.",
+      "whenToUse": "Tumia hapa kutafuta au kuuliza kuhusu hati za umma.",
+      "steps": [
+        "Chagua kundi la hati au tafuta maneno.",
+        "Kagua jina na toleo la hati.",
+        "Chagua Ask about this group kuuliza swali."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "library.browse",
+        "library.ask"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Tafuta hati za umma?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Library"
+  },
+  "library.ask": {
+    "en": {
+      "title": "Ask about a document group",
+      "whatItIs": "Ask a question using documents from one group.",
+      "whenToUse": "Use this to find or ask about public documents.",
+      "steps": [
+        "Choose a document group or search for words.",
+        "Check the document title and version.",
+        "Select Ask about this group to ask a question."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "library.browse",
+        "library.search"
+      ],
+      "quickQuestions": [
+        "How do I use Ask about a document group?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Uliza kuhusu kundi la hati",
+      "whatItIs": "Uliza swali kwa kutumia hati za kundi moja.",
+      "whenToUse": "Tumia hapa kutafuta au kuuliza kuhusu hati za umma.",
+      "steps": [
+        "Chagua kundi la hati au tafuta maneno.",
+        "Kagua jina na toleo la hati.",
+        "Chagua Ask about this group kuuliza swali."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "library.browse",
+        "library.search"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Uliza kuhusu kundi la hati?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Library"
+  },
+  "dates.upcoming": {
+    "en": {
+      "title": "Upcoming dates",
+      "whatItIs": "Review dates found in your files and saved reminders.",
+      "whenToUse": "Use this to review dates and reminder choices.",
+      "steps": [
+        "Open the date or reminder section.",
+        "Check the date and its source.",
+        "Choose reminder options and select Save preferences."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "dates.reminders",
+        "notifications",
+        "notifications.preferences"
+      ],
+      "quickQuestions": [
+        "How do I use Upcoming dates?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Tarehe zijazo",
+      "whatItIs": "Kagua tarehe zilizopatikana kwenye faili na vikumbusho vyako.",
+      "whenToUse": "Tumia hapa kukagua tarehe na mipangilio ya vikumbusho.",
+      "steps": [
+        "Fungua sehemu ya tarehe au kikumbusho.",
+        "Kagua tarehe na chanzo chake.",
+        "Chagua mipangilio ya kikumbusho na uchague Save preferences."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "dates.reminders",
+        "notifications",
+        "notifications.preferences"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Tarehe zijazo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Dates"
+  },
+  "dates.reminders": {
+    "en": {
+      "title": "Document reminders",
+      "whatItIs": "Choose when reminders should be sent for confirmed dates.",
+      "whenToUse": "Use this to review dates and reminder choices.",
+      "steps": [
+        "Open the date or reminder section.",
+        "Check the date and its source.",
+        "Choose reminder options and select Save preferences."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "dates.upcoming",
+        "notifications",
+        "notifications.preferences"
+      ],
+      "quickQuestions": [
+        "How do I use Document reminders?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Vikumbusho vya hati",
+      "whatItIs": "Chagua wakati wa kutumiwa vikumbusho vya tarehe zilizothibitishwa.",
+      "whenToUse": "Tumia hapa kukagua tarehe na mipangilio ya vikumbusho.",
+      "steps": [
+        "Fungua sehemu ya tarehe au kikumbusho.",
+        "Kagua tarehe na chanzo chake.",
+        "Chagua mipangilio ya kikumbusho na uchague Save preferences."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "dates.upcoming",
+        "notifications",
+        "notifications.preferences"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Vikumbusho vya hati?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Dates"
+  },
+  "notifications": {
+    "en": {
+      "title": "Notifications",
+      "whatItIs": "See reminders and messages sent to your account.",
+      "whenToUse": "Use this to review dates and reminder choices.",
+      "steps": [
+        "Open the date or reminder section.",
+        "Check the date and its source.",
+        "Choose reminder options and select Save preferences."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "dates.upcoming",
+        "dates.reminders",
+        "notifications.preferences"
+      ],
+      "quickQuestions": [
+        "How do I use Notifications?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Arifa",
+      "whatItIs": "Angalia vikumbusho na ujumbe uliotumwa kwenye akaunti yako.",
+      "whenToUse": "Tumia hapa kukagua tarehe na mipangilio ya vikumbusho.",
+      "steps": [
+        "Fungua sehemu ya tarehe au kikumbusho.",
+        "Kagua tarehe na chanzo chake.",
+        "Chagua mipangilio ya kikumbusho na uchague Save preferences."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "dates.upcoming",
+        "dates.reminders",
+        "notifications.preferences"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Arifa?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Dates"
+  },
+  "notifications.preferences": {
+    "en": {
+      "title": "Notification preferences",
+      "whatItIs": "Choose reminder channels, timing, and quiet hours.",
+      "whenToUse": "Use this to review dates and reminder choices.",
+      "steps": [
+        "Open the date or reminder section.",
+        "Check the date and its source.",
+        "Choose reminder options and select Save preferences."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "dates.upcoming",
+        "dates.reminders",
+        "notifications"
+      ],
+      "quickQuestions": [
+        "How do I use Notification preferences?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Mipangilio ya arifa",
+      "whatItIs": "Chagua njia za vikumbusho, muda, na saa za utulivu.",
+      "whenToUse": "Tumia hapa kukagua tarehe na mipangilio ya vikumbusho.",
+      "steps": [
+        "Fungua sehemu ya tarehe au kikumbusho.",
+        "Kagua tarehe na chanzo chake.",
+        "Chagua mipangilio ya kikumbusho na uchague Save preferences."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "dates.upcoming",
+        "dates.reminders",
+        "notifications"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Mipangilio ya arifa?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Dates"
+  },
+  "org.list": {
+    "en": {
+      "title": "Your teams",
+      "whatItIs": "Open a team workspace you belong to.",
+      "whenToUse": "Use this when working with a shared team.",
+      "steps": [
+        "Choose the team you want to manage.",
+        "Review its members, roles, or settings.",
+        "Select the action you need and check the result."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.create",
+        "org.members",
+        "org.roles"
+      ],
+      "quickQuestions": [
+        "How do I use Your teams?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Timu zako",
+      "whatItIs": "Fungua nafasi ya kazi ya timu uliyojiunga nayo.",
+      "whenToUse": "Tumia hapa unapofanya kazi na timu ya pamoja.",
+      "steps": [
+        "Chagua timu unayotaka kusimamia.",
+        "Kagua wanachama, majukumu, au mipangilio yake.",
+        "Chagua kitendo unachohitaji na ukague matokeo."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.create",
+        "org.members",
+        "org.roles"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Timu zako?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Organizations"
+  },
+  "org.create": {
+    "en": {
+      "title": "Create a team",
+      "whatItIs": "Create a shared workspace for your organization.",
+      "whenToUse": "Use this when working with a shared team.",
+      "steps": [
+        "Choose the team you want to manage.",
+        "Review its members, roles, or settings.",
+        "Select the action you need and check the result."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.members",
+        "org.roles"
+      ],
+      "quickQuestions": [
+        "How do I use Create a team?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Unda timu",
+      "whatItIs": "Unda nafasi ya pamoja ya kazi ya shirika lako.",
+      "whenToUse": "Tumia hapa unapofanya kazi na timu ya pamoja.",
+      "steps": [
+        "Chagua timu unayotaka kusimamia.",
+        "Kagua wanachama, majukumu, au mipangilio yake.",
+        "Chagua kitendo unachohitaji na ukague matokeo."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.members",
+        "org.roles"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Unda timu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Organizations"
+  },
+  "org.members": {
+    "en": {
+      "title": "Team members",
+      "whatItIs": "See people who can access this team.",
+      "whenToUse": "Use this when working with a shared team.",
+      "steps": [
+        "Choose the team you want to manage.",
+        "Review its members, roles, or settings.",
+        "Select the action you need and check the result."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.roles"
+      ],
+      "quickQuestions": [
+        "How do I use Team members?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Washiriki wa timu",
+      "whatItIs": "Angalia watu wanaoweza kutumia timu hii.",
+      "whenToUse": "Tumia hapa unapofanya kazi na timu ya pamoja.",
+      "steps": [
+        "Chagua timu unayotaka kusimamia.",
+        "Kagua wanachama, majukumu, au mipangilio yake.",
+        "Chagua kitendo unachohitaji na ukague matokeo."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.roles"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Washiriki wa timu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Organizations"
+  },
+  "org.roles": {
+    "en": {
+      "title": "Team access",
+      "whatItIs": "Choose what each team member can do.",
+      "whenToUse": "Use this when working with a shared team.",
+      "steps": [
+        "Choose the team you want to manage.",
+        "Review its members, roles, or settings.",
+        "Select the action you need and check the result."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "How do I use Team access?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Ruhusa za timu",
+      "whatItIs": "Chagua kile ambacho kila mshiriki anaweza kufanya.",
+      "whenToUse": "Tumia hapa unapofanya kazi na timu ya pamoja.",
+      "steps": [
+        "Chagua timu unayotaka kusimamia.",
+        "Kagua wanachama, majukumu, au mipangilio yake.",
+        "Chagua kitendo unachohitaji na ukague matokeo."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Ruhusa za timu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Organizations"
+  },
+  "org.invites": {
+    "en": {
+      "title": "Invite someone",
+      "whatItIs": "Invite a person using their email address.",
+      "whenToUse": "Use this when working with a shared team.",
+      "steps": [
+        "Choose the team you want to manage.",
+        "Review its members, roles, or settings.",
+        "Select the action you need and check the result."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "How do I use Invite someone?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Alika mtu",
+      "whatItIs": "Alika mtu kwa kutumia anwani yake ya barua pepe.",
+      "whenToUse": "Tumia hapa unapofanya kazi na timu ya pamoja.",
+      "steps": [
+        "Chagua timu unayotaka kusimamia.",
+        "Kagua wanachama, majukumu, au mipangilio yake.",
+        "Chagua kitendo unachohitaji na ukague matokeo."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Alika mtu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Organizations"
+  },
+  "org.retention": {
+    "en": {
+      "title": "Automatic deletion",
+      "whatItIs": "Set when old team files and chats are removed.",
+      "whenToUse": "Use this when working with a shared team.",
+      "steps": [
+        "Choose the team you want to manage.",
+        "Review its members, roles, or settings.",
+        "Select the action you need and check the result."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "How do I use Automatic deletion?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Ufutaji wa kiotomatiki",
+      "whatItIs": "Weka wakati faili na mazungumzo ya zamani ya timu yataondolewa.",
+      "whenToUse": "Tumia hapa unapofanya kazi na timu ya pamoja.",
+      "steps": [
+        "Chagua timu unayotaka kusimamia.",
+        "Kagua wanachama, majukumu, au mipangilio yake.",
+        "Chagua kitendo unachohitaji na ukague matokeo."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Ufutaji wa kiotomatiki?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Organizations"
+  },
+  "org.export": {
+    "en": {
+      "title": "Download team data",
+      "whatItIs": "Prepare a copy of your team's information.",
+      "whenToUse": "Use this when working with a shared team.",
+      "steps": [
+        "Choose the team you want to manage.",
+        "Review its members, roles, or settings.",
+        "Select the action you need and check the result."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "How do I use Download team data?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Pakua data ya timu",
+      "whatItIs": "Andaa nakala ya maelezo ya timu yako.",
+      "whenToUse": "Tumia hapa unapofanya kazi na timu ya pamoja.",
+      "steps": [
+        "Chagua timu unayotaka kusimamia.",
+        "Kagua wanachama, majukumu, au mipangilio yake.",
+        "Chagua kitendo unachohitaji na ukague matokeo."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Pakua data ya timu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Organizations"
+  },
+  "org.activity": {
+    "en": {
+      "title": "Recent team changes",
+      "whatItIs": "Review recent changes made in the team workspace.",
+      "whenToUse": "Use this when working with a shared team.",
+      "steps": [
+        "Choose the team you want to manage.",
+        "Review its members, roles, or settings.",
+        "Select the action you need and check the result."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "How do I use Recent team changes?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Mabadiliko ya hivi karibuni ya timu",
+      "whatItIs": "Kagua mabadiliko ya hivi karibuni kwenye nafasi ya timu.",
+      "whenToUse": "Tumia hapa unapofanya kazi na timu ya pamoja.",
+      "steps": [
+        "Chagua timu unayotaka kusimamia.",
+        "Kagua wanachama, majukumu, au mipangilio yake.",
+        "Chagua kitendo unachohitaji na ukague matokeo."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Mabadiliko ya hivi karibuni ya timu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Organizations"
+  },
+  "org.billing": {
+    "en": {
+      "title": "Team billing",
+      "whatItIs": "Review or manage a team's subscription and payments.",
+      "whenToUse": "Use this when working with a shared team.",
+      "steps": [
+        "Choose the team you want to manage.",
+        "Review its members, roles, or settings.",
+        "Select the action you need and check the result."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "How do I use Team billing?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Malipo ya timu",
+      "whatItIs": "Kagua au simamia usajili na malipo ya timu.",
+      "whenToUse": "Tumia hapa unapofanya kazi na timu ya pamoja.",
+      "steps": [
+        "Chagua timu unayotaka kusimamia.",
+        "Kagua wanachama, majukumu, au mipangilio yake.",
+        "Chagua kitendo unachohitaji na ukague matokeo."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "org.list",
+        "org.create",
+        "org.members"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Malipo ya timu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Organizations"
+  },
+  "billing.plans": {
+    "en": {
+      "title": "Plans",
+      "whatItIs": "Compare plans and the access each plan includes.",
+      "whenToUse": "Use this to review plans or payment status.",
+      "steps": [
+        "Choose a plan or payment section.",
+        "Check the amount and billing period.",
+        "Follow the payment status shown on screen."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "billing.pay",
+        "billing.payment-history",
+        "billing.recovery"
+      ],
+      "quickQuestions": [
+        "How do I use Plans?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Mipango",
+      "whatItIs": "Linganisha mipango na ruhusa zinazotolewa na kila mpango.",
+      "whenToUse": "Tumia hapa kukagua mipango au hali ya malipo.",
+      "steps": [
+        "Chagua sehemu ya mpango au malipo.",
+        "Kagua kiasi na kipindi cha malipo.",
+        "Fuata hali ya malipo inayoonyeshwa kwenye skrini."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "billing.pay",
+        "billing.payment-history",
+        "billing.recovery"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Mipango?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Billing"
+  },
+  "billing.pay": {
+    "en": {
+      "title": "Pay with M-Pesa",
+      "whatItIs": "Request a payment prompt and approve it on your phone.",
+      "whenToUse": "Use this to review plans or payment status.",
+      "steps": [
+        "Choose a plan or payment section.",
+        "Check the amount and billing period.",
+        "Follow the payment status shown on screen."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "billing.plans",
+        "billing.payment-history",
+        "billing.recovery"
+      ],
+      "quickQuestions": [
+        "How do I use Pay with M-Pesa?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Lipa kwa M-Pesa",
+      "whatItIs": "Omba ujumbe wa malipo na uthibitishe kwenye simu yako.",
+      "whenToUse": "Tumia hapa kukagua mipango au hali ya malipo.",
+      "steps": [
+        "Chagua sehemu ya mpango au malipo.",
+        "Kagua kiasi na kipindi cha malipo.",
+        "Fuata hali ya malipo inayoonyeshwa kwenye skrini."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "billing.plans",
+        "billing.payment-history",
+        "billing.recovery"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Lipa kwa M-Pesa?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Billing"
+  },
+  "billing.payment-history": {
+    "en": {
+      "title": "Payment history",
+      "whatItIs": "Review payment requests and confirmed receipts.",
+      "whenToUse": "Use this to review plans or payment status.",
+      "steps": [
+        "Choose a plan or payment section.",
+        "Check the amount and billing period.",
+        "Follow the payment status shown on screen."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "billing.plans",
+        "billing.pay",
+        "billing.recovery"
+      ],
+      "quickQuestions": [
+        "How do I use Payment history?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Historia ya malipo",
+      "whatItIs": "Kagua maombi ya malipo na risiti zilizothibitishwa.",
+      "whenToUse": "Tumia hapa kukagua mipango au hali ya malipo.",
+      "steps": [
+        "Chagua sehemu ya mpango au malipo.",
+        "Kagua kiasi na kipindi cha malipo.",
+        "Fuata hali ya malipo inayoonyeshwa kwenye skrini."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "billing.plans",
+        "billing.pay",
+        "billing.recovery"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Historia ya malipo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Billing"
+  },
+  "billing.recovery": {
+    "en": {
+      "title": "Payment recovery",
+      "whatItIs": "Ask for help when payment succeeded but access did not change.",
+      "whenToUse": "Use this to review plans or payment status.",
+      "steps": [
+        "Choose a plan or payment section.",
+        "Check the amount and billing period.",
+        "Follow the payment status shown on screen."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "billing.plans",
+        "billing.pay",
+        "billing.payment-history"
+      ],
+      "quickQuestions": [
+        "How do I use Payment recovery?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Ufuatiliaji wa malipo",
+      "whatItIs": "Omba msaada ikiwa malipo yamefaulu lakini ruhusa hazijabadilika.",
+      "whenToUse": "Tumia hapa kukagua mipango au hali ya malipo.",
+      "steps": [
+        "Chagua sehemu ya mpango au malipo.",
+        "Kagua kiasi na kipindi cha malipo.",
+        "Fuata hali ya malipo inayoonyeshwa kwenye skrini."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "billing.plans",
+        "billing.pay",
+        "billing.payment-history"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Ufuatiliaji wa malipo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Billing"
+  },
+  "tools.kra-notice": {
+    "en": {
+      "title": "Explain a KRA notice",
+      "whatItIs": "KRA, Kenya’s tax authority, sends notices about tax matters.",
+      "whenToUse": "Use this when checking a document or business file.",
+      "steps": [
+        "Choose the tool you need.",
+        "Add the requested file or details.",
+        "Review the result against the original information."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Check important details against the original source."
+      ],
+      "related": [
+        "tools.tender-checker",
+        "tools.vault",
+        "tools.receipts"
+      ],
+      "quickQuestions": [
+        "How do I use Explain a KRA notice?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Eleza notisi ya KRA",
+      "whatItIs": "KRA ni mamlaka ya kodi Kenya. Tumia hapa kuelewa notisi yake.",
+      "whenToUse": "Tumia hapa unapokagua hati au faili ya biashara.",
+      "steps": [
+        "Chagua zana unayohitaji.",
+        "Ongeza faili au maelezo yanayotakiwa.",
+        "Linganisha matokeo na maelezo ya awali."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Kagua maelezo muhimu kwa kutumia chanzo cha awali."
+      ],
+      "related": [
+        "tools.tender-checker",
+        "tools.vault",
+        "tools.receipts"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Eleza notisi ya KRA?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Tools"
+  },
+  "tools.tender-checker": {
+    "en": {
+      "title": "Check a tender",
+      "whatItIs": "Review tender requirements using the selected tender files.",
+      "whenToUse": "Use this when checking a document or business file.",
+      "steps": [
+        "Choose the tool you need.",
+        "Add the requested file or details.",
+        "Review the result against the original information."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "tools.kra-notice",
+        "tools.vault",
+        "tools.receipts"
+      ],
+      "quickQuestions": [
+        "How do I use Check a tender?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kagua zabuni",
+      "whatItIs": "Kagua masharti ya zabuni kwa kutumia faili ulizochagua.",
+      "whenToUse": "Tumia hapa unapokagua hati au faili ya biashara.",
+      "steps": [
+        "Chagua zana unayohitaji.",
+        "Ongeza faili au maelezo yanayotakiwa.",
+        "Linganisha matokeo na maelezo ya awali."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "tools.kra-notice",
+        "tools.vault",
+        "tools.receipts"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Kagua zabuni?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Tools"
+  },
+  "tools.vault": {
+    "en": {
+      "title": "Saved company papers",
+      "whatItIs": "Keep useful company documents together for later use.",
+      "whenToUse": "Use this when checking a document or business file.",
+      "steps": [
+        "Choose the tool you need.",
+        "Add the requested file or details.",
+        "Review the result against the original information."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "tools.kra-notice",
+        "tools.tender-checker",
+        "tools.receipts"
+      ],
+      "quickQuestions": [
+        "How do I use Saved company papers?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Hati za kampuni zilizohifadhiwa",
+      "whatItIs": "Weka hati muhimu za kampuni pamoja kwa matumizi ya baadaye.",
+      "whenToUse": "Tumia hapa unapokagua hati au faili ya biashara.",
+      "steps": [
+        "Chagua zana unayohitaji.",
+        "Ongeza faili au maelezo yanayotakiwa.",
+        "Linganisha matokeo na maelezo ya awali."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "tools.kra-notice",
+        "tools.tender-checker",
+        "tools.receipts"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Hati za kampuni zilizohifadhiwa?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Tools"
+  },
+  "tools.receipts": {
+    "en": {
+      "title": "Read a receipt",
+      "whatItIs": "Review details read from a receipt or invoice.",
+      "whenToUse": "Use this when checking a document or business file.",
+      "steps": [
+        "Choose the tool you need.",
+        "Add the requested file or details.",
+        "Review the result against the original information."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Check important details against the original source."
+      ],
+      "related": [
+        "tools.kra-notice",
+        "tools.tender-checker",
+        "tools.vault"
+      ],
+      "quickQuestions": [
+        "How do I use Read a receipt?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Soma risiti",
+      "whatItIs": "Kagua maelezo yaliyosomwa kutoka kwenye risiti au ankara.",
+      "whenToUse": "Tumia hapa unapokagua hati au faili ya biashara.",
+      "steps": [
+        "Chagua zana unayohitaji.",
+        "Ongeza faili au maelezo yanayotakiwa.",
+        "Linganisha matokeo na maelezo ya awali."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Kagua maelezo muhimu kwa kutumia chanzo cha awali."
+      ],
+      "related": [
+        "tools.kra-notice",
+        "tools.tender-checker",
+        "tools.vault"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Soma risiti?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Tools"
+  },
+  "tools.payroll": {
+    "en": {
+      "title": "Check pay calculations",
+      "whatItIs": "Compare a payroll sheet with rates entered by an administrator.",
+      "whenToUse": "Use this when checking a document or business file.",
+      "steps": [
+        "Choose the tool you need.",
+        "Add the requested file or details.",
+        "Review the result against the original information."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Check important details against the original source."
+      ],
+      "related": [
+        "tools.kra-notice",
+        "tools.tender-checker",
+        "tools.vault"
+      ],
+      "quickQuestions": [
+        "How do I use Check pay calculations?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kagua hesabu za malipo",
+      "whatItIs": "Linganisha jedwali la mishahara na viwango vilivyowekwa na msimamizi.",
+      "whenToUse": "Tumia hapa unapokagua hati au faili ya biashara.",
+      "steps": [
+        "Chagua zana unayohitaji.",
+        "Ongeza faili au maelezo yanayotakiwa.",
+        "Linganisha matokeo na maelezo ya awali."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Kagua maelezo muhimu kwa kutumia chanzo cha awali."
+      ],
+      "related": [
+        "tools.kra-notice",
+        "tools.tender-checker",
+        "tools.vault"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Kagua hesabu za malipo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Tools"
+  },
+  "school.cbc-planner": {
+    "en": {
+      "title": "CBC lesson planner",
+      "whatItIs": "Prepare a lesson plan using the selected curriculum details.",
+      "whenToUse": "Use this when preparing or reviewing school work.",
+      "steps": [
+        "Choose a school tool.",
+        "Enter the class or lesson details.",
+        "Review the result before sharing it."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.exams",
+        "school.exam-review",
+        "school.student-mode"
+      ],
+      "quickQuestions": [
+        "How do I use CBC lesson planner?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Mpangaji wa somo la CBC",
+      "whatItIs": "Andaa mpango wa somo kwa kutumia maelezo ya mtaala uliyochagua.",
+      "whenToUse": "Tumia hapa unapoandaa au kukagua kazi ya shule.",
+      "steps": [
+        "Chagua zana ya shule.",
+        "Weka maelezo ya darasa au somo.",
+        "Kagua matokeo kabla ya kuyashiriki."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.exams",
+        "school.exam-review",
+        "school.student-mode"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Mpangaji wa somo la CBC?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "School"
+  },
+  "school.exams": {
+    "en": {
+      "title": "Create an exam",
+      "whatItIs": "Prepare exam questions for a class and subject.",
+      "whenToUse": "Use this when preparing or reviewing school work.",
+      "steps": [
+        "Choose a school tool.",
+        "Enter the class or lesson details.",
+        "Review the result before sharing it."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Check important details against the original source."
+      ],
+      "related": [
+        "school.cbc-planner",
+        "school.exam-review",
+        "school.student-mode"
+      ],
+      "quickQuestions": [
+        "How do I use Create an exam?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Tengeneza mtihani",
+      "whatItIs": "Andaa maswali ya mtihani kwa darasa na somo.",
+      "whenToUse": "Tumia hapa unapoandaa au kukagua kazi ya shule.",
+      "steps": [
+        "Chagua zana ya shule.",
+        "Weka maelezo ya darasa au somo.",
+        "Kagua matokeo kabla ya kuyashiriki."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Kagua maelezo muhimu kwa kutumia chanzo cha awali."
+      ],
+      "related": [
+        "school.cbc-planner",
+        "school.exam-review",
+        "school.student-mode"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Tengeneza mtihani?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "School"
+  },
+  "school.exam-review": {
+    "en": {
+      "title": "Review an exam",
+      "whatItIs": "Check exam questions, marks, and saved versions.",
+      "whenToUse": "Use this when preparing or reviewing school work.",
+      "steps": [
+        "Choose a school tool.",
+        "Enter the class or lesson details.",
+        "Review the result before sharing it."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.student-mode"
+      ],
+      "quickQuestions": [
+        "How do I use Review an exam?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kagua mtihani",
+      "whatItIs": "Kagua maswali, alama, na matoleo ya mtihani yaliyohifadhiwa.",
+      "whenToUse": "Tumia hapa unapoandaa au kukagua kazi ya shule.",
+      "steps": [
+        "Chagua zana ya shule.",
+        "Weka maelezo ya darasa au somo.",
+        "Kagua matokeo kabla ya kuyashiriki."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.student-mode"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Kagua mtihani?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "School"
+  },
+  "school.student-mode": {
+    "en": {
+      "title": "Student study mode",
+      "whatItIs": "Study with summaries, cards, quizzes, or simple explanations.",
+      "whenToUse": "Use this when preparing or reviewing school work.",
+      "steps": [
+        "Choose a school tool.",
+        "Enter the class or lesson details.",
+        "Review the result before sharing it."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "How do I use Student study mode?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Hali ya kujifunza ya mwanafunzi",
+      "whatItIs": "Jifunze kwa muhtasari, kadi, maswali, au maelezo rahisi.",
+      "whenToUse": "Tumia hapa unapoandaa au kukagua kazi ya shule.",
+      "steps": [
+        "Chagua zana ya shule.",
+        "Weka maelezo ya darasa au somo.",
+        "Kagua matokeo kabla ya kuyashiriki."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Hali ya kujifunza ya mwanafunzi?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "School"
+  },
+  "school.student-progress": {
+    "en": {
+      "title": "Student progress",
+      "whatItIs": "Review saved quiz attempts and learning progress.",
+      "whenToUse": "Use this when preparing or reviewing school work.",
+      "steps": [
+        "Choose a school tool.",
+        "Enter the class or lesson details.",
+        "Review the result before sharing it."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "How do I use Student progress?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Maendeleo ya mwanafunzi",
+      "whatItIs": "Kagua majaribio ya maswali na maendeleo ya kujifunza yaliyohifadhiwa.",
+      "whenToUse": "Tumia hapa unapoandaa au kukagua kazi ya shule.",
+      "steps": [
+        "Chagua zana ya shule.",
+        "Weka maelezo ya darasa au somo.",
+        "Kagua matokeo kabla ya kuyashiriki."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Maendeleo ya mwanafunzi?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "School"
+  },
+  "school.messages": {
+    "en": {
+      "title": "Draft a school message",
+      "whatItIs": "Prepare a draft message for a school audience.",
+      "whenToUse": "Use this when preparing or reviewing school work.",
+      "steps": [
+        "Choose a school tool.",
+        "Enter the class or lesson details.",
+        "Review the result before sharing it."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "How do I use Draft a school message?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Andaa ujumbe wa shule",
+      "whatItIs": "Andaa rasimu ya ujumbe kwa wasomaji wa shule.",
+      "whenToUse": "Tumia hapa unapoandaa au kukagua kazi ya shule.",
+      "steps": [
+        "Chagua zana ya shule.",
+        "Weka maelezo ya darasa au somo.",
+        "Kagua matokeo kabla ya kuyashiriki."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Andaa ujumbe wa shule?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "School"
+  },
+  "school.student-roster": {
+    "en": {
+      "title": "Student roster",
+      "whatItIs": "Manage student names and classes in a school workspace.",
+      "whenToUse": "Use this when preparing or reviewing school work.",
+      "steps": [
+        "Choose a school tool.",
+        "Enter the class or lesson details.",
+        "Review the result before sharing it."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "How do I use Student roster?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Orodha ya wanafunzi",
+      "whatItIs": "Simamia majina na madarasa ya wanafunzi kwenye nafasi ya shule.",
+      "whenToUse": "Tumia hapa unapoandaa au kukagua kazi ya shule.",
+      "steps": [
+        "Chagua zana ya shule.",
+        "Weka maelezo ya darasa au somo.",
+        "Kagua matokeo kabla ya kuyashiriki."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Orodha ya wanafunzi?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "School"
+  },
+  "school.term-end": {
+    "en": {
+      "title": "Term-end removal",
+      "whatItIs": "Set when eligible student records are removed after term end.",
+      "whenToUse": "Use this when preparing or reviewing school work.",
+      "steps": [
+        "Choose a school tool.",
+        "Enter the class or lesson details.",
+        "Review the result before sharing it."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "How do I use Term-end removal?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Uondoaji wa mwisho wa muhula",
+      "whatItIs": "Weka wakati rekodi za wanafunzi wanaostahili zitaondolewa mwisho wa muhula.",
+      "whenToUse": "Tumia hapa unapoandaa au kukagua kazi ya shule.",
+      "steps": [
+        "Chagua zana ya shule.",
+        "Weka maelezo ya darasa au somo.",
+        "Kagua matokeo kabla ya kuyashiriki."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "school.cbc-planner",
+        "school.exams",
+        "school.exam-review"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Uondoaji wa mwisho wa muhula?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "School"
+  },
+  "legal.research": {
+    "en": {
+      "title": "Case research",
+      "whatItIs": "Search judgments and legislation in the shared legal library.",
+      "whenToUse": "Use this to review legal documents or library results.",
+      "steps": [
+        "Choose a legal tool.",
+        "Select the matter and source you need.",
+        "Check each result against the original source."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Check important details against the original source."
+      ],
+      "related": [
+        "legal.contract-review",
+        "legal.matters",
+        "legal.matter-access"
+      ],
+      "quickQuestions": [
+        "How do I use Case research?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Utafiti wa kesi",
+      "whatItIs": "Tafuta hukumu na sheria kwenye maktaba ya pamoja ya kisheria.",
+      "whenToUse": "Tumia hapa kukagua hati za kisheria au matokeo ya maktaba.",
+      "steps": [
+        "Chagua zana ya kisheria.",
+        "Chagua shauri na chanzo unachohitaji.",
+        "Kagua kila matokeo kwa kutumia chanzo cha awali."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Kagua maelezo muhimu kwa kutumia chanzo cha awali."
+      ],
+      "related": [
+        "legal.contract-review",
+        "legal.matters",
+        "legal.matter-access"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Utafiti wa kesi?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Legal"
+  },
+  "legal.contract-review": {
+    "en": {
+      "title": "Contract review",
+      "whatItIs": "Review a contract and see cited passages from its file.",
+      "whenToUse": "Use this to review legal documents or library results.",
+      "steps": [
+        "Choose a legal tool.",
+        "Select the matter and source you need.",
+        "Check each result against the original source."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Check important details against the original source."
+      ],
+      "related": [
+        "legal.research",
+        "legal.matters",
+        "legal.matter-access"
+      ],
+      "quickQuestions": [
+        "How do I use Contract review?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Ukaguzi wa mkataba",
+      "whatItIs": "Kagua mkataba na uone sehemu zilizotajwa kutoka kwenye faili lake.",
+      "whenToUse": "Tumia hapa kukagua hati za kisheria au matokeo ya maktaba.",
+      "steps": [
+        "Chagua zana ya kisheria.",
+        "Chagua shauri na chanzo unachohitaji.",
+        "Kagua kila matokeo kwa kutumia chanzo cha awali."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Kagua maelezo muhimu kwa kutumia chanzo cha awali."
+      ],
+      "related": [
+        "legal.research",
+        "legal.matters",
+        "legal.matter-access"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Ukaguzi wa mkataba?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Legal"
+  },
+  "legal.matters": {
+    "en": {
+      "title": "Matter folders",
+      "whatItIs": "Keep legal files and work in a private matter folder.",
+      "whenToUse": "Use this to review legal documents or library results.",
+      "steps": [
+        "Choose a legal tool.",
+        "Select the matter and source you need.",
+        "Check each result against the original source."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "legal.research",
+        "legal.contract-review",
+        "legal.matter-access"
+      ],
+      "quickQuestions": [
+        "How do I use Matter folders?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Folda za mashauri",
+      "whatItIs": "Weka faili na kazi za kisheria kwenye folda ya siri ya shauri.",
+      "whenToUse": "Tumia hapa kukagua hati za kisheria au matokeo ya maktaba.",
+      "steps": [
+        "Chagua zana ya kisheria.",
+        "Chagua shauri na chanzo unachohitaji.",
+        "Kagua kila matokeo kwa kutumia chanzo cha awali."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "legal.research",
+        "legal.contract-review",
+        "legal.matter-access"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Folda za mashauri?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Legal"
+  },
+  "legal.matter-access": {
+    "en": {
+      "title": "Matter access",
+      "whatItIs": "Choose who can see and manage a matter folder.",
+      "whenToUse": "Use this to review legal documents or library results.",
+      "steps": [
+        "Choose a legal tool.",
+        "Select the matter and source you need.",
+        "Check each result against the original source."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "legal.research",
+        "legal.contract-review",
+        "legal.matters"
+      ],
+      "quickQuestions": [
+        "How do I use Matter access?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Ruhusa za shauri",
+      "whatItIs": "Chagua nani anaweza kuona na kusimamia folda ya shauri.",
+      "whenToUse": "Tumia hapa kukagua hati za kisheria au matokeo ya maktaba.",
+      "steps": [
+        "Chagua zana ya kisheria.",
+        "Chagua shauri na chanzo unachohitaji.",
+        "Kagua kila matokeo kwa kutumia chanzo cha awali."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "legal.research",
+        "legal.contract-review",
+        "legal.matters"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Ruhusa za shauri?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Legal"
+  },
+  "legal.deadlines": {
+    "en": {
+      "title": "Suggest a legal date",
+      "whatItIs": "Save a date shown in a source for separate review.",
+      "whenToUse": "Use this to review legal documents or library results.",
+      "steps": [
+        "Choose a legal tool.",
+        "Select the matter and source you need.",
+        "Check each result against the original source."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Check important details against the original source."
+      ],
+      "related": [
+        "legal.research",
+        "legal.contract-review",
+        "legal.matters"
+      ],
+      "quickQuestions": [
+        "How do I use Suggest a legal date?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Pendekeza tarehe ya kisheria",
+      "whatItIs": "Hifadhi tarehe iliyo kwenye chanzo ili ikaguliwe tofauti.",
+      "whenToUse": "Tumia hapa kukagua hati za kisheria au matokeo ya maktaba.",
+      "steps": [
+        "Chagua zana ya kisheria.",
+        "Chagua shauri na chanzo unachohitaji.",
+        "Kagua kila matokeo kwa kutumia chanzo cha awali."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Kagua maelezo muhimu kwa kutumia chanzo cha awali."
+      ],
+      "related": [
+        "legal.research",
+        "legal.contract-review",
+        "legal.matters"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Pendekeza tarehe ya kisheria?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Legal"
+  },
+  "legal.citation-check": {
+    "en": {
+      "title": "Check citations",
+      "whatItIs": "Look for matching citations in the available legal library.",
+      "whenToUse": "Use this to review legal documents or library results.",
+      "steps": [
+        "Choose a legal tool.",
+        "Select the matter and source you need.",
+        "Check each result against the original source."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Check important details against the original source."
+      ],
+      "related": [
+        "legal.research",
+        "legal.contract-review",
+        "legal.matters"
+      ],
+      "quickQuestions": [
+        "How do I use Check citations?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kagua marejeo",
+      "whatItIs": "Tafuta marejeo yanayolingana kwenye maktaba ya kisheria inayopatikana.",
+      "whenToUse": "Tumia hapa kukagua hati za kisheria au matokeo ya maktaba.",
+      "steps": [
+        "Chagua zana ya kisheria.",
+        "Chagua shauri na chanzo unachohitaji.",
+        "Kagua kila matokeo kwa kutumia chanzo cha awali."
+      ],
+      "tips": [],
+      "watchOut": [
+        "Kagua maelezo muhimu kwa kutumia chanzo cha awali."
+      ],
+      "related": [
+        "legal.research",
+        "legal.contract-review",
+        "legal.matters"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Kagua marejeo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Legal"
+  },
+  "automations.digest": {
+    "en": {
+      "title": "Digest schedule",
+      "whatItIs": "Choose how often and where to receive a work summary.",
+      "whenToUse": "Use this to set up messages or integrations.",
+      "steps": [
+        "Open the automation you want to change.",
+        "Choose its folder, timing, or delivery options.",
+        "Review your choices and select the shown save button."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.library-alerts",
+        "automations.email-in",
+        "automations.api-keys"
+      ],
+      "quickQuestions": [
+        "How do I use Digest schedule?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Ratiba ya muhtasari",
+      "whatItIs": "Chagua mara ngapi na wapi utapokea muhtasari wa kazi.",
+      "whenToUse": "Tumia hapa kuweka ujumbe au miunganisho ya huduma.",
+      "steps": [
+        "Fungua otomatiki unayotaka kubadilisha.",
+        "Chagua folda, muda, au njia ya kutuma.",
+        "Kagua chaguo zako na uchague kitufe cha kuhifadhi kinachoonyeshwa."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.library-alerts",
+        "automations.email-in",
+        "automations.api-keys"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Ratiba ya muhtasari?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Automations"
+  },
+  "automations.library-alerts": {
+    "en": {
+      "title": "Library change alerts",
+      "whatItIs": "Follow a public document group for update alerts.",
+      "whenToUse": "Use this to set up messages or integrations.",
+      "steps": [
+        "Open the automation you want to change.",
+        "Choose its folder, timing, or delivery options.",
+        "Review your choices and select the shown save button."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.email-in",
+        "automations.api-keys"
+      ],
+      "quickQuestions": [
+        "How do I use Library change alerts?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Arifa za mabadiliko ya maktaba",
+      "whatItIs": "Fuatilia kundi la hati za umma ili upokee arifa za mabadiliko.",
+      "whenToUse": "Tumia hapa kuweka ujumbe au miunganisho ya huduma.",
+      "steps": [
+        "Fungua otomatiki unayotaka kubadilisha.",
+        "Chagua folda, muda, au njia ya kutuma.",
+        "Kagua chaguo zako na uchague kitufe cha kuhifadhi kinachoonyeshwa."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.email-in",
+        "automations.api-keys"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Arifa za mabadiliko ya maktaba?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Automations"
+  },
+  "automations.email-in": {
+    "en": {
+      "title": "Email files into a folder",
+      "whatItIs": "Receive allowed email attachments in a chosen folder.",
+      "whenToUse": "Use this to set up messages or integrations.",
+      "steps": [
+        "Open the automation you want to change.",
+        "Choose its folder, timing, or delivery options.",
+        "Review your choices and select the shown save button."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.api-keys"
+      ],
+      "quickQuestions": [
+        "How do I use Email files into a folder?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Tuma faili kwa barua pepe",
+      "whatItIs": "Pokea viambatisho vya barua pepe vilivyoruhusiwa kwenye folda uliyochagua.",
+      "whenToUse": "Tumia hapa kuweka ujumbe au miunganisho ya huduma.",
+      "steps": [
+        "Fungua otomatiki unayotaka kubadilisha.",
+        "Chagua folda, muda, au njia ya kutuma.",
+        "Kagua chaguo zako na uchague kitufe cha kuhifadhi kinachoonyeshwa."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.api-keys"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Tuma faili kwa barua pepe?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Automations"
+  },
+  "automations.api-keys": {
+    "en": {
+      "title": "API keys",
+      "whatItIs": "Create or revoke keys for approved integrations.",
+      "whenToUse": "Use this to set up messages or integrations.",
+      "steps": [
+        "Open the automation you want to change.",
+        "Choose its folder, timing, or delivery options.",
+        "Review your choices and select the shown save button."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "How do I use API keys?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Funguo za API",
+      "whatItIs": "Unda au batilisha funguo za miunganisho iliyoidhinishwa.",
+      "whenToUse": "Tumia hapa kuweka ujumbe au miunganisho ya huduma.",
+      "steps": [
+        "Fungua otomatiki unayotaka kubadilisha.",
+        "Chagua folda, muda, au njia ya kutuma.",
+        "Kagua chaguo zako na uchague kitufe cha kuhifadhi kinachoonyeshwa."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Funguo za API?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Automations"
+  },
+  "automations.webhooks": {
+    "en": {
+      "title": "Outbound webhooks",
+      "whatItIs": "Send selected DocuMind events to another service.",
+      "whenToUse": "Use this to set up messages or integrations.",
+      "steps": [
+        "Open the automation you want to change.",
+        "Choose its folder, timing, or delivery options.",
+        "Review your choices and select the shown save button."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "How do I use Outbound webhooks?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Webhooks zinazotoka",
+      "whatItIs": "Tuma matukio uliyochagua ya DocuMind kwa huduma nyingine.",
+      "whenToUse": "Tumia hapa kuweka ujumbe au miunganisho ya huduma.",
+      "steps": [
+        "Fungua otomatiki unayotaka kubadilisha.",
+        "Chagua folda, muda, au njia ya kutuma.",
+        "Kagua chaguo zako na uchague kitufe cha kuhifadhi kinachoonyeshwa."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Webhooks zinazotoka?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Automations"
+  },
+  "automations.document-suggestions": {
+    "en": {
+      "title": "Document suggestions",
+      "whatItIs": "Review suggested document types and folders.",
+      "whenToUse": "Use this to set up messages or integrations.",
+      "steps": [
+        "Open the automation you want to change.",
+        "Choose its folder, timing, or delivery options.",
+        "Review your choices and select the shown save button."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "How do I use Document suggestions?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Mapendekezo ya hati",
+      "whatItIs": "Kagua mapendekezo ya aina za hati na folda.",
+      "whenToUse": "Tumia hapa kuweka ujumbe au miunganisho ya huduma.",
+      "steps": [
+        "Fungua otomatiki unayotaka kubadilisha.",
+        "Chagua folda, muda, au njia ya kutuma.",
+        "Kagua chaguo zako na uchague kitufe cha kuhifadhi kinachoonyeshwa."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Mapendekezo ya hati?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Automations"
+  },
+  "automations.auto-file": {
+    "en": {
+      "title": "Automatic filing",
+      "whatItIs": "Allow matching documents to enter a chosen folder automatically.",
+      "whenToUse": "Use this to set up messages or integrations.",
+      "steps": [
+        "Open the automation you want to change.",
+        "Choose its folder, timing, or delivery options.",
+        "Review your choices and select the shown save button."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "How do I use Automatic filing?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Upangaji wa kiotomatiki",
+      "whatItIs": "Ruhusu hati zinazolingana kuwekwa moja kwa moja kwenye folda uliyochagua.",
+      "whenToUse": "Tumia hapa kuweka ujumbe au miunganisho ya huduma.",
+      "steps": [
+        "Fungua otomatiki unayotaka kubadilisha.",
+        "Chagua folda, muda, au njia ya kutuma.",
+        "Kagua chaguo zako na uchague kitufe cha kuhifadhi kinachoonyeshwa."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Upangaji wa kiotomatiki?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Automations"
+  },
+  "automations.usage": {
+    "en": {
+      "title": "Organization usage",
+      "whatItIs": "Review documents, questions, OCR pages, and messages used.",
+      "whenToUse": "Use this to set up messages or integrations.",
+      "steps": [
+        "Open the automation you want to change.",
+        "Choose its folder, timing, or delivery options.",
+        "Review your choices and select the shown save button."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "How do I use Organization usage?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Matumizi ya shirika",
+      "whatItIs": "Kagua hati, maswali, kurasa za OCR, na ujumbe uliotumika.",
+      "whenToUse": "Tumia hapa kuweka ujumbe au miunganisho ya huduma.",
+      "steps": [
+        "Fungua otomatiki unayotaka kubadilisha.",
+        "Chagua folda, muda, au njia ya kutuma.",
+        "Kagua chaguo zako na uchague kitufe cha kuhifadhi kinachoonyeshwa."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "automations.digest",
+        "automations.library-alerts",
+        "automations.email-in"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Matumizi ya shirika?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Automations"
+  },
+  "account.settings": {
+    "en": {
+      "title": "Account settings",
+      "whatItIs": "Manage account preferences and find service information.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.profile",
+        "account.answer-language"
+      ],
+      "quickQuestions": [
+        "How do I use Account settings?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Mipangilio ya akaunti",
+      "whatItIs": "Simamia mapendeleo ya akaunti na upate maelezo ya huduma.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.profile",
+        "account.answer-language"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Mipangilio ya akaunti?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "account.profile": {
+    "en": {
+      "title": "Signed-in account",
+      "whatItIs": "Check the name and email on your account.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.answer-language"
+      ],
+      "quickQuestions": [
+        "How do I use Signed-in account?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Akaunti iliyoingia",
+      "whatItIs": "Kagua jina na barua pepe kwenye akaunti yako.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.answer-language"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Akaunti iliyoingia?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "account.answer-language": {
+    "en": {
+      "title": "Answer language",
+      "whatItIs": "Choose the language used for answers.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "How do I use Answer language?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Lugha ya majibu",
+      "whatItIs": "Chagua lugha itakayotumiwa kwenye majibu.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Lugha ya majibu?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "whatsapp.link": {
+    "en": {
+      "title": "Link WhatsApp",
+      "whatItIs": "Link your number to use approved WhatsApp features.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "How do I use Link WhatsApp?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Unganisha WhatsApp",
+      "whatItIs": "Unganisha nambari yako kutumia huduma za WhatsApp zilizoidhinishwa.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Unganisha WhatsApp?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "privacy.data-rights": {
+    "en": {
+      "title": "Your data choices",
+      "whatItIs": "Find ways to review, export, or request removal of data.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "How do I use Your data choices?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Chaguo zako za data",
+      "whatItIs": "Tafuta njia za kukagua, kupakua, au kuomba kuondolewa kwa data.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Chaguo zako za data?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "privacy.data-processing": {
+    "en": {
+      "title": "Data processing",
+      "whatItIs": "See which service providers process information and why.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "How do I use Data processing?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Uchakataji wa data",
+      "whatItIs": "Angalia watoa huduma wanaochakata maelezo na sababu zake.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Uchakataji wa data?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "privacy.export": {
+    "en": {
+      "title": "Download your data",
+      "whatItIs": "Request a copy of your personal account data.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "How do I use Download your data?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Pakua data yako",
+      "whatItIs": "Omba nakala ya data ya akaunti yako binafsi.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Pakua data yako?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "privacy.account-deletion": {
+    "en": {
+      "title": "Delete your account",
+      "whatItIs": "Request removal of your account and personal workspace data.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "How do I use Delete your account?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Futa akaunti yako",
+      "whatItIs": "Omba kuondolewa kwa akaunti na data ya nafasi yako binafsi.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Futa akaunti yako?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "policies.terms": {
+    "en": {
+      "title": "Terms of service",
+      "whatItIs": "Read the rules for using DocuMind.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "How do I use Terms of service?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Masharti ya huduma",
+      "whatItIs": "Soma masharti ya kutumia DocuMind.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Masharti ya huduma?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "policies.privacy": {
+    "en": {
+      "title": "Privacy notice",
+      "whatItIs": "Read how DocuMind uses and stores information.",
+      "whenToUse": "Use this to manage account and information choices.",
+      "steps": [
+        "Open the account or privacy section.",
+        "Review the information and choices shown.",
+        "Choose the action you need and follow its message."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "How do I use Privacy notice?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Notisi ya faragha",
+      "whatItIs": "Soma jinsi DocuMind hutumia na kuhifadhi maelezo.",
+      "whenToUse": "Tumia hapa kusimamia akaunti na chaguo za maelezo yako.",
+      "steps": [
+        "Fungua sehemu ya akaunti au faragha.",
+        "Kagua maelezo na chaguo zinazoonyeshwa.",
+        "Chagua kitendo unachohitaji na ufuate ujumbe wake."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "notices.consent",
+        "account.settings",
+        "account.profile"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Notisi ya faragha?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Account and privacy"
+  },
+  "admin.overview": {
+    "en": {
+      "title": "Platform overview",
+      "whatItIs": "Review platform accounts, access, and payment activity.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.members",
+        "admin.activity",
+        "admin.plans"
+      ],
+      "quickQuestions": [
+        "How do I use Platform overview?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Muhtasari wa mfumo",
+      "whatItIs": "Kagua akaunti, ruhusa, na shughuli za malipo za mfumo.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.members",
+        "admin.activity",
+        "admin.plans"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Muhtasari wa mfumo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.members": {
+    "en": {
+      "title": "Platform members",
+      "whatItIs": "Review accounts and manage platform access.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.activity",
+        "admin.plans"
+      ],
+      "quickQuestions": [
+        "How do I use Platform members?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Wanachama wa mfumo",
+      "whatItIs": "Kagua akaunti na simamia ruhusa za mfumo.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.activity",
+        "admin.plans"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Wanachama wa mfumo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.activity": {
+    "en": {
+      "title": "Platform activity",
+      "whatItIs": "Review recent account, document, chat, and payment events.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.plans"
+      ],
+      "quickQuestions": [
+        "How do I use Platform activity?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Shughuli za mfumo",
+      "whatItIs": "Kagua matukio ya hivi karibuni ya akaunti, hati, mazungumzo, na malipo.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.plans"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Shughuli za mfumo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.plans": {
+    "en": {
+      "title": "Subscription plans",
+      "whatItIs": "Create plans and set their prices and limits.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Subscription plans?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Mipango ya usajili",
+      "whatItIs": "Unda mipango na uweke bei na vikomo vyake.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Mipango ya usajili?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.institution-invoices": {
+    "en": {
+      "title": "Institution invoices",
+      "whatItIs": "Issue invoices and record bank or cheque payments.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Institution invoices?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Ankara za taasisi",
+      "whatItIs": "Toa ankara na rekodi malipo ya benki au hundi.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Ankara za taasisi?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.costs": {
+    "en": {
+      "title": "Organization costs",
+      "whatItIs": "Compare estimated service costs with recorded revenue.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Organization costs?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Gharama za mashirika",
+      "whatItIs": "Linganisha makadirio ya gharama na mapato yaliyorekodiwa.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Gharama za mashirika?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.subscriptions": {
+    "en": {
+      "title": "Subscriptions",
+      "whatItIs": "Review active and previous subscription periods.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Subscriptions?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Usajili",
+      "whatItIs": "Kagua vipindi vya sasa na vya awali vya usajili.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Usajili?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.payments": {
+    "en": {
+      "title": "M-Pesa payments",
+      "whatItIs": "Review payment requests and recorded receipts.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use M-Pesa payments?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Malipo ya M-Pesa",
+      "whatItIs": "Kagua maombi ya malipo na risiti zilizorekodiwa.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Malipo ya M-Pesa?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.recovery": {
+    "en": {
+      "title": "Payment recovery review",
+      "whatItIs": "Review payment claims before granting or denying access.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Payment recovery review?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kagua ufuatiliaji wa malipo",
+      "whatItIs": "Kagua madai ya malipo kabla ya kutoa au kukataa ruhusa.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Kagua ufuatiliaji wa malipo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.jobs": {
+    "en": {
+      "title": "Background jobs",
+      "whatItIs": "Review file processing and other queued work.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Background jobs?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kazi za nyuma",
+      "whatItIs": "Kagua uchakataji wa faili na kazi nyingine zinazosubiri.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Kazi za nyuma?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.library": {
+    "en": {
+      "title": "Shared public library",
+      "whatItIs": "Manage official documents and their saved versions.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Shared public library?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Maktaba ya umma ya pamoja",
+      "whatItIs": "Simamia hati rasmi na matoleo yake yaliyohifadhiwa.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Maktaba ya umma ya pamoja?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.answer-reports": {
+    "en": {
+      "title": "Reported answers",
+      "whatItIs": "Review answers that members reported for checking.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Reported answers?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Majibu yaliyoripotiwa",
+      "whatItIs": "Kagua majibu ambayo wanachama wameripoti yakaguliwe.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Majibu yaliyoripotiwa?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "policies.hub": {
+    "en": {
+      "title": "Policies Hub",
+      "whatItIs": "Find DocuMind terms and policies in English or Kiswahili.",
+      "whenToUse": "Use it to understand how the app works and handles data.",
+      "steps": ["Choose a policy from a group or search.", "Use EN or SW to change language.", "Open version history to review an earlier copy."],
+      "tips": [],
+      "watchOut": ["Policy drafts are marked until an advocate reviews them."],
+      "related": ["policies.data-rights"],
+      "quickQuestions": ["Where are the privacy terms?", "How do I change language?", "Can I print a policy?"]
+    },
+    "sw": {
+      "title": "Kitovu cha Sera",
+      "whatItIs": "Pata masharti na sera za DocuMind kwa Kiingereza au Kiswahili.",
+      "whenToUse": "Tumia kuelewa programu na matumizi ya data.",
+      "steps": ["Chagua sera kwenye kundi au utafute.", "Tumia EN au SW kubadilisha lugha.", "Fungua historia kuona nakala ya zamani."],
+      "tips": [],
+      "watchOut": ["Rasimu huwekewa alama hadi wakili azikague."],
+      "related": ["policies.data-rights"],
+      "quickQuestions": ["Masharti ya faragha yako wapi?", "Ninabadilishaje lugha?", "Naweza kuchapisha sera?"]
+    },
+    "area": "Policies"
+  },
+  "policies.data-rights": {
+    "en": {
+      "title": "Data Rights",
+      "whatItIs": "Learn how to export your data or request deletion.",
+      "whenToUse": "Use it when you need a copy or want to remove information.",
+      "steps": ["Open Account settings.", "Request an export or account deletion.", "Check request progress in the same section."],
+      "tips": [],
+      "watchOut": ["Some records may stay for a lawful reason."],
+      "related": ["policies.hub", "policies.privacy"],
+      "quickQuestions": ["How do I download my data?", "How do I delete a file?", "How can I contact the ODPC?"]
+    },
+    "sw": {
+      "title": "Haki za Data",
+      "whatItIs": "Jifunze kupakua data yako au kuomba ifutwe.",
+      "whenToUse": "Tumia unapohitaji nakala au kuondoa taarifa.",
+      "steps": ["Fungua Mipangilio ya Akaunti.", "Omba kupakua au kufuta akaunti.", "Kagua maendeleo kwenye sehemu hiyo."],
+      "tips": [],
+      "watchOut": ["Baadhi ya rekodi zinaweza kubaki kwa sababu halali."],
+      "related": ["policies.hub", "policies.privacy"],
+      "quickQuestions": ["Napakuaje data yangu?", "Ninafutaje hati?", "Nawasilianaje na ODPC?"]
+    },
+    "area": "Policies"
+  },
+  "admin.security": {
+    "en": {
+      "title": "Administrator security",
+      "whatItIs": "Set up an authenticator that can reset a forgotten administrator password. It is not needed to sign in.",
+      "whenToUse": "Use this if you want a recovery option for a forgotten administrator password.",
+      "steps": [
+        "Open Administrator security.",
+        "Choose Set up recovery authenticator and follow the steps.",
+        "If you forget your password, choose Forgot admin password? on the admin sign-in form."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Administrator security?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Usalama wa msimamizi",
+      "whatItIs": "Weka programu ya uthibitishaji inayoweza kuweka upya nenosiri la msimamizi likisahaulika. Haihitajiki kuingia.",
+      "whenToUse": "Tumia ikiwa unataka njia ya kurejesha nenosiri la msimamizi likisahaulika.",
+      "steps": [
+        "Fungua Usalama wa msimamizi.",
+        "Chagua Weka programu ya kurejesha nenosiri na ufuate hatua.",
+        "Ukisahau nenosiri, chagua Umesahau nenosiri la msimamizi? kwenye ukurasa wa kuingia."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Usalama wa msimamizi?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.audit": {
+    "en": {
+      "title": "Platform audit log",
+      "whatItIs": "Review recorded administrator and privacy actions.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Platform audit log?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Rekodi ya ukaguzi wa mfumo",
+      "whatItIs": "Kagua vitendo vya wasimamizi na faragha vilivyorekodiwa.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Rekodi ya ukaguzi wa mfumo?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.payroll-rates": {
+    "en": {
+      "title": "Payroll rules",
+      "whatItIs": "Enter sourced pay rates used by the payroll checker.",
+      "whenToUse": "Use this when managing the DocuMind platform.",
+      "steps": [
+        "Choose an administration section.",
+        "Review the records or settings shown.",
+        "Check your changes before confirming them."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "How do I use Payroll rules?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kanuni za mishahara",
+      "whatItIs": "Weka viwango vya malipo vyenye chanzo kwa kikagua mishahara.",
+      "whenToUse": "Tumia hapa unaposimamia mfumo wa DocuMind.",
+      "steps": [
+        "Chagua sehemu ya usimamizi.",
+        "Kagua rekodi au mipangilio inayoonyeshwa.",
+        "Kagua mabadiliko kabla ya kuyathibitisha."
+      ],
+      "tips": [],
+      "watchOut": [],
+      "related": [
+        "admin.overview",
+        "admin.members",
+        "admin.activity"
+      ],
+      "quickQuestions": [
+        "Nitatumiaje Kanuni za mishahara?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  },
+  "admin.language-glossary": {
+    "en": {
+      "title": "Language glossary",
+      "whatItIs": "This list keeps approved English and Kiswahili terms consistent.",
+      "whenToUse": "Use it when adding or correcting a shared translation term.",
+      "steps": [
+        "Enter the English term.",
+        "Enter its approved Kiswahili term.",
+        "Choose the closest topic.",
+        "Add a note if translators need context.",
+        "Select Add term or Save."
+      ],
+      "tips": [],
+      "watchOut": ["Only add terms approved for your organization."],
+      "related": ["admin.overview", "translate.tool"],
+      "quickQuestions": [
+        "How do I use Language glossary?",
+        "What should I check first?",
+        "Where can I find the result?"
+      ]
+    },
+    "sw": {
+      "title": "Kamusi ya lugha",
+      "whatItIs": "Orodha hii huweka maneno ya Kiingereza na Kiswahili sawa.",
+      "whenToUse": "Tumia kuongeza au kusahihisha neno la tafsiri.",
+      "steps": [
+        "Andika neno la Kiingereza.",
+        "Andika neno lake la Kiswahili lililoidhinishwa.",
+        "Chagua mada inayofaa zaidi.",
+        "Ongeza dokezo ikiwa muktadha unahitajika.",
+        "Chagua Add term au Save."
+      ],
+      "tips": [],
+      "watchOut": ["Ongeza tu maneno yaliyoidhinishwa na shirika lako."],
+      "related": ["admin.overview", "translate.tool"],
+      "quickQuestions": [
+        "Nitatumiaje Kamusi ya lugha?",
+        "Nianze kwa kuangalia nini?",
+        "Matokeo yanapatikana wapi?"
+      ]
+    },
+    "area": "Admin"
+  }
+}

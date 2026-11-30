@@ -1,4 +1,5 @@
 from io import BytesIO
+import pytest
 from PIL import Image
 from app.services.chunking import chunk_pages
 from app.services.file_validation import validate_upload
@@ -36,8 +37,10 @@ def test_reject_invalid_pdf():
     else:
         assert False
 
-def test_four_digit_password_is_valid():
-    assert UserRegister(full_name='Example User', email='a@example.com', password='1234')
+def test_password_shorter_than_eight_is_rejected():
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        UserRegister(full_name='Example User', email='a@example.com', password='1234')
 
 def test_password_shorter_than_four_is_rejected():
     from pydantic import ValidationError

@@ -1,6 +1,6 @@
 # Help content and section guide
 
-The approved Phase 13 audit contains 93 topics. The full section list is in [HELP_SECTION_AUDIT.md](HELP_SECTION_AUDIT.md). Stable IDs and English and Kiswahili entries are in [help_registry.json](../shared/help_registry.json), the single source used by both frontend and backend. The Help Center groups each topic by area and links to the policy pages.
+The approved Phase 13 audit contains 93 topics. The full section list is in [HELP_SECTION_AUDIT.md](HELP_SECTION_AUDIT.md). Stable IDs and English and Kiswahili entries are in [help_registry.json](../shared/help_registry.json), the source used by both frontend and backend. A packaged copy is stored in [backend/app/data/help_registry.json](../backend/app/data/help_registry.json) because the backend deploys from its own service root; `npm run check:help` verifies the copies stay identical. The Help Center groups each topic by area and links to the policy pages.
 
 ## Adding a section
 

@@ -21,7 +21,7 @@ services:
       - key: HELP_DAILY_IP_LIMIT
         value: "200"
       - key: FRONTEND_ORIGIN
-        value: https://docuai-jet.vercel.app
+        value: https://docuai-ljxe.vercel.app
       - key: PRIVACY_EXPORT_MAX_MB
         value: "500"
       - key: CLOUDINARY_CLOUD_NAME

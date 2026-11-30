@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     HELP_DAILY_USER_LIMIT: int = Field(default=50, ge=1, le=10000)
     HELP_DAILY_IP_LIMIT: int = Field(default=200, ge=1, le=100000)
     FRONTEND_ORIGIN: str = Field(
-        default='https://docuai-jet.vercel.app',
+        default='https://docuai-ljxe.vercel.app',
         validation_alias=AliasChoices('FRONTEND_ORIGIN', 'FRONTEND_URL'),
     )
     FRONTEND_ORIGINS: str = ''

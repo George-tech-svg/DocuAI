@@ -38,7 +38,7 @@ function RateEditor({rate,token,onSaved}:{rate:Rate;token:string;onSaved:()=>voi
 
 export default function BusinessToolsPage({token,isAdmin,onBack}:{token:string;isAdmin:boolean;onBack:()=>void}){
   const [tool,setTool]=useState<Tool>('kra_notice');const [folders,setFolders]=useState<Folder[]>([]);const [organizations,setOrganizations]=useState<Org[]>([]);const [folderId,setFolderId]=useState('');const [docs,setDocs]=useState<Doc[]>([]);const [documentId,setDocumentId]=useState('');const [vaultItems,setVaultItems]=useState<VaultItem[]>([]);const [receipts,setReceipts]=useState<Receipt[]>([]);
-  const [result,setResult]=useState<ToolResult|null>(null);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);const [uploading,setUploading]=useState(false);const [draftReply,setDraftReply]=useState('');const [haveItems,setHaveItems]=useState<string[]>([]);const [vaultMatches,setVaultMatches]=useState<Record<string,string>>({});
+  const [result,setResult]=useState<ToolResult|null>(null);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);const [refreshing,setRefreshing]=useState(false);const [uploading,setUploading]=useState(false);const [draftReply,setDraftReply]=useState('');const [haveItems,setHaveItems]=useState<string[]>([]);const [vaultMatches,setVaultMatches]=useState<Record<string,string>>({});
   const [vaultName,setVaultName]=useState('Saved company papers');const [vaultOrg,setVaultOrg]=useState('');const [vaultCategory,setVaultCategory]=useState(vaultCategories[0]);const [vaultExpiry,setVaultExpiry]=useState('');
   const [payrollResult,setPayrollResult]=useState<any>(null);const [rates,setRates]=useState<Rate[]>([]);const [newRate,setNewRate]=useState({code:'',display_name:'',rate_value:'',rate_kind:'percentage',tolerance_amount:'0',effective_from:'',effective_to:'',source_url:'',notes:''});
   const selectedFolder=folders.find(item=>item.id===folderId);const vaultFolders=folders.filter(item=>item.kind==='company_vault');const toolFolders=folders;
@@ -46,6 +46,29 @@ export default function BusinessToolsPage({token,isAdmin,onBack}:{token:string;i
   async function loadDocs(id=folderId){if(!id){setDocs([]);return;}try{const list=await request<{items:Doc[]}>(`/knowledge-bases/${id}/documents`,token);setDocs(list.items);if(documentId&&!list.items.some(d=>d.id===documentId))setDocumentId('');}catch(e){setError(getErrorMessage(e));}}
   async function loadReceipts(){try{setReceipts((await request<{items:Receipt[]}>('/tools/receipts',token)).items);}catch(e){setError(getErrorMessage(e));}}
   async function loadRates(){if(!isAdmin)return;try{setRates((await request<{items:Rate[]}>('/admin/tools/payroll-rates',token)).items);}catch(e){setError(getErrorMessage(e));}}
+  async function refreshPage(){
+    setRefreshing(true);setError('');setNotice('');
+    try{
+      const [folderResult,organizationResult,vaultResult,receiptResult,rateResult]=await Promise.all([
+        request<{items:Folder[]}>('/knowledge-bases',token),
+        request<Org[]>('/organizations',token).catch(()=>[] as Org[]),
+        request<{items:VaultItem[]}>('/tools/vault/items',token),
+        request<{items:Receipt[]}>('/tools/receipts',token),
+        isAdmin?request<{items:Rate[]}>('/admin/tools/payroll-rates',token):Promise.resolve({items:[] as Rate[]}),
+      ]);
+      setFolders(folderResult.items);setOrganizations(organizationResult);setVaultItems(vaultResult.items);setReceipts(receiptResult.items);setRates(rateResult.items);
+      const candidates=tool==='vault'?folderResult.items.filter(item=>item.kind==='company_vault'):folderResult.items;
+      const current=candidates.find(item=>item.id===folderId)??candidates[0];
+      setFolderId(current?.id??'');
+      if(current){
+        const documentList=await request<{items:Doc[]}>(`/knowledge-bases/${current.id}/documents`,token);
+        setDocs(documentList.items);
+        if(documentId&&!documentList.items.some(item=>item.id===documentId))setDocumentId('');
+      }else{setDocs([]);setDocumentId('');}
+      setNotice('Files and tool data refreshed.');
+    }catch(e){setError(getErrorMessage(e));}
+    finally{setRefreshing(false);}
+  }
   useEffect(()=>{void loadFolders().catch(e=>setError(getErrorMessage(e)));void loadReceipts();void loadRates();},[token]);
   useEffect(()=>{void loadDocs();},[folderId]);
   useEffect(()=>{if(tool==='vault'&&!vaultFolders.some(folder=>folder.id===folderId))setFolderId(vaultFolders[0]?.id??'');},[tool,vaultFolders.map(x=>x.id).join(','),folderId]);
@@ -65,7 +88,7 @@ export default function BusinessToolsPage({token,isAdmin,onBack}:{token:string;i
   const requirements=[...(result?.output?.eligibility_requirements??[]).map((x:any,i:number)=>({key:`eligibility-${i}`,item:x})),...(result?.output?.mandatory_documents??[]).map((x:any,i:number)=>({key:`document-${i}`,item:x}))];
   const missingRequirements=requirements.filter(({key})=>!haveItems.includes(key)&&!vaultMatches[key]);
 
-  return <main className="business-tools-page"><header className="business-tools-header"><button className="legal-back" type="button" onClick={onBack}><ArrowLeft size={17}/> Back to folders</button><div><span className="eyebrow">BUSINESS TOOLS</span><div className="help-section-heading"><h1><Briefcase/> Tools</h1><HelpLink helpId={tool === 'kra_notice' ? "tools.kra-notice" : tool === 'tender' ? "tools.tender-checker" : tool === 'receipt' ? "tools.receipts" : tool === 'vault' ? "tools.vault" : "tools.payroll"}/></div><p>Check letters, tenders, receipts, and pay calculations using your files.</p></div><button className="admin-secondary" onClick={()=>{void loadFolders();void loadReceipts();void loadRates();}}><RefreshCw size={15}/> Refresh</button></header>
+  return <main className="business-tools-page"><header className="business-tools-header"><button className="legal-back" type="button" onClick={onBack}><ArrowLeft size={17}/> Back to folders</button><div><span className="eyebrow">BUSINESS TOOLS</span><div className="help-section-heading"><h1><Briefcase/> Tools</h1><HelpLink helpId={tool === 'kra_notice' ? "tools.kra-notice" : tool === 'tender' ? "tools.tender-checker" : tool === 'receipt' ? "tools.receipts" : tool === 'vault' ? "tools.vault" : "tools.payroll"}/></div><p>Check letters, tenders, receipts, and pay calculations using your files.</p></div><button className="admin-secondary" onClick={()=>void refreshPage()} disabled={refreshing}><RefreshCw size={15}/> {refreshing?'Refreshing…':'Refresh'}</button></header>
     <div className="business-tool-tabs" role="tablist" aria-label="Business tools">{(['kra_notice','tender','vault','receipt','payroll'] as Tool[]).map(item=><button role="tab" aria-selected={tool===item} className={tool===item?'selected':''} key={item} onClick={()=>toggleTool(item)}>{labels[item]}</button>)}</div>
     <p className="business-info-banner"><ShieldCheck size={17}/><span>Check every result against the original file and official sources. Suggestions are saved only after you confirm them.</span></p>
     {error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="billing-message" role="status">{notice}</p>}

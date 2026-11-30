@@ -22,7 +22,7 @@ allowed_origins = {
 }
 # Keep the production Vercel origin available even when an environment value
 # is missing or stale. Additional preview origins remain configurable.
-allowed_origins.add('https://docuai-jet.vercel.app')
+allowed_origins.add('https://docuai-ljxe.vercel.app')
 api.include_router(api_router, prefix=get_settings().API_V1_PREFIX)
 
 @api.middleware('http')

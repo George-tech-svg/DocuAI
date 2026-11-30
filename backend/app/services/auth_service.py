@@ -23,7 +23,7 @@ def register_user(db: Session, data: UserRegister):
     """Create a new user with a safely hashed password."""
     existing = db.scalar(select(User).where(User.email == data.email.lower()))
     if existing:
-        raise EmailAlreadyRegisteredError('google' if existing.password_hash is None else 'password')
+        raise EmailAlreadyRegisteredError('google' if getattr(existing, 'password_hash', None) is None else 'password')
     user = User(full_name=data.full_name, email=data.email.lower(), password_hash=hash_password(data.password))
     db.add(user)
     try:

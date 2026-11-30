@@ -17,6 +17,11 @@ def _norm(text: str) -> str:
 
 def parse_event_date(value: str) -> datetime | None:
     """Parse a model date only in strict ISO format; date-only values use noon UTC."""
+    if isinstance(value, str) and len(value) == 10 and value[4] == '-' and value[7] == '-':
+        try:
+            return datetime.combine(date.fromisoformat(value), time(hour=12), timezone.utc)
+        except (ValueError, TypeError):
+            return None
     try:
         parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
         return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed.astimezone(timezone.utc)

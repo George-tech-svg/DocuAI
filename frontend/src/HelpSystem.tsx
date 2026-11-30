@@ -181,6 +181,11 @@ function HelpAssistantDialog({ triggerRef }: { triggerRef: React.RefObject<HTMLE
   const dragStart = useRef<number | null>(null);
   const close = useCallback(() => closeAssistant(), [closeAssistant]);
   const mobileSheet = window.matchMedia("(max-width: 767px)").matches;
+  useEffect(() => {
+    setMessages([]);
+    setQuestion("");
+    setError("");
+  }, [activeHelpId, language]);
   useDialogBehavior(assistantOpen && !assistantMinimized, close, dialogRef, triggerRef, mobileSheet);
   useEffect(() => {
     const viewport = window.visualViewport;

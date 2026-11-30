@@ -139,6 +139,12 @@ _add("POST", "/api/v1/language", " /glossary", _admin, "Glossary administration 
 _add("PUT", "/api/v1/language", " /glossary/{term_id}", _admin, "Glossary administration requires admin_user.")
 _add("DELETE", "/api/v1/language", " /glossary/{term_id}", _admin, "Glossary administration requires admin_user.")
 
+_add("GET", "/api/v1/policies", "<root> /{slug} /{slug}/versions", _public, "Returns published policy text and versions, with no account-specific records.")
+_add("GET", "/api/v1/policies", "/acceptance/status", _user, "Requires current_user and reports only that user's outstanding policy acceptances.")
+_add("POST", "/api/v1/policies", "/accept", _user, "Requires current_user and records acceptance for current published policies only.")
+_add("GET", "/api/v1/policies/admin", " /documents /acceptance-counts", _admin, "Policy administration requires admin_user.")
+_add("POST", "/api/v1/policies/admin", " /{slug}/versions", _admin, "Policy publishing requires admin_user and a valid new version.")
+
 
 def _dependency_names(dependant):
     names = set()

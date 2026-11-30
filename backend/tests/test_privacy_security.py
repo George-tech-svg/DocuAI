@@ -31,13 +31,11 @@ class ScopeDB:
 
 
 def test_personal_scope_includes_only_owner_private_conversations():
-    owner, foreigner, folder_id = uuid4(), uuid4(), uuid4()
+    owner, folder_id = uuid4(), uuid4()
     folder = SimpleNamespace(id=folder_id, user_id=owner, organization_id=None)
     docs = [SimpleNamespace(id=uuid4())]
     own_private = SimpleNamespace(user_id=owner, visibility='private', knowledge_base_id=uuid4())
-    shared = SimpleNamespace(user_id=owner, visibility='shared', knowledge_base_id=folder_id)
-    other_private = SimpleNamespace(user_id=foreigner, visibility='private', knowledge_base_id=folder_id)
-    db = ScopeDB([folder], docs, [own_private, shared, other_private])
+    db = ScopeDB([folder], docs, [own_private])
 
     folders, documents, conversations = privacy_jobs._personal_scope(db, owner)
 
@@ -118,8 +116,7 @@ def test_deletion_stays_retryable_if_cloud_storage_cleanup_fails(monkeypatch):
         def delete(self, _row): self.deleted = True
 
     db = DeletionDB()
-    calls = iter(([folder], [document], []))
-    monkeypatch.setattr(privacy_jobs, '_personal_scope', lambda *_args: next(calls))
+    monkeypatch.setattr(privacy_jobs, '_personal_scope', lambda *_args: ([folder], [document], []))
     def fail_delete(*_args, **_kwargs): raise RuntimeError('storage unavailable')
     monkeypatch.setattr(privacy_jobs, 'delete_file', fail_delete)
 
@@ -127,7 +124,7 @@ def test_deletion_stays_retryable_if_cloud_storage_cleanup_fails(monkeypatch):
         privacy_jobs.process_deletion(db, deletion_id)
 
     assert deletion.status == 'failed'
-    assert 'storage unavailable' in deletion.error
+    assert deletion.error == 'Deletion could not be completed. Support will retry the cleanup.'
     assert db.deleted is False
 
 

@@ -66,9 +66,13 @@ def test_register_identifies_a_google_only_email_for_ui_guidance():
 
 
 def test_auth_api_routes_are_registered_in_the_application_router():
-    from app.api.v1.router import api_router
+    from app.main import api
 
-    routes = {(route.path, method) for route in api_router.routes for method in getattr(route, 'methods', set())}
+    routes = {
+        (path.removeprefix('/api/v1'), method.upper())
+        for path, route in api.openapi()['paths'].items()
+        for method in route
+    }
     expected = {
         ('/auth/register', 'POST'),
         ('/auth/login', 'POST'),
