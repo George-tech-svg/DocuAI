@@ -72,3 +72,25 @@ def test_trusted_answer_retries_once_then_uses_exact_fallback(monkeypatch):
     assert calls == [False, True]
     assert valid is False
     assert answer == 'I could not find a reliable answer in your documents.'
+
+
+def test_file_chat_keeps_conversational_answer_instead_of_replacing_it_with_fallback(monkeypatch):
+    calls = []
+    response = 'This curriculum teaches the skills used to build and run server software.'
+
+    async def fake_answer(*args, **kwargs):
+        calls.append(kwargs.get('allow_general_knowledge', False))
+        return response
+
+    provider = types.ModuleType('app.services.llm')
+    provider.answer_question = fake_answer
+    monkeypatch.setitem(sys.modules, 'app.services.llm', provider)
+    trusted_answers = importlib.import_module('app.services.trusted_answers')
+    monkeypatch.setattr(trusted_answers, 'answer_question', fake_answer)
+    answer, valid = asyncio.run(trusted_answers.trusted_answer(
+        'What is this course about?', 'Curriculum topics include APIs and deployment.',
+        ['Curriculum topics include APIs and deployment.'], language='en',
+        allow_general_knowledge=True))
+    assert calls == [True]
+    assert answer == response
+    assert valid is False
