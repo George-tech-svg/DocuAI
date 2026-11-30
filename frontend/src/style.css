@@ -1752,11 +1752,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .composer { gap: 5px; }
 }
 
-/* Slow ocean-like color movement behind the conversation. */
+/* Forest-and-meadow wallpaper photo by Iris Yan on Unsplash:
+   https://unsplash.com/photos/a-grassy-field-with-trees-in-the-background-v9-sPix8WqI */
 .shell > main > .chat {
-  background: linear-gradient(128deg, #c6e5eb 0%, #d7f0eb 25%, #b7dce9 52%, #d8eee8 76%, #c3e1eb 100%);
-  background-size: 260% 260%;
-  animation: ocean-current 30s ease-in-out infinite alternate;
+  background-color: #49624b;
+  background-image: linear-gradient(180deg, #11291b33 0%, #11291b24 55%, #11291b4d 100%), url("/chat-wallpaper.webp");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 .bubble.assistant {
   padding: 16px 18px 20px;
@@ -1771,14 +1774,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: #315f7c;
   color: #fff;
 }
-@keyframes ocean-current {
-  0% { background-position: 0% 45%; }
-  50% { background-position: 100% 55%; }
-  100% { background-position: 5% 50%; }
-}
 @media (max-width: 700px) {
   .bubble.assistant { padding: 14px 14px 18px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shell > main > .chat { animation: none; background-position: 50% 50%; }
 }
