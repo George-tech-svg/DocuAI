@@ -10,6 +10,7 @@ ALLOWED = {
     '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.heic': 'image/heic',
 }
+MAX_PDF_PAGES = 5_000
 
 def _valid_signature(suffix: str, content: bytes) -> bool:
     if suffix == '.pdf': return content.startswith(b'%PDF-')
@@ -53,11 +54,14 @@ def _check_pdf_safety(content: bytes):
     try:
         from pypdf import PdfReader
         from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject
-        reader = PdfReader(BytesIO(content), strict=True)
+        # Accept common producer quirks such as repaired cross-reference
+        # tables; pypdf still resolves the structure before safety scanning.
+        reader = PdfReader(BytesIO(content), strict=False)
         if reader.is_encrypted:
             raise ValueError('Password-protected PDFs are not supported.')
-        if len(reader.pages) > 1000:
-            raise ValueError('This PDF contains too many pages to process safely.')
+        page_count = len(reader.pages)
+        if page_count > MAX_PDF_PAGES:
+            raise ValueError(f'This PDF has {page_count:,} pages; the current safe limit is {MAX_PDF_PAGES:,}.')
         blocked = {'/JavaScript','/JS','/Launch','/EmbeddedFiles','/RichMedia','/XFA','/OpenAction','/AA'}
         stack = [reader.trailer]
         seen = set()

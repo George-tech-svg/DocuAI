@@ -99,7 +99,7 @@ services:
       - key: UPLOAD_IP_RATE_PER_HOUR
         value: "60"
       - key: MAX_UPLOAD_MB
-        value: "10"
+        value: "20"
       - key: MAX_EXTRACTED_CHARS
         value: "5000000"
       - key: JOB_POLL_SECONDS

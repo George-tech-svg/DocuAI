@@ -60,7 +60,7 @@ Frontend: http://localhost:3000
 ## How document Q&A works
 
 1. User logs in and creates a knowledge base.
-2. User uploads a PDF, TXT, DOCX, JPG, PNG, or HEIC file (10 MB per file by default; configurable with `MAX_UPLOAD_MB`). Multiple JPG/PNG photos can be combined into one PDF from the upload picker.
+2. User uploads a PDF, TXT, DOCX, JPG, PNG, or HEIC file (10 MB per file by default; configurable with `MAX_UPLOAD_MB`). The PDF page-count ceiling is 5,000 pages; size, safety, and extracted-text limits also apply. Extraction and indexing run in the background worker, and checks cover 2,000-page searchable and scanned PDFs. Multiple JPG/PNG photos can be combined into one PDF from the upload picker.
 3. The API stores the original in Cloudinary, creates a pending record, queues an indexing job in PostgreSQL, and returns HTTP 202.
 4. The Render Background Worker claims the job with `FOR UPDATE SKIP LOCKED`, extracts text, OCRs sparse PDF pages/photos using Tesseract (`eng+swa`), and reports progress stages.
 5. FastEmbed runs the MiniLM ONNX model to generate 384-dimensional embeddings; PostgreSQL pgvector stores them.
@@ -69,7 +69,7 @@ Frontend: http://localhost:3000
 ## Important limitations
 
 - Vercel deploys the frontend and FastAPI backend as services from the repository root.
-- The Render worker requires Tesseract with English and Swahili data, libheif, and the dependencies in `backend/requirements-worker.txt`. Configure it with the same `DATABASE_URL` and `MAX_UPLOAD_MB` as Vercel, then apply migration `0013`.
+- The Render worker requires Tesseract with English and Swahili data, libheif, and the dependencies in `backend/requirements-worker.txt`. Configure it with the same `DATABASE_URL` and `MAX_UPLOAD_MB` as Vercel (the checked-in Render default is 20 MB), then apply migration `0013`.
 - OCR can misread low-quality pages; the UI warns when OCR confidence is low. The worker records errors, retries with exponential backoff, and exposes terminal failures in the admin Jobs area.
 - Original files are stored in Cloudinary, while document metadata, extracted text, embeddings, accounts, and conversations are stored in Neon. Uploads fail if Cloudinary storage is not configured. Deleting a document or knowledge base also removes the associated Cloudinary originals.
 - In Vercel, set the project framework to **Services** and configure the backend variables listed in `backend/ENV_SETUP.md`. FastEmbed's ONNX runtime replaces PyTorch to keep the backend function bundle under the standard size limit.

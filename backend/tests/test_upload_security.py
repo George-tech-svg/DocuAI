@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from pypdf import PdfWriter
 from pypdf.generic import NameObject, TextStringObject
 
-from app.services.file_validation import validate_upload
+from app.services.file_validation import MAX_PDF_PAGES, validate_upload
 
 
 def test_rejects_docx_with_path_traversal():
@@ -53,3 +53,17 @@ def test_reports_password_protection_for_pdf_instead_of_generic_damage_message()
     writer.write(data)
     with pytest.raises(HTTPException, match='Password-protected PDFs are not supported'):
         validate_upload('protected.pdf', data.getvalue(), 10)
+
+
+def test_accepts_a_two_thousand_page_pdf_for_background_processing():
+    writer = PdfWriter()
+    for _ in range(2_000):
+        writer.add_blank_page(width=72, height=72)
+    data = BytesIO()
+    writer.write(data)
+
+    name, mime = validate_upload('legal-bundle.pdf', data.getvalue(), 20)
+
+    assert name == 'legal-bundle.pdf'
+    assert mime == 'application/pdf'
+    assert MAX_PDF_PAGES >= 2_000
