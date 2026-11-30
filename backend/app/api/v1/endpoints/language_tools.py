@@ -170,6 +170,8 @@ def list_glossary(_admin: User = Depends(admin_user), db: Session = Depends(get_
 
 @router.post('/glossary', status_code=201)
 def create_glossary_term(data: GlossaryInput, _admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    if not data.en.strip() or not data.sw.strip():
+        raise HTTPException(422, 'Both English and Kiswahili terms are required.')
     row = LanguageGlossary(**data.model_dump())
     db.add(row)
     db.commit()

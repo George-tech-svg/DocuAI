@@ -1562,16 +1562,17 @@ export default function App() {
         className={isMobileSidebarOpen ? "mobile-sidebar-open" : ""}
         style={{ "--sidebar-width": `${Math.min(sidebarWidth, sidebarWidthLimit())}px` } as CSSProperties}
       >
-        <div className="brand">
-          <BookOpen /> DocuMind <span>AI</span>
+        <div className="sidebar-brand-row">
+          <div className="brand"><BookOpen /> DocuMind <span>AI</span></div>
+          <button
+            className="sidebar-close"
+            type="button"
+            aria-label="Close folder sidebar"
+            onClick={() => setIsMobileSidebarOpen(false)}
+          ><X size={20} /></button>
         </div>
-        <button
-          className="sidebar-close"
-          type="button"
-          aria-label="Close folder sidebar"
-          onClick={() => setIsMobileSidebarOpen(false)}
-        ><X size={20} /></button>
 
+        <div className="sidebar-scroll-area">
         <div className="sidebar-section-heading"><div className="smalltitle">FOLDERS</div><HelpLink helpId="workspace.folders"/></div>
         <div className="sidebar-shortcuts">
           <button type="button" className="sidebar-library-link" onClick={() => { setActivePage("library"); setIsMobileSidebarOpen(false); }} title="Public documents"><BookOpen size={17}/><span>Public documents</span></button>
@@ -1761,6 +1762,7 @@ export default function App() {
             );
           })}
         </nav>
+        </div>
 
         <div className="sidebottom">
           <details className="sidebar-more">

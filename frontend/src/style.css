@@ -178,16 +178,21 @@ body { overflow: hidden; }
 }
 
 .shell { display: flex; width: 100%; height: 100dvh; min-height: 0; overflow: hidden; background: #4a90e2; }
-aside { flex: 0 0 var(--sidebar-width, 285px); width: var(--sidebar-width, 285px); min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; background: #f0f3eb; border-right: 1px solid #d1dfd2; padding: 26px 18px; display: flex; flex-direction: column; gap: 18px; }
+aside { flex: 0 0 var(--sidebar-width, 285px); width: var(--sidebar-width, 285px); min-height: 0; overflow: hidden; background: #f0f3eb; border-right: 1px solid #d1dfd2; padding: 26px 18px; display: flex; flex-direction: column; gap: 12px; }
 @media (min-width: 901px) {
   .shell > aside { box-sizing: border-box; flex: 0 0 min(var(--sidebar-width, 300px), 36vw); width: min(var(--sidebar-width, 300px), 36vw); max-width: 420px; overflow: hidden; padding: 14px 12px; gap: 10px; }
-  .shell > aside .folder-tree { flex: 1 1 0; width: 100%; min-height: 90px; }
+  .shell > aside .sidebar-scroll-area { width: 100%; }
+  .shell > aside .folder-tree { width: 100%; min-height: 0; }
 }
 .workspace-resizer { position: relative; z-index: 3; flex: 0 0 8px; width: 8px; cursor: col-resize; touch-action: none; background: transparent; }
 .workspace-resizer::after { position: absolute; inset: 0 3px; content: ""; border-radius: 4px; background: #bfd0dc; transition: background 120ms ease; }
 .workspace-resizer:hover::after, .workspace-resizer:focus-visible::after { background: #327fc1; }
 .workspace-resizer:focus-visible { outline: 2px solid #1e6092; outline-offset: -2px; }
+aside .sidebar-brand-row { position: relative; display: flex; flex: 0 0 auto; align-items: center; min-height: 42px; }
 aside .brand { padding: 6px; }
+aside .sidebar-scroll-area { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 0 2px 4px 0; }
+aside .sidebar-scroll-area::-webkit-scrollbar { width: 8px; }
+aside .sidebar-scroll-area::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 8px; background: #b7c4b8; background-clip: padding-box; }
 .smalltitle { font-size: 11px; font-weight: 800; color: #75877a; letter-spacing: 1.4px; margin: 0; }
 .sidebar-section-heading { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
 .sidebar-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
@@ -213,7 +218,7 @@ nav { display: flex; flex-direction: column; gap: 5px; }
 nav button { border: 0; background: transparent; padding: 13px; text-align: left; border-radius: 9px; display: flex; gap: 12px; align-items: center; color: #52695c; }
 nav button:hover { background: #e4ebe1; }
 nav button.selected { background: #d9e9dc; color: #176447; font-weight: 700; }
-.folder-tree { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.folder-tree { flex: 0 0 auto; min-height: 0; overflow: visible; }
 .folder-tree-item { min-width: 0; }
 .folder-tree-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .folder-tree .folder-expand { flex: 0 0 30px; justify-content: center; min-height: 40px; padding: 0; color: #748896; }
@@ -229,7 +234,7 @@ nav button.selected { background: #d9e9dc; color: #176447; font-weight: 700; }
 .folder-file-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-file-row small { flex: 0 0 auto; color: #9a6c45; font-size: 10px; }
 .folder-tree-note { display: block; padding: 6px 5px; color: #7b8b92; font-size: 11px; line-height: 1.4; }
-.sidebottom { margin-top: auto; padding-top: 14px; color: #6d8174; display: block; font-size: 12px; }
+.sidebottom { flex: 0 0 auto; margin-top: auto; padding-top: 10px; border-top: 1px solid #d0d8cc; color: #6d8174; display: block; font-size: 12px; }
 .sidebottom button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px; border: 0; background: #e4ebe1; border-radius: 9px; color: #425c4c; }
 .sidebar-more { width: 100%; }
 .sidebar-more > summary { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 10px; border: 1px solid #cbd8cf; border-radius: 9px; background: #e4ebe1; color: #425c4c; font-size: 14px; font-weight: 650; cursor: pointer; list-style: none; }
@@ -310,7 +315,7 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
   aside { flex: 0 0 auto; width: 100%; max-height: 40dvh; padding: 10px 14px; gap: 7px; }
   aside .brand { font-size: 19px; }
   aside nav { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
-  aside nav.folder-tree { flex: 1 1 auto; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
+  aside nav.folder-tree { flex: 0 0 auto; flex-direction: column; overflow: visible; }
   aside nav button { flex: 0 0 auto; }
   .sidebottom { margin-top: 0; padding-top: 0; }
   main { flex: 1; height: auto; padding: 16px; grid-template-rows: auto auto auto minmax(0, 1fr); }
@@ -565,7 +570,7 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
 }
 
 /* Saved chats, suggested prompts, and the sliding contextual help drawer. */
-.folder-tree { flex: 1 1 auto; min-height: 60px; }
+.folder-tree { flex: 0 0 auto; min-height: 0; overflow: visible; }
 .history-section { flex: 0 1 38%; min-height: 100px; max-height: 270px; display: flex; flex-direction: column; border-top: 1px solid #d4e0e3; padding-top: 10px; }
 .history-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .history-toggle { display: flex; align-items: center; flex: 1; gap: 7px; min-width: 0; padding: 6px 4px; border: 0; background: transparent; color: #71838a; text-align: left; font-size: 10px; font-weight: 800; letter-spacing: 1.15px; }
@@ -643,7 +648,7 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
   .mobile-file-location { display: inline; }
   .mobile-open-files { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 12px; border: 1px solid #b9d0df; border-radius: 9px; background: #e5eff5; color: #315f7d; font-size: 13px; font-weight: 650; }
   .folder-menu-trigger { flex: 1; max-width: none; }
-  .shell > aside .folder-tree { flex: 1 1 auto; min-height: 80px; }
+  .shell > aside .folder-tree { flex: 0 0 auto; min-height: 0; overflow: visible; }
   .shell > aside .history-section { flex: 0 1 34%; min-height: 110px; max-height: 230px; }
 }
 
@@ -729,7 +734,7 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
     height: 100dvh;
     max-height: none;
     overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
     border-right: 1px solid #bfd0dc;
     border-bottom: 0;
@@ -769,7 +774,8 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
   .shell > aside .sidebar-shortcuts { gap: 8px; }
   .shell > aside .sidebar-shortcuts .sidebar-library-link { min-height: 46px; font-size: 12px; }
   .shell > aside .sidebar-folder-controls { flex: 0 0 auto; }
-  .shell > aside .folder-tree { flex: 1 1 0; min-height: 120px; }
+  .shell > aside .sidebar-scroll-area { display: flex; flex: 1 1 auto; width: 100%; min-height: 0; overflow-x: hidden; overflow-y: auto; gap: 10px; }
+  .shell > aside .folder-tree { flex: 0 0 auto; min-height: 0; overflow: visible; }
   .shell > aside .sidebottom { flex: 0 0 auto; margin-top: 0; }
   .shell > aside .newkb { grid-area: auto; }
   .shell > aside .newkb input { height: 42px; }
@@ -782,7 +788,7 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
     min-width: 0;
     max-width: none;
     overflow-x: hidden;
-    overflow-y: auto;
+    overflow-y: visible;
     padding: 0;
   }
   .shell > aside nav button {

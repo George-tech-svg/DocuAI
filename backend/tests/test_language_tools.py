@@ -6,9 +6,9 @@ import pytest
 from fastapi import HTTPException
 
 from app.api.v1.endpoints import language_tools as endpoint
-from app.schemas.language_tools import LanguageRunCreate
+from app.schemas.language_tools import GlossaryInput, LanguageRunCreate
 from app.services.language_tools import group_pages, number_date_warnings
-from app.models.entities import Job, TranslationRun
+from app.models.entities import Job, LanguageGlossary, TranslationRun
 
 
 def test_page_order_is_sorted_and_chunks_on_same_page_are_joined():
@@ -22,6 +22,7 @@ def test_post_check_flags_missing_numbers_and_dates():
     translation = 'Notisi KRA-908 ya tarehe 12/01/2026. Lipa KSh 4,500.00 chini ya kifungu 12A.'
     assert number_date_warnings(source, translation) == []
     assert '4,500.00' in number_date_warnings(source, 'KRA-908 12/01/2026 section 12A')
+    assert '12A' in number_date_warnings(source, 'KRA-908 12/01/2026 KSh 4,500.00')
 
 
 class FakeDB:
@@ -112,3 +113,23 @@ def test_long_document_uses_durable_worker_job_without_inline_model_call(monkeyp
     assert result.status == 'queued'
     assert result.progress == 0
     assert any(isinstance(row, Job) and row.type == 'translate_document' for row in db.added)
+
+
+def test_seeded_glossary_placeholders_can_be_filled_but_new_terms_must_be_complete():
+    placeholder = LanguageGlossary(id=uuid4(), en='', sw='', domain='tax')
+    db = FakeDB()
+    db.get = lambda model, identity: placeholder
+    endpoint.update_glossary_term(
+        placeholder.id,
+        GlossaryInput(en='tax assessment', sw='tathmini ya kodi', domain='tax'),
+        _admin=SimpleNamespace(), db=db,
+    )
+    assert placeholder.en == 'tax assessment'
+    assert placeholder.sw == 'tathmini ya kodi'
+
+    with pytest.raises(HTTPException) as error:
+        endpoint.create_glossary_term(
+            GlossaryInput(en='', sw='', domain='legal'),
+            _admin=SimpleNamespace(), db=FakeDB(),
+        )
+    assert error.value.status_code == 422

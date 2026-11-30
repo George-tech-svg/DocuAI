@@ -15,7 +15,7 @@ from app.services.ai_provider import get_ai_provider
 from app.services.language import detect_language
 
 DISCLAIMER = 'Machine translation. Not an official or certified translation. For legal, court or government use, ask a certified translator.'
-NUMBER_DATE_RE = re.compile(r'(?<![\w])(?:\d{1,4}(?:[.,/]\d{1,4})*(?:%|\s?(?:KES|KSh|USD))?|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,12}\s+\d{2,4})(?![\w])', re.I)
+NUMBER_DATE_RE = re.compile(r'(?<![\w])\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,12}\s+\d{2,4}(?![\w])|(?<![\w])(?:[A-Z]{1,12}[-/]?)?\d{1,4}(?:[.,/]\d{1,4})*[A-Z]{0,4}(?:%|\s?(?:KES|KSh|USD))?(?![\w])', re.I)
 SYSTEM_PROMPT = (
     'You translate or summarise source text between English and Kiswahili. Use only the supplied text. '
     'For translation, preserve every sentence and keep headings, lists, table structure, page order, names, '
@@ -43,10 +43,10 @@ def group_pages(chunks: list[tuple[int | None, str]], page_from: int | None = No
 
 
 def number_date_warnings(source: str, translated: str) -> list[str]:
-    translated_values = set(NUMBER_DATE_RE.findall(translated))
+    translated_values = {value.casefold() for value in NUMBER_DATE_RE.findall(translated)}
     missing = []
     for value in dict.fromkeys(NUMBER_DATE_RE.findall(source)):
-        if value not in translated_values:
+        if value.casefold() not in translated_values:
             missing.append(value)
     return missing
 

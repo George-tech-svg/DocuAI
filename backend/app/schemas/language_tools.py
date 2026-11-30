@@ -36,7 +36,9 @@ class LanguageRunResponse(BaseModel):
 
 
 class GlossaryInput(BaseModel):
-    en: str = Field(min_length=1, max_length=240)
-    sw: str = Field(min_length=1, max_length=240)
+    # Empty values are allowed while admins fill the four seeded placeholder
+    # rows. The create endpoint still requires both terms.
+    en: str = Field(max_length=240)
+    sw: str = Field(max_length=240)
     domain: Literal['general', 'tax', 'legal', 'school', 'business'] = 'general'
     notes: str | None = Field(default=None, max_length=2000)
