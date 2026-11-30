@@ -55,6 +55,36 @@ def test_reports_password_protection_for_pdf_instead_of_generic_damage_message()
         validate_upload('protected.pdf', data.getvalue(), 10)
 
 
+def test_accepts_a_standard_c2pa_content_credentials_manifest():
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    writer.add_attachment('Content Credentials', b'\x00\x00\x00\x04jumb')
+    spec = writer.root_object['/Names']['/EmbeddedFiles']['/Names'][1].get_object()
+    spec[NameObject('/AFRelationship')] = NameObject('/C2PA_Manifest')
+    spec[NameObject('/Subtype')] = TextStringObject('application/c2pa')
+    stream = spec['/EF']['/F'].get_object()
+    stream[NameObject('/Type')] = NameObject('/EmbeddedFile')
+    stream[NameObject('/Subtype')] = TextStringObject('application/c2pa')
+    data = BytesIO()
+    writer.write(data)
+
+    name, mime = validate_upload('content-credentials.pdf', data.getvalue(), 10)
+
+    assert name == 'content-credentials.pdf'
+    assert mime == 'application/pdf'
+
+
+def test_still_rejects_non_c2pa_embedded_pdf_files():
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    writer.add_attachment('evidence.exe', b'not executable, still an attachment')
+    data = BytesIO()
+    writer.write(data)
+
+    with pytest.raises(HTTPException, match='embedded file other than Content Credentials'):
+        validate_upload('attached-file.pdf', data.getvalue(), 10)
+
+
 def test_accepts_a_two_thousand_page_pdf_for_background_processing():
     writer = PdfWriter()
     for _ in range(2_000):

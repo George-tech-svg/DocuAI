@@ -62,7 +62,7 @@ def _check_pdf_safety(content: bytes):
         page_count = len(reader.pages)
         if page_count > MAX_PDF_PAGES:
             raise ValueError(f'This PDF has {page_count:,} pages; the current safe limit is {MAX_PDF_PAGES:,}.')
-        blocked = {'/JavaScript','/JS','/Launch','/EmbeddedFiles','/RichMedia','/XFA','/OpenAction','/AA'}
+        blocked = {'/JavaScript','/JS','/Launch','/RichMedia','/XFA','/OpenAction','/AA'}
         stack = [reader.trailer]
         seen = set()
         checked = 0
@@ -79,6 +79,11 @@ def _check_pdf_safety(content: bytes):
             if isinstance(item, DictionaryObject):
                 if any(str(key) in blocked for key in item.keys()):
                     raise ValueError('This PDF contains active content or embedded files that are not supported.')
+                if (str(item.get('/Type')) == '/Filespec' or '/EF' in item) and not _is_c2pa_manifest_file(item):
+                    raise ValueError('This PDF contains an embedded file other than Content Credentials, which is not supported.')
+                if (str(item.get('/Type')) == '/EmbeddedFile'
+                        and str(item.get('/Subtype')).lstrip('/') != 'application/c2pa'):
+                    raise ValueError('This PDF contains an embedded file other than Content Credentials, which is not supported.')
                 stack.extend(item.values())
             elif isinstance(item, ArrayObject):
                 stack.extend(item)
@@ -86,6 +91,28 @@ def _check_pdf_safety(content: bytes):
         raise
     except Exception as exc:
         raise ValueError('This PDF is damaged, invalid, or uses an unsupported feature.') from exc
+
+
+def _is_c2pa_manifest_file(spec) -> bool:
+    """Allow only the standardized C2PA manifest file embedded in a PDF."""
+    from pypdf.generic import DictionaryObject
+
+    if (str(spec.get('/AFRelationship')) != '/C2PA_Manifest'
+            or str(spec.get('/Subtype')).lstrip('/') != 'application/c2pa'):
+        return False
+    embedded = spec.get('/EF')
+    if not isinstance(embedded, DictionaryObject):
+        return False
+    streams = []
+    for key in ('/F', '/UF'):
+        reference = embedded.get(key)
+        if reference is None:
+            continue
+        stream = reference.get_object() if hasattr(reference, 'get_object') else reference
+        if str(stream.get('/Subtype')).lstrip('/') != 'application/c2pa':
+            return False
+        streams.append(stream)
+    return bool(streams)
 
 def _check_text(content: bytes):
     try:
