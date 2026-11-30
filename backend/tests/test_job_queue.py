@@ -91,3 +91,21 @@ def test_final_job_failure_becomes_terminal_and_does_not_retry():
     assert outcome == 'failed'
     assert job.status == 'failed'
     assert job.last_error == 'The document is damaged.'
+
+
+def test_permanent_job_failure_becomes_terminal_before_retry_limit():
+    now = datetime.now(timezone.utc)
+    job = SimpleNamespace(
+        id='job-4', payload={}, status='running', attempts=1, max_attempts=4,
+        locked_by='worker-a', locked_at=now, last_error=None, updated_at=now,
+        run_after=now,
+    )
+    db = FakeDb(job)
+
+    outcome = job_queue.fail_job(
+        db, job.id, 'worker-a', 'No readable text was found.', now, retryable=False,
+    )
+
+    assert outcome == 'failed'
+    assert job.status == 'failed'
+    assert job.last_error == 'No readable text was found.'

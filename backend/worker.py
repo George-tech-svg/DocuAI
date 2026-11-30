@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 from sqlalchemy.orm import sessionmaker
 from app.db.session import get_engine
 from app.models.entities import Document, Job, KnowledgeBase, User
-from app.services.document_service import process_upload
+from app.services.document_service import process_upload, UnreadableDocumentError
 from app.services.job_queue import claim_next_job, complete_job, fail_job, heartbeat, enqueue_extract_events, enqueue_reminder_minute, enqueue_digest_minute, enqueue_operational_minute, enqueue_cloudinary_reconciliation
 from app.services.storage import download_file
 from app.core.config import get_settings, max_upload_mb
@@ -29,8 +29,10 @@ MAX_BYTES = max_upload_mb() * 1_000_000
 
 
 def safe_job_error(error: Exception) -> str:
+    if isinstance(error, UnreadableDocumentError):
+        return error.public_message
     if isinstance(error, ValueError):
-        return 'The file could not be read. Check that it is a supported, undamaged document.'
+        return 'This file is invalid or uses an unsupported format. Check it and try another supported file.'
     if isinstance(error, RuntimeError):
         return 'Document processing could not be completed. Please retry or contact support.'
     return 'We could not process this file. Please check that it is valid and try again.'
@@ -273,7 +275,8 @@ def process_one() -> bool:
         safe_error = safe_job_error(exc)
         logger.exception('Job %s failed: %s', job_id, safe_error)
         with SessionLocal() as db:
-            result = fail_job(db, job_id, WORKER_ID, safe_error)
+            result = fail_job(db, job_id, WORKER_ID, safe_error,
+                              retryable=not isinstance(exc, UnreadableDocumentError))
             payload = job.payload if isinstance(job.payload, dict) else {}
             failed_document_id = payload.get('document_id')
             if result == 'failed' and job.type == 'index_document' and failed_document_id:

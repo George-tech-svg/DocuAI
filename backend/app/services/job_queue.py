@@ -156,7 +156,8 @@ def complete_job(db: Session, job_id: UUID, worker_id: str) -> None:
     db.commit()
 
 
-def fail_job(db: Session, job_id: UUID, worker_id: str, safe_error: str, now: datetime | None = None) -> str:
+def fail_job(db: Session, job_id: UUID, worker_id: str, safe_error: str, now: datetime | None = None,
+             retryable: bool = True) -> str:
     now = now or datetime.now(timezone.utc)
     job = db.scalar(select(Job).where(Job.id == job_id, Job.locked_by == worker_id, Job.status == 'running'))
     if not job:
@@ -166,7 +167,7 @@ def fail_job(db: Session, job_id: UUID, worker_id: str, safe_error: str, now: da
     job.locked_at = None
     job.locked_by = None
     job.updated_at = now
-    if job.attempts >= job.max_attempts:
+    if not retryable or job.attempts >= job.max_attempts:
         job.status = 'failed'
         _set_document_failure(db, job, job.last_error)
         outcome = 'failed'

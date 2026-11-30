@@ -24,6 +24,13 @@ logger = logging.getLogger(__name__)
 class OCRQuotaExceeded(RuntimeError):
     pass
 
+class UnreadableDocumentError(ValueError):
+    """An intact upload that cannot produce text should not retry unchanged."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.public_message = message
+
 def owned_kb(db, user_id, kb_id, action='read'):
     """Compatibility wrapper delegating personal/org access to central policy."""
     kb = db.get(KnowledgeBase, kb_id)
@@ -109,8 +116,8 @@ def process_upload(db: Session, user_id, kb_id, filename: str, data: bytes, docu
         chunks = chunk_pages(pages)
         if not chunks:
             if extracted['ocr_failures']:
-                raise ValueError(extracted.get('ocr_error') or 'We could not read text from this file. Try a clearer PDF or image, or use a text-based document.')
-            raise ValueError('No readable text was found in this file. Please check the document and try again.')
+                raise UnreadableDocumentError(extracted.get('ocr_error') or 'We could not read text from this file. Try a clearer PDF or image, or use a text-based document.')
+            raise UnreadableDocumentError('No readable text was found in this file. Please try a clearer scan or photo, or upload a text-based document.')
         logger.info('Document %s: created %s text chunk(s).', processing_document_id, len(chunks))
         stage_started = perf_counter()
         logger.info('Document %s: generating embeddings in batches.', processing_document_id)

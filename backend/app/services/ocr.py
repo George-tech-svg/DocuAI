@@ -14,20 +14,39 @@ MIN_PAGE_TEXT_CHARS = 30
 def _ocr_image(image) -> tuple[str, float | None]:
     import pytesseract
     from pytesseract import Output
+    from PIL import ImageOps, ImageEnhance
 
-    result = pytesseract.image_to_data(image, lang=OCR_LANGUAGE, output_type=Output.DICT)
-    words: list[str] = []
-    confidences: list[float] = []
-    for word, raw_confidence in zip(result.get('text', []), result.get('conf', [])):
-        word = word.strip()
-        try:
-            confidence = float(raw_confidence)
-        except (TypeError, ValueError):
-            continue
-        if word and confidence >= 0:
-            words.append(word)
-            confidences.append(confidence)
-    return ' '.join(words), mean(confidences) if confidences else None
+    def recognize(candidate, config=''):
+        result = pytesseract.image_to_data(
+            candidate, lang=OCR_LANGUAGE, config=config, output_type=Output.DICT,
+        )
+        words: list[str] = []
+        confidences: list[float] = []
+        for word, raw_confidence in zip(result.get('text', []), result.get('conf', [])):
+            word = word.strip()
+            try:
+                confidence = float(raw_confidence)
+            except (TypeError, ValueError):
+                continue
+            if word and confidence >= 0:
+                words.append(word)
+                confidences.append(confidence)
+        return ' '.join(words), mean(confidences) if confidences else None
+
+    text, confidence = recognize(image)
+    if text:
+        return text, confidence
+
+    # Phone photos and chat-app images are often compressed or low contrast.
+    # Retry once with a clearer grayscale rendering and a text-block layout.
+    enhanced = ImageOps.autocontrast(image.convert('L'))
+    enhanced = ImageEnhance.Sharpness(enhanced).enhance(1.5)
+    if max(enhanced.size) < 2400:
+        scale = min(2.0, 2400 / max(enhanced.size))
+        enhanced = enhanced.resize(
+            (max(1, round(enhanced.width * scale)), max(1, round(enhanced.height * scale))),
+        )
+    return recognize(enhanced, config='--psm 6')
 
 
 def _open_image(content: bytes, suffix: str):

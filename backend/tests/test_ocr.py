@@ -37,6 +37,27 @@ def test_bad_scanned_page_is_recorded_without_raising(monkeypatch):
     assert result['pages'] == [(1, ''), (2, 'Second page text')]
 
 
+def test_image_ocr_retries_low_contrast_photo_with_enhancement(monkeypatch):
+    from PIL import Image
+
+    calls = []
+
+    def image_to_data(image, **kwargs):
+        calls.append((image.mode, kwargs.get('config', '')))
+        if len(calls) == 1:
+            return {'text': [''], 'conf': ['-1']}
+        return {'text': ['Visible', 'text'], 'conf': ['86', '92']}
+
+    monkeypatch.setitem(sys.modules, 'pytesseract', SimpleNamespace(
+        Output=SimpleNamespace(DICT='dict'), image_to_data=image_to_data,
+    ))
+    text, confidence = ocr._ocr_image(Image.new('RGB', (80, 60), 'white'))
+
+    assert text == 'Visible text'
+    assert confidence == 89
+    assert calls == [('RGB', ''), ('L', '--psm 6')]
+
+
 def test_extracts_all_pages_from_a_two_thousand_page_text_pdf(monkeypatch):
     import pypdf
 

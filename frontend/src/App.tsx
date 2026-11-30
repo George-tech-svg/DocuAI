@@ -86,7 +86,7 @@ const IDLE_LOGOUT_MS = 15 * 60 * 1000;
 function friendlyProcessingError(reason: string | null): string {
   const normalized = (reason ?? "").toLowerCase();
   if (normalized.includes("could not read text") || normalized.includes("no readable text")) {
-    return "We could not read the text clearly. Try a clearer scan or photo, or upload a text-based document.";
+    return "We could not read any text in this file. For a photo, make sure the writing is in focus, large enough, and well lit. You can also upload a text-based document.";
   }
   if (normalized.includes("too large") || normalized.includes("maximum") || normalized.includes("characters")) {
     return "This file is too large to process. Choose a smaller supported file.";
