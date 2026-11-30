@@ -8,6 +8,9 @@ from fastapi import HTTPException
 ALLOWED = {
     '.pdf': 'application/pdf', '.txt': 'text/plain',
     '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.csv': 'text/csv', '.md': 'text/markdown', '.json': 'application/json', '.html': 'text/html',
     '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.heic': 'image/heic',
 }
 MAX_PDF_PAGES = 5_000
@@ -17,10 +20,10 @@ def _valid_signature(suffix: str, content: bytes) -> bool:
     if suffix in {'.jpg', '.jpeg'}: return content.startswith(b'\xff\xd8\xff')
     if suffix == '.png': return content.startswith(b'\x89PNG\r\n\x1a\n')
     if suffix == '.heic': return len(content) >= 12 and content[4:8] == b'ftyp' and content[8:12] in {b'heic', b'heix', b'hevc', b'hevx', b'mif1', b'msf1'}
-    if suffix == '.docx': return content.startswith(b'PK\x03\x04')
+    if suffix in {'.docx', '.pptx', '.xlsx'}: return content.startswith(b'PK\x03\x04')
     return True
 
-def _check_docx_container(content: bytes, max_mb: int):
+def _check_office_container(content: bytes, max_mb: int, required_file: str, label: str):
     try:
         with zipfile.ZipFile(BytesIO(content)) as archive:
             entries = archive.infolist()
@@ -43,12 +46,25 @@ def _check_docx_container(content: bytes, max_mb: int):
                 if name.lower().endswith('vbaproject.bin'):
                     raise ValueError('Macro-enabled Word files are not supported.')
             names = {entry.filename for entry in entries}
-            if '[Content_Types].xml' not in names or 'word/document.xml' not in names:
-                raise ValueError('This is not a valid Word document.')
+            if '[Content_Types].xml' not in names or required_file not in names:
+                raise ValueError(f'This is not a valid {label} document.')
             if archive.testzip() is not None:
                 raise ValueError('The Word document archive is damaged.')
     except (zipfile.BadZipFile, OSError, RuntimeError) as exc:
-        raise ValueError('The Word document archive is damaged or invalid.') from exc
+        raise ValueError(f'The {label} document archive is damaged or invalid.') from exc
+
+
+def validate_upload_metadata(filename: str, size_bytes: int, max_mb: int):
+    """Validate the name and declared size before accepting a direct upload."""
+    name = Path((filename or '').replace(chr(92), '/')).name
+    suffix = Path(name).suffix.lower()
+    if not name or len(name) > 255 or suffix not in ALLOWED:
+        raise HTTPException(400, 'Unsupported file type. Use PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG, PNG, or HEIC.')
+    if size_bytes <= 0:
+        raise HTTPException(400, 'File is empty')
+    if size_bytes > max_mb * 1_000_000:
+        raise HTTPException(413, f'File is too large. Maximum size is {max_mb}MB.')
+    return name, ALLOWED[suffix], suffix
 
 def _check_pdf_safety(content: bytes):
     try:
@@ -151,33 +167,30 @@ def validate_stored_upload(filename: str, content: bytes, max_mb: int):
     """
     name = Path((filename or '').replace(chr(92), '/')).name
     suffix = Path(name).suffix.lower()
-    if not name or len(name) > 255 or suffix not in ALLOWED:
-        raise HTTPException(400, 'Invalid file type. Please upload a PDF, TXT, DOCX, JPG, PNG, or HEIC file.')
-    if not content:
-        raise HTTPException(400, 'File is empty')
-    if len(content) > max_mb * 1_000_000:
-        raise HTTPException(413, f'File is too large. Maximum size is {max_mb}MB.')
+    name, mime, suffix = validate_upload_metadata(name, len(content), max_mb)
     if not _valid_signature(suffix, content):
         raise HTTPException(400, 'The file contents do not match the selected file type. Please choose a valid supported document or image.')
-    return name, ALLOWED[suffix]
+    return name, mime
+
+
+def validate_upload_quick(filename: str, content: bytes, max_mb: int):
+    """Check cheap upload invariants before storage; deep scans run in the worker."""
+    name, mime, suffix = validate_upload_metadata(filename, len(content), max_mb)
+    if not _valid_signature(suffix, content):
+        raise HTTPException(400, 'The file contents do not match the selected file type. Please choose a valid supported document or image.')
+    return name, mime
 
 
 def validate_upload(filename: str, content: bytes, max_mb: int):
     """Check filename, extension, file size, and basic file signatures."""
-    name = Path((filename or '').replace(chr(92), '/')).name
+    name, mime = validate_upload_quick(filename, content, max_mb)
     suffix = Path(name).suffix.lower()
-    if not name or len(name) > 255 or suffix not in ALLOWED:
-        raise HTTPException(400, 'Invalid file type. Please upload a PDF, TXT, DOCX, JPG, PNG, or HEIC file.')
-    if not content:
-        raise HTTPException(400, 'File is empty')
-    if len(content) > max_mb * 1_000_000:
-        raise HTTPException(413, f'File is too large. Maximum size is {max_mb}MB.')
-    if not _valid_signature(suffix, content):
-        raise HTTPException(400, 'The file contents do not match the selected file type. Please choose a valid supported document or image.')
     try:
-        if suffix == '.docx': _check_docx_container(content, max_mb)
+        if suffix == '.docx': _check_office_container(content, max_mb, 'word/document.xml', 'Word')
+        elif suffix == '.pptx': _check_office_container(content, max_mb, 'ppt/presentation.xml', 'PowerPoint')
+        elif suffix == '.xlsx': _check_office_container(content, max_mb, 'xl/workbook.xml', 'Excel')
         elif suffix == '.pdf': _check_pdf_safety(content)
-        elif suffix == '.txt': _check_text(content)
+        elif suffix in {'.txt', '.csv', '.md', '.json', '.html'}: _check_text(content)
         elif suffix in {'.jpg', '.jpeg', '.png', '.heic'}: _check_image_dimensions(content, suffix)
     except ValueError as exc:
         # PDF checks have actionable, user-safe reasons (password protection,
@@ -185,4 +198,4 @@ def validate_upload(filename: str, content: bytes, max_mb: int):
         # every rejection into the same generic "damaged" message.
         detail = str(exc) if suffix == '.pdf' else 'The file is damaged or uses an unsupported format.'
         raise HTTPException(400, detail) from exc
-    return (name, ALLOWED[suffix])
+    return name, mime

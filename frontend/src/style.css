@@ -141,6 +141,9 @@ main { display: grid; grid-template-rows: minmax(0, 1fr); flex: 1 1 0; width: 0;
 .icon-button { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; border: 0; border-radius: 50%; background: #dce6e9; color: #36596f; }
 .icon-button:hover { background: #cbdde5; }
 .upload-filelist { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.upload-progress { position: relative; height: 26px; margin: 10px 0 14px; overflow: hidden; border-radius: 999px; background: #e5ece7; color: #174d3d; font-size: 12px; font-weight: 700; }
+.upload-progress > div { position: absolute; inset: 0 auto 0 0; background: #b8dcc8; transition: width .15s ease; }
+.upload-progress > span { position: relative; z-index: 1; display: block; padding: 5px 10px; text-align: center; }
 .file { border-bottom-color: #d8e1e3; }
 .file small, .muted { color: #687d88; }
 .source { border-left-color: #75a8c8; }

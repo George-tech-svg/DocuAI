@@ -11,7 +11,7 @@ from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
 from app.models.knowledge_base import KnowledgeBase
 from app.services.knowledge_base_service import get_knowledge_base, KnowledgeBaseNotFoundError
-from app.services.file_validation import validate_stored_upload
+from app.services.file_validation import validate_upload
 from app.services.ocr import extract_document
 from app.services.chunking import chunk_pages
 from app.services.embeddings import iter_embedding_batches
@@ -44,7 +44,9 @@ def process_upload(db: Session, user_id, kb_id, filename: str, data: bytes, docu
     kb = db.get(KnowledgeBase, kb_id)
     if kb is None:
         raise HTTPException(404, 'Knowledge base not found')
-    name, mime = validate_stored_upload(filename, data, max_upload_mb())
+    # File parsing and deep safety scans belong to the durable worker so the
+    # user's upload request can return after storage instead of waiting on them.
+    name, mime = validate_upload(filename, data, max_upload_mb())
     if document_id is None:
         doc = Document(knowledge_base_id=kb_id, original_filename=name, content_type=mime, file_size_bytes=len(data), status='pending', chunk_count=0)
         db.add(doc)

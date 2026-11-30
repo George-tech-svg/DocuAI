@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 
 import { getErrorMessage, request } from "./api";
+import { uploadToCloudinary, type CloudinaryUploadSession } from "./cloudinaryUpload";
 import AssistantMessage from "./AssistantMessage";
 import WorkspaceFinder, { type ChatSearchHit, type FileSearchHit } from "./WorkspaceFinder";
 import { HelpAssistantTrigger, HelpCenterPage, HelpLink, useHelp } from "./HelpSystem";
@@ -369,6 +370,7 @@ export default function App() {
   const [successMessage, setSuccessMessage] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [uploadSuccess, setUploadSuccess] = useState("");
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -558,22 +560,32 @@ export default function App() {
   );
   useEffect(() => {
     if (!token || !consentLoaded || consentRequired || !selectedKnowledgeBaseId || !hasProcessingDocuments) return;
-    const timer = window.setInterval(async () => {
-      try {
-        const response = await request<DocumentListResponse>(
-          `/knowledge-bases/${selectedKnowledgeBaseId}/documents`,
-          token
-        );
-        setDocuments(response.items);
-        setFolderDocuments((previous) => ({
-          ...previous,
-          [selectedKnowledgeBaseId]: { items: response.items, loading: false, error: "" },
-        }));
-      } catch {
-        // Keep the last known document statuses; the next poll can recover.
-      }
-    }, 3_000);
-    return () => window.clearInterval(timer);
+    let cancelled = false;
+    let timer = 0;
+    const poll = (delay: number) => {
+      timer = window.setTimeout(async () => {
+        if (cancelled) return;
+        let nextDelay = 5_000;
+        try {
+          const response = await request<DocumentListResponse>(
+            `/knowledge-bases/${selectedKnowledgeBaseId}/documents`, token
+          );
+          if (cancelled) return;
+          setDocuments(response.items);
+          setFolderDocuments((previous) => ({
+            ...previous,
+            [selectedKnowledgeBaseId]: { items: response.items, loading: false, error: "" },
+          }));
+          if (!response.items.some((document) => document.status === "pending" || document.status === "processing")) return;
+        } catch {
+          // Keep the last known statuses; use a longer delay while the API recovers.
+          nextDelay = 10_000;
+        }
+        if (!cancelled) poll(nextDelay);
+      }, delay);
+    };
+    poll(5_000);
+    return () => { cancelled = true; window.clearTimeout(timer); };
   }, [token, selectedKnowledgeBaseId, hasProcessingDocuments, consentLoaded, consentRequired]);
 
   useEffect(() => {
@@ -1023,74 +1035,95 @@ export default function App() {
     }
   }
 
-  /** Upload selected files one by one and report any that fail. */
+  /** Upload up to ten files directly to storage with a small bounded worker pool. */
   async function handleUpload(event: ChangeEvent<HTMLInputElement>) {
     const selectedFiles = Array.from(event.target.files ?? []);
     if (!selectedFiles.length || !selectedKnowledgeBaseId) return;
 
+    if (selectedFiles.length > 10) {
+      setUploadError("Choose up to 10 files per upload.");
+      event.target.value = "";
+      return;
+    }
+
     setIsBusy(true);
-    setBusyMessage(`Preparing ${selectedFiles.length} file${selectedFiles.length === 1 ? "" : "s"}...`);
+    setBusyMessage(`Preparing secure upload for ${selectedFiles.length} file${selectedFiles.length === 1 ? "" : "s"}…`);
     setUploadError("");
     setUploadSuccess("");
-    const mergeablePhotos = selectedFiles.filter((file) => /\.(jpe?g|png)$/i.test(file.name));
-    let combinedPhotos: File | null = null;
-    if (mergeablePhotos.length > 1) {
-      try {
-        combinedPhotos = await import("./photoPdf").then(({ combinePhotosIntoPdf }) => combinePhotosIntoPdf(mergeablePhotos));
-      } catch (error) {
-        setUploadError(`${getErrorMessage(error)} Select JPG or PNG photos and try again.`);
-        setIsBusy(false);
-        event.target.value = "";
-        return;
+    setUploadProgress(0);
+    const acceptedType = /\.(pdf|txt|md|csv|json|html|docx|pptx|xlsx|jpe?g|png|heic)$/i;
+    const validationFailures: string[] = [];
+    const files = selectedFiles.filter((file) => {
+      if (!acceptedType.test(file.name)) {
+        validationFailures.push(`${file.name}: Unsupported file type. Choose PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG, PNG, or HEIC.`);
+        return false;
       }
-    }
-    const files: File[] = [];
-    let photosInserted = false;
-    for (const file of selectedFiles) {
-      if (combinedPhotos && /\.(jpe?g|png)$/i.test(file.name)) {
-        if (!photosInserted) files.push(combinedPhotos);
-        photosInserted = true;
-      } else files.push(file);
-    }
-
-    setBusyMessage(`Preparing ${files.length} file${files.length === 1 ? "" : "s"}...`);
-
+      if (file.size > uploadLimitMb * 1_000_000) {
+        validationFailures.push(`${file.name}: The maximum file size is ${uploadLimitMb} MB.`);
+        return false;
+      }
+      return true;
+    });
     let uploaded = 0;
     const failures: string[] = [];
     try {
-      for (const [index, file] of files.entries()) {
-        setBusyMessage(`Uploading file ${index + 1} of ${files.length}: ${file.name}`);
-        if (!/\.(pdf|txt|docx|jpe?g|png|heic)$/i.test(file.name)) {
-          failures.push(`${file.name}: Invalid file type. Please choose a PDF, TXT, DOCX, JPG, PNG, or HEIC file.`);
-          continue;
-        }
-        if (file.size > uploadLimitMb * 1_000_000) {
-          failures.push(`${file.name}: This file is too large. The maximum size is ${uploadLimitMb} MB.`);
-          continue;
-        }
-        const formData = new FormData();
-        formData.append("file", file);
-
-        try {
-          const response = await request<DocumentUploadResponse>(
-            `/knowledge-bases/${selectedKnowledgeBaseId}/documents`,
-            token,
-            { method: "POST", body: formData }
-          );
-          if (response.document.status === "ready" || response.document.status === "pending" || response.document.status === "processing") {
-            uploaded += 1;
-          } else {
-            failures.push(`${file.name}: ${friendlyProcessingError(response.document.processing_error)}`);
+      if (files.length) {
+        const prepared = await request<{ uploads: CloudinaryUploadSession[] }>(
+          `/knowledge-bases/${selectedKnowledgeBaseId}/documents/upload-sessions`, token,
+          { method: "POST", body: JSON.stringify({ files: files.map((file) => ({ filename: file.name, size_bytes: file.size })) }) },
+        );
+        const loaded = files.map(() => 0);
+        const totalBytes = Math.max(1, files.reduce((sum, file) => sum + file.size, 0));
+        let lastPercent = -1;
+        let nextIndex = 0;
+        let completed = 0;
+        const worker = async () => {
+          while (nextIndex < files.length) {
+            const index = nextIndex++;
+            const file = files[index];
+            const session = prepared.uploads[index];
+            try {
+              setBusyMessage(`Uploading ${completed + 1} of ${files.length}: ${file.name}`);
+              await uploadToCloudinary(file, session, (bytesLoaded) => {
+                loaded[index] = bytesLoaded;
+                const percent = Math.min(99, Math.floor(loaded.reduce((sum, value) => sum + value, 0) * 100 / totalBytes));
+                if (percent !== lastPercent) { lastPercent = percent; setUploadProgress(percent); }
+              });
+              const completionPath = `/knowledge-bases/${selectedKnowledgeBaseId}/documents/upload-sessions/${session.document_id}/complete`;
+              let completionError: unknown;
+              for (let attempt = 0; attempt < 3; attempt += 1) {
+                try {
+                  await request<DocumentUploadResponse>(completionPath, token, { method: "POST" });
+                  completionError = undefined;
+                  break;
+                } catch (error) {
+                  completionError = error;
+                  if (attempt < 2) await new Promise((resolve) => window.setTimeout(resolve, 800 * (attempt + 1)));
+                }
+              }
+              if (completionError) throw completionError;
+              uploaded += 1;
+            } catch (error) {
+              failures.push(`${file.name}: ${friendlyUploadError(error)}`);
+              // Keep the reserved record if completion could not be confirmed.
+              // The session expiry job will clean it and its stored asset later.
+            } finally {
+              completed += 1;
+              loaded[index] = file.size;
+              const percent = Math.floor(loaded.reduce((sum, value) => sum + value, 0) * 100 / totalBytes);
+              setUploadProgress(percent);
+              setBusyMessage(`${completed} of ${files.length} file${files.length === 1 ? "" : "s"} sent. Preparing them in the background…`);
+            }
           }
-        } catch (error) {
-          failures.push(`${file.name}: ${friendlyUploadError(error)}`);
-        }
+        };
+        await Promise.all(Array.from({ length: Math.min(3, files.length) }, () => worker()));
       }
       await refreshDocuments();
-      if (failures.length) {
-        const shownFailures = failures.slice(0, 3).join("; ");
-        const remaining = failures.length > 3 ? `; and ${failures.length - 3} more` : "";
-        setUploadError(uploaded ? `${uploaded} of ${files.length} files uploaded. ${shownFailures}${remaining}` : `${shownFailures}${remaining}`);
+      if (failures.length || validationFailures.length) {
+        const allFailures = [...validationFailures, ...failures];
+        const shownFailures = allFailures.slice(0, 3).join("; ");
+        const remaining = allFailures.length > 3 ? `; and ${allFailures.length - 3} more` : "";
+        setUploadError(uploaded ? `${uploaded} of ${selectedFiles.length} files uploaded. ${shownFailures}${remaining}` : `${shownFailures}${remaining}`);
       } else if (uploaded) {
         setUploadSuccess(`${uploaded} file${uploaded === 1 ? " was" : "s were"} uploaded. Your files are being prepared. You can keep using the app.`);
       }
@@ -1098,6 +1131,7 @@ export default function App() {
       setUploadError(friendlyUploadError(error));
     } finally {
       setIsBusy(false);
+      window.setTimeout(() => setUploadProgress(null), 700);
       event.target.value = "";
     }
   }
@@ -1255,7 +1289,7 @@ export default function App() {
       return;
     }
     if (chatScope === "folder" && readyFolderDocuments.length === 0) {
-      setErrorMessage("This folder has no ready documents yet. Upload a PDF, TXT, DOCX, JPG, PNG, or HEIC file and wait until it is ready before chatting.");
+      setErrorMessage("This folder has no ready documents yet. Upload a PDF, Word, PowerPoint, Excel, text, CSV, Markdown, JSON, HTML, or image file and wait until it is ready before chatting.");
       return;
     }
     if (chatScope === "document" && !selectedDocumentId) {
@@ -1906,7 +1940,7 @@ export default function App() {
           )}
 
           {chatScope === "folder" && selectedKnowledgeBase && !selectedFolderDocumentsLoading && readyFolderDocuments.length === 0 && (
-            <div className="folder-no-ready" role="status">This folder has no ready documents yet. Upload a PDF, TXT, DOCX, JPG, PNG, or HEIC file and wait until it is ready, then ask a question across the folder.</div>
+            <div className="folder-no-ready" role="status">This folder has no ready documents yet. Upload a PDF, Word, PowerPoint, Excel, text, CSV, Markdown, JSON, HTML, or image file and wait until it is ready, then ask a question across the folder.</div>
           )}
 
           <div className="messages">
@@ -1920,7 +1954,7 @@ export default function App() {
                     ? <>Search all ready files in <strong>{selectedKnowledgeBase.name}</strong>. Choose <strong>This file</strong> to search one file. Answers show file names and page numbers.</>
                     : selectedDocumentId
                       ? <>Search only <strong>{selectedDocument?.original_filename}</strong>. Choose <strong>This folder</strong> to search all ready files in <strong>{selectedKnowledgeBase?.name}</strong>. Chats stay with the file or folder you chose.</>
-                      : <><strong>Hello {userProfile?.full_name.trim().split(/\s+/)[0] || "there"}</strong>, choose a folder to use <strong>This folder</strong> and search its ready files, or select a file and use <strong>This file</strong> to search only that file. <span className="desktop-file-location">Your folders and files are in the left sidebar.</span><span className="mobile-file-location">Tap the folder button at the top to open the file list.</span> Upload PDF, TXT, DOCX, JPG, PNG, or HEIC files if you have not added one yet.</>}</p>}
+                      : <><strong>Hello {userProfile?.full_name.trim().split(/\s+/)[0] || "there"}</strong>, choose a folder to use <strong>This folder</strong> and search its ready files, or select a file and use <strong>This file</strong> to search only that file. <span className="desktop-file-location">Your folders and files are in the left sidebar.</span><span className="mobile-file-location">Tap the folder button at the top to open the file list.</span> Upload PDF, Word, PowerPoint, Excel, text, CSV, Markdown, JSON, HTML, or image files if you have not added one yet.</>}</p>}
                 {!selectedKnowledgeBase && <button className="mobile-open-files" type="button" onClick={() => setIsMobileSidebarOpen(true)}><Menu size={15} /> Open file list</button>}
                 {hasValidChatScope && (
                   <div className="prompt-suggestions">
@@ -2081,7 +2115,7 @@ export default function App() {
             <div className="upload-panel-heading">
               <div>
                 <div className="help-section-heading"><h2 id="upload-title">Files in {selectedKnowledgeBase?.name ?? "this folder"}</h2><HelpLink helpId="workspace.document-status"/></div>
-                <p>PDF, TXT, DOCX, JPG, PNG, or HEIC · maximum {uploadLimitMb} MB per file</p>
+                <p>PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG, PNG, or HEIC · up to 10 files, {uploadLimitMb} MB each</p>
               </div>
               <button className="icon-button" aria-label="Close uploads" onClick={() => setIsUploadPanelOpen(false)} disabled={isBusy}><X /></button>
             </div>
@@ -2090,15 +2124,16 @@ export default function App() {
             <label className={`upload ${isBusy ? "disabled" : ""}`}>
               <Upload size={21} />
               <strong>{isBusy ? busyMessage : "Choose files to upload"}</strong>
-              <small>We can read scanned PDFs and photos. Clear images work best. Choose several photos to combine them into one PDF.</small>
-              <input ref={uploadInputRef} type="file" accept=".pdf,.txt,.docx,.jpg,.jpeg,.png,.heic" multiple onChange={handleUpload} disabled={isBusy} />
+              <small>Files upload directly to secure storage and are prepared in the background. Each selected file stays separate. Scanned PDFs and photos may take longer to read.</small>
+              <input ref={uploadInputRef} type="file" accept=".pdf,.txt,.md,.csv,.json,.html,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.heic" multiple onChange={handleUpload} disabled={isBusy} />
             </label>
             <div className="photo-upload-actions">
               <button type="button" onClick={() => photoInputRef.current?.click()} disabled={isBusy}>Select photos</button>
               <button type="button" className="take-photo-action" onClick={() => cameraInputRef.current?.click()} disabled={isBusy}>Take photo</button>
               <input ref={photoInputRef} className="visually-hidden" type="file" accept="image/jpeg,image/png,.heic" multiple onChange={handleUpload} disabled={isBusy} aria-label="Select several photos" />
-              <input ref={cameraInputRef} className="visually-hidden" type="file" accept="image/*" capture="environment" multiple onChange={handleUpload} disabled={isBusy} aria-label="Take photos with your camera" />
+              <input ref={cameraInputRef} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/heic" capture="environment" multiple onChange={handleUpload} disabled={isBusy} aria-label="Take photos with your camera" />
             </div>
+            {uploadProgress != null && isBusy && <div className="upload-progress" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress}><div style={{ width: `${uploadProgress}%` }} /><span>{uploadProgress}% sent</span></div>}
             {uploadError && <div className="error banner upload-error" role="alert"><span>{uploadError}</span><button className="upload-try-another" type="button" disabled={isBusy} onClick={() => { if (uploadInputRef.current) uploadInputRef.current.value = ""; uploadInputRef.current?.click(); }}>Delete and try another file</button></div>}
             {uploadSuccess && <div className="success banner upload-success" role="status">{uploadSuccess}</div>}
             <div className="filelist upload-filelist">

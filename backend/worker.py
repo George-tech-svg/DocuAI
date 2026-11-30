@@ -53,6 +53,18 @@ def run_job(job: Job):
     job_id = job.id
     payload = job.payload if isinstance(job.payload, dict) else {}
     document_id = payload.get('document_id')
+    if job.type == 'expire_upload_session' and document_id:
+        with SessionLocal() as db:
+            document = db.get(Document, UUID(str(document_id)))
+            if document and document.status == 'pending' and document.progress_stage == 'uploading':
+                if document.cloudinary_public_id:
+                    from app.services.job_queue import enqueue_cloudinary_cleanup
+                    enqueue_cloudinary_cleanup(db, document.cloudinary_public_id,
+                                               document.cloudinary_resource_type or 'raw')
+                logger.info('Removing expired upload session for document %s.', document_id)
+                db.delete(document)
+                db.commit()
+        return
     if job.type == 'notify_policy_update':
         from app.services.policy_notifications import notify_policy_users
         with SessionLocal() as db:
