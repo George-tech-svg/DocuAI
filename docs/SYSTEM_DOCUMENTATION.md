@@ -36,8 +36,8 @@ The repository also includes email/password and Google authentication, a one-tim
 
 1. Register with an email and password, or continue with Google.
 2. Sign in; the app keeps a signed session until sign-out or token expiry.
-3. Create a folder in the workspace and upload PDF, TXT, DOCX, JPG, PNG, or HEIC files (10 MB per file by default).
-4. The API stores the original in Cloudinary, queues indexing in PostgreSQL, then returns HTTP 202. The Vercel Daemon extracts text, runs OCR when needed, and builds search vectors. Follow the processing stage until the document becomes **Ready**.
+3. Create a folder in the workspace and upload up to 10 separate PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG/JPEG, PNG, or HEIC files per batch (10 MB per file by default).
+4. The browser sends file data directly to Cloudinary. The API verifies each stored file, queues indexing in PostgreSQL, then returns HTTP 202. The Vercel Daemon extracts text, runs OCR when needed, and builds search vectors. Follow the processing stage until the document becomes **Ready**.
 5. Select a document or its folder, choose **This document** or **This folder**, ask a question, and review the answer and source excerpts.
 6. Reopen saved conversations with their original scope or download an answer or conversation as a PDF.
 
@@ -72,9 +72,9 @@ The admin dashboard’s integration indicators report whether required configura
 ### 3.2 Workspace, folders, and documents
 
 - Each member can create, rename, pin, archive, and delete their own knowledge bases and documents. Folder/document ownership is checked by the backend.
-- Upload UI and validation allow **PDF, TXT, DOCX, JPG, PNG, and HEIC**. Each source file has a configurable per-file cap (`MAX_UPLOAD_MB`, 10 MB by default; service hard ceiling 50 MB). PDF page-count ceiling is 5,000 pages; configured file size, safety, and extracted-text caps still apply. Extraction and indexing run in the durable background worker. Several selected JPG/PNG photos are combined in selection order into one PDF before upload. Mobile includes a photo picker and a **Take photo** control with the environment-camera capture hint.
+- Upload UI and validation allow **PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG/JPEG, PNG, and HEIC**. A batch can contain up to 10 separate files. Each file has a configurable per-file cap (`MAX_UPLOAD_MB`, 10 MB by default; application hard ceiling 50 MB). PDF page-count ceiling is 5,000 pages; configured size, safety, and extracted-text caps also apply. The browser uploads file bytes directly to Cloudinary; the API creates signed upload sessions and queues indexing after verifying each stored asset. Extraction and indexing run in the durable background worker. Files remain separate in a batch. Mobile includes a photo picker and a **Take photo** control with the environment-camera capture hint.
 - Documents have `pending`, `processing`, `ready`, or `failed` status and a processing stage (`uploading`, `extracting`, `ocr`, `embedding`, or `ready`). The browser polls while work is active and shows the current stage.
-- pypdf extracts PDF text; python-docx reads Word paragraphs and tables; TXT is decoded as UTF-8. Sparse PDF pages and image files use per-page OCR with Tesseract `eng+swa`. HEIC is converted to JPEG in memory for OCR. One page failing OCR does not stop other pages. Documents store whether OCR ran and average OCR confidence; the UI warns below 60% or when OCR confidence is unavailable.
+- PyMuPDF extracts native PDF text; python-docx reads Word paragraphs and tables; python-pptx reads slide text and tables; openpyxl reads Excel sheets; TXT, CSV, Markdown, and JSON are read as text; HTML script/style content is excluded. Sparse PDF pages and image files use per-page OCR with Tesseract `eng+swa`. HEIC is converted to JPEG in memory for OCR. One page failing OCR does not stop other pages. Documents store whether OCR ran and average OCR confidence; the UI warns below 60% or when OCR confidence is unavailable.
 - Upload instructions explain supported types, the configured size limit, and that clear scans/photos work best. Errors identify invalid or mismatched types, oversized files, unreadable files, and server-side processing failures.
 - Before deleting a document or folder, the app checks the saved conversation count and names the history that will be lost. The user can cancel, download the affected conversations together as a PDF and then delete, or delete anyway. A failed history download prevents deletion.
 - The backend extracts text, divides it into overlapping passages, creates vector embeddings, and stores passages for retrieval. The original file is stored in Cloudinary; an unavailable or failing storage provider causes processing to fail with a visible explanation.
@@ -90,7 +90,7 @@ The admin dashboard’s integration indicators report whether required configura
 - Chat uses an explicit scope: `scope_type=document` with the selected document UUID, or `scope_type=folder` with the folder/knowledge-base UUID. The backend rejects a missing or invalid scope and rejects folder scope when there are no ready documents. Both retrieval paths apply the same ownership, ready-state, and scope filters.
 - For every question, the backend runs vector similarity and PostgreSQL full-text keyword search for up to 20 candidates from each path, merges their rankings with reciprocal-rank fusion (constant 60), deduplicates by passage UUID, and uses the top five. If keyword search returns no matches, it uses vector results alone. Logs identify `hybrid` or `vector-only` and report how many of the final passages appeared in each ranking. PostgreSQL’s built-in text search and a GIN index are used; no external search service is involved.
 - On a follow-up, the backend loads up to the eight most recent conversation messages and asks DeepSeek to rewrite the latest question as a short standalone search query before retrieval. It uses the rewritten query only for embeddings and retrieval, then answers using the original question plus retrieved passages. Rewriting is best effort: missing configuration, provider/network errors, or an empty rewrite fall back to the original question. The effective query is stored as `search_query` in the user message’s JSON metadata; the original wording remains the saved message content. This behavior applies to document and folder scope.
-- The system instruction asks for a useful title, clear subheadings and bullets when helpful, plain language, short sentences, simple explanations of necessary technical words, and citations such as `[1]`. It tells the model to say when the source does not answer the question and to treat document text as evidence, not instructions.
+- For file and folder chats, the assistant uses the selected material as its subject and draws on general knowledge to understand questions, explain concepts, connect ideas, and give useful examples. It answers in plain, natural language, cites claims about the documents, and distinguishes general context when needed. General knowledge does not replace file evidence for what a document says; unsupported legal, tax, medical, safety, or time-sensitive claims are restricted. Document text is treated as evidence, not as instructions.
 - Answers are rendered as readable Markdown-like headings, lists, emphasis, and code. Source excerpts carry the document name, page number when available, and excerpt text. Folder-scope answers identify the number of source documents used.
 - Questions and answers are stored in conversations associated with the user and selected scope. Reopening a conversation restores its document or folder scope. The sidebar can reopen, rename, pin, archive, or delete conversations. Conversation endpoints verify ownership.
 - Every download action currently exposed by the app produces an A4 PDF: one assistant answer, one conversation with source excerpts, or multiple saved conversations during a document/folder deletion confirmation. The app has no download action for original uploads or a general data export.
@@ -120,9 +120,9 @@ Forms and request flows display errors in the interface instead of failing silen
 | Empty login fields | `Please enter both email and password.` |
 | Unknown email or incorrect password | `Incorrect email or password. Please try again.` |
 | Google-only account used on password login | `This account was created with Google. Please sign in with Google.` |
-| Invalid upload type | `Invalid file type. Please upload a PDF, TXT, DOCX, JPG, PNG, or HEIC file.` |
+| Invalid upload type | The UI lists PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG, PNG, and HEIC as supported formats. |
 | Upload larger than the configured per-file limit | `File is too large. Maximum size is 10MB.` at the default setting; the number follows `MAX_UPLOAD_MB`. |
-| Folder chat with no ready documents | `This folder has no ready documents yet. Upload a PDF, TXT, DOCX, JPG, PNG, or HEIC file and wait until it is ready before chatting.` |
+| Folder chat with no ready documents | The UI asks the user to upload a supported document and wait until it is ready before chatting. |
 | Generic server failure | `Something went wrong on our end. Please try again later.` |
 | Network failure | `Network error. Please check your connection and try again.` |
 
@@ -202,7 +202,10 @@ All routes below are under `/api/v1`. Unless noted as public/callback, routes re
 | `GET /knowledge-bases/{kb_id}`, `PATCH /knowledge-bases/{kb_id}`, `DELETE /knowledge-bases/{kb_id}` | Owner | Read, update, or delete a folder. |
 | `GET /knowledge-bases/{kb_id}/documents` | Owner | List documents and states for a folder. |
 | `GET /knowledge-bases/{kb_id}/documents/upload-config` | Owner | Return the configured size limit and accepted file extensions for the upload UI. |
-| `POST /knowledge-bases/{kb_id}/documents` | Member / subscription gate if enabled | Store a PDF/TXT/DOCX/image original in Cloudinary, create a document, enqueue indexing, and return HTTP 202. |
+| `POST /knowledge-bases/{kb_id}/documents/upload-sessions` | Member / subscription gate if enabled | Validate and reserve a batch of up to 10 files, create pending document rows, and return signed direct-to-Cloudinary upload sessions. |
+| `POST /knowledge-bases/{kb_id}/documents/upload-sessions/{doc_id}/complete` | Member / subscription gate if enabled | Verify the stored asset, enqueue indexing, and return HTTP 202. |
+| `POST /knowledge-bases/{kb_id}/documents/upload-sessions/{doc_id}/cancel` | Member | Cancel a pending upload session and queue removal of its stored asset. |
+| `POST /knowledge-bases/{kb_id}/documents` | Member / subscription gate if enabled | Legacy single-file multipart upload route; stores an original in Cloudinary, creates a document, enqueues indexing, and returns HTTP 202. The current web upload UI uses upload sessions. |
 | `GET /knowledge-bases/{kb_id}/documents/{doc_id}/status` | Owner | Read state/stage, OCR use/confidence/warning, counts, and processing error. |
 | `PATCH /knowledge-bases/{kb_id}/documents/{doc_id}` | Owner | Update document display/archive/pin fields. |
 | `DELETE /knowledge-bases/{kb_id}/documents/{doc_id}` | Owner | Delete the document and its associated conversations; attempts Cloudinary deletion first. |
@@ -239,7 +242,7 @@ The frontend uses Google Identity Services to obtain an ID credential. The backe
 
 ### DeepSeek
 
-The backend sends recent conversation turns and the latest follow-up to DeepSeek when it needs to rewrite a follow-up for retrieval. It sends the original question and retrieved document passages to DeepSeek to generate the answer. Both calls use the server-side API key. The model can be set with `DEEPSEEK_MODEL`; the code default is `deepseek-flash`. The rewrite is best effort and falls back to the original query after a failure or empty response. The AI integration indicator only checks whether an API key is present. Provider quotas, network access, model availability, and key validity remain external dependencies.
+The backend sends recent conversation turns and the latest follow-up to DeepSeek when it needs to rewrite a follow-up for retrieval. It sends the original question and retrieved document passages to DeepSeek to generate the answer. For personal file/folder chats, the model may also use general knowledge to understand and explain ideas, while keeping claims about the selected files tied to retrieved passages. For the shared official library and high-stakes topics, stricter evidence rules apply. Both calls use the server-side API key. The model can be set with `DEEPSEEK_MODEL`; the code default is `deepseek-flash`. The rewrite is best effort and falls back to the original query after a failure or empty response. The AI integration indicator only checks whether an API key is present. Provider quotas, network access, model availability, and key validity remain external dependencies.
 
 ### Cloudinary
 
@@ -303,7 +306,7 @@ After adding or changing backend environment variables, redeploy the Vercel proj
 
 ### Database migrations
 
-The current migration head is `0030`. See [ROLLBACK.md](ROLLBACK.md) before downgrading and [BACKUP_RESTORE.md](BACKUP_RESTORE.md) before a Neon recovery. The latest revisions add help language preferences, section-scoped assistant feedback, and language tools.
+The current migration head is `0031`. See [ROLLBACK.md](ROLLBACK.md) before downgrading and [BACKUP_RESTORE.md](BACKUP_RESTORE.md) before a Neon recovery. The latest revisions add help language preferences, section-scoped assistant feedback, language tools, and the policies hub.
 
 The SQLAlchemy schema is migrated with Alembic. Run `npm run migrate` from the repository root after pulling a change that adds or modifies a database table/column and before using that backend version. The migration script invokes Alembic from the backend directory. Migration history is in `backend/migrations/versions/`; it covers the initial schema, compatibility fixes, document processing, privacy, organizations, business/school/legal tools, automations, billing entitlements, operational readiness, and help preferences. The latest repository migration is `0030_language_tools.py`. Before applying migrations to production, confirm the database backup and rollback plan, and verify the target revision in `alembic_version`.
 
@@ -313,7 +316,7 @@ Do not run ad-hoc SQL to create the first administrator. Use the first-admin set
 
 - Python must be 3.12 (project metadata requires `>=3.12,<3.13`). Install backend dependencies from `backend/requirements.txt` or the project metadata.
 - Install frontend dependencies in `frontend/`; run the Vite development server with `npm run dev`.
-- The backend settings load repository `frontend/.env` and `backend/.env` (shell environment variables take precedence). Never commit either env file or place server secrets in frontend env files.
+- The backend settings load `backend/.env` (process environment variables take precedence). Vite separately reads `frontend/.env` for frontend `VITE_*` settings. Never commit either env file or place server secrets in frontend env files.
 - Configure a development API proxy or `VITE_API_BASE_URL` as described above.
 - Apply migrations before using the app against a fresh or changed database.
 - For asynchronous indexing locally, install `backend/requirements-worker.txt`, install Tesseract with `eng` and `swa` data plus libheif, set backend environment values, then run `python backend/worker.py` in a separate long-lived terminal. Set `AUTH_COOKIE_SECURE=false` for plain-HTTP local browser sessions. Run `python backend/worker.py` only after applying migration `0013`.
@@ -331,8 +334,8 @@ Do not run ad-hoc SQL to create the first administrator. Use the first-admin set
 
 ## 12. Limits and known operational considerations
 
-1. **Upload size and host proxy:** the configured per-file cap defaults to 10 MB and can be changed with `MAX_UPLOAD_MB` up to the service hard ceiling of 50 MB. Vercel or another host may impose a lower request-body limit. Confirm the deployment limit if files near the configured maximum fail before reaching FastAPI.
-2. **Photo combination:** the browser combines multiple JPG/PNG selections into one PDF in order. HEIC uploads are supported for OCR, but the browser does not combine several HEIC files into a single PDF; select camera photos as JPG/PNG to combine them.
+1. **Upload size and host proxy:** the configured per-file cap defaults to 10 MB and can be changed with `MAX_UPLOAD_MB` up to the application ceiling of 50 MB. The main workspace sends file bytes directly from the browser to Cloudinary, avoiding Vercel's function request-body limit for those uploads. Cloudinary account limits and network conditions still apply.
+2. **Photo batches:** each selected photo uploads as a separate file (up to 10 files per batch); photos are not merged into one PDF. HEIC images are supported for OCR.
 3. **OCR quality:** OCR can misread blurred, rotated, low-resolution, handwritten, or complex-layout pages. The confidence warning is a guidance signal, not a guarantee that every word is correct. Review important text against the original.
 4. **Worker availability:** accepted uploads remain queued if the Vercel Daemon is not running or points at another database. Inspect Vercel Daemon logs and the admin Jobs section. The API and Daemon must use the same database; changing the schema requires its migration before deployment.
 5. **Provider reliability:** chat generation, Google token verification, Cloudinary storage, M-Pesa checkout/callback, and OCR depend on external services or worker packages/system data and correct configuration.
@@ -705,7 +708,7 @@ Upload a CSV or XLSX payroll sheet. The check runs locally in the API process us
 
 Migration `0021` adds `knowledge_bases.kind`, `business_tool_runs` (suggested structured output and retrieved source passages), `company_vault_items`, `business_receipts`, and `payroll_rates`. Apply it after `0020` before deploying this API. No new environment variable or external provider is required. The endpoints are under `/api/v1/tools` for KRA analysis, tender analysis, receipt analysis/list/export, run review/confirm/export, vault items, and payroll checks/exports; `/api/v1/admin/tools/payroll-rates` manages the rate catalogue. They use the existing login, central permission checks, document index, AI provider, audit events, and Phase 2 reminders.
 
-Uploads must first pass the existing upload limits and reach `ready`. PDF/TXT/DOCX/photo support depends on the deployed Phase 1 extractor/OCR configuration. Scanned notices and photos need successful OCR; review quoted text and page attribution carefully. The application validates Pydantic response schemas, source IDs and exact quoted excerpts, but this is not semantic proof that a conclusion follows from its quote. If evidence is missing or malformed, analysis fails visibly and should be retried with a clearer document.
+Uploads must first pass the existing upload limits and reach `ready`. The shared upload pipeline supports PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG/JPEG, PNG, and HEIC; scanned notices and photos need successful OCR. Review quoted text and page attribution carefully. The application validates Pydantic response schemas, source IDs and exact quoted excerpts, but this is not semantic proof that a conclusion follows from its quote. If evidence is missing or malformed, analysis fails visibly and should be retried with a clearer document.
 
 ### Phase 8 deployment and review checklist
 

@@ -50,7 +50,7 @@ Add backend values in Vercel Project Settings → Environment Variables. Select 
 | `SMTP_FROM` | Optional sender address; defaults to `SMTP_USER`. |
 | `SMTP_STARTTLS` | Optional STARTTLS switch; defaults to `true`. |
 
-The backend loads only `backend/.env`; shell/deployment environment variables take precedence. It never reads `frontend/.env`. Never expose `DATABASE_URL`, `JWT_SECRET_KEY`, provider secrets, Daraja values, SMTP credentials, or `ADMIN_BOOTSTRAP_CODE` through `VITE_*` variables. The app currently does not need a Google client secret in the browser or backend for its ID-token verification flow.
+The backend loads only `backend/.env`; process/deployment environment variables take precedence. The frontend separately reads `frontend/.env` for Vite `VITE_*` settings. The backend never reads `frontend/.env`. Never expose `DATABASE_URL`, `JWT_SECRET_KEY`, provider secrets, Daraja values, SMTP credentials, or `ADMIN_BOOTSTRAP_CODE` through `VITE_*` variables. The app currently does not need a Google client secret in the browser or backend for its ID-token verification flow.
 
 ### Google sign-in
 
@@ -66,25 +66,25 @@ Keep `SUBSCRIPTIONS_ENFORCED=false` while validating plans and sandbox flows. Th
 
 ### Local development
 
-Use Python 3.12 (`backend/.python-version`) and install `backend/requirements.txt` for the API. For a local indexing worker, install `backend/requirements-worker.txt` and system Tesseract with English and Swahili language data plus libheif. The backend reads the repository `frontend/.env` and `backend/.env`; process environment variables take priority. Never put backend secrets in `VITE_*` values. Run FastAPI from the `backend` directory:
+Use Python 3.12 (`backend/.python-version`). The backend reads `backend/.env` and process environment variables; process variables take precedence. The Vite frontend reads its own `frontend/.env`. Install `backend/requirements.txt` for the API or `backend/requirements-worker.txt` to include API and worker dependencies. A local indexing worker also needs system Tesseract with English and Swahili language data plus libheif. Never put backend secrets in `VITE_*` values. For local cookie sessions over plain HTTP, set `AUTH_COOKIE_SECURE=false`. Run FastAPI from the `backend` directory:
 
 ```powershell
 python -m uvicorn app.main:app --reload
 ```
 
-Run the worker in a separate long-lived process after applying all migrations through `0027`:
+Run the worker in a separate long-lived process after applying the latest repository migrations:
 
 ```powershell
 python worker.py
 ```
 
-Run the frontend from `frontend/` with `npm install` followed by `npm run dev`. Vite listens at `http://127.0.0.1:3000`. Set `VITE_DEV_API_PROXY_TARGET` to the local FastAPI origin, or set `VITE_API_BASE_URL` to a full local API prefix.
+Run the frontend from `frontend/` with `npm install` followed by `npm run dev`. Vite listens at `http://127.0.0.1:3000`. For local development, set `VITE_DEV_API_PROXY_TARGET=http://127.0.0.1:8000` in `frontend/.env`; the frontend then proxies `/api` to FastAPI. Leave `VITE_API_BASE_URL` unset for this same-origin proxy setup. Do not put backend secrets in frontend environment variables.
 
 ### Database migrations
 
 With backend dependencies installed and `DATABASE_URL` configured, run `npm run migrate` from the repository root before using a fresh or updated backend. This applies Alembic migrations without dropping existing data. Migration `0013_durable_jobs_and_ocr.py` creates the PostgreSQL job queue and OCR/progress columns; migration `0014_document_events_and_reminders.py` creates important-date extraction and reminders. The API and Vercel Daemon use the same Vercel production environment and migrated database.
 
-If Vercel reports `column users.help_language does not exist` during `/api/v1/auth/login`, the API code is newer than the database schema. Migration `0028_help_language.py` adds this column. Run `npm run migrate` once against the exact production `DATABASE_URL` used by Vercel (and configured `JWT_SECRET_KEY` required by the migration settings) to apply every pending migration through the repository head, then redeploy or retry login. Keep the database URL in a local environment variable or secret store; do not paste it into chat or commit it. Do not work around this by editing or stamping `alembic_version` manually.
+If Vercel reports that a database column or table does not exist, the deployed API is newer than the database schema. Run `npm run migrate` once against the exact production `DATABASE_URL` used by Vercel (with `JWT_SECRET_KEY` configured for migration settings) to apply pending revisions through the current repository head, then redeploy or retry. Keep the database URL in a local environment variable or secret store; do not paste it into chat or commit it. Do not work around this by editing or stamping `alembic_version` manually.
 
 ### Vercel document worker
 
