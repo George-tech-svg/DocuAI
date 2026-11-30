@@ -1752,8 +1752,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .composer { gap: 5px; }
 }
 
-/* Forest-and-meadow wallpaper photo by Iris Yan on Unsplash:
-   https://unsplash.com/photos/a-grassy-field-with-trees-in-the-background-v9-sPix8WqI */
+/* Alpine lake wallpaper photo by Sylvain Ibarra on Unsplash:
+   https://unsplash.com/photos/lake-surrounded-by-green-trees-and-mountains-under-blue-sky-during-daytime-mDL5y67x8fI */
 .shell > main > .chat {
   background-color: #49624b;
   background-image: linear-gradient(180deg, #11291b33 0%, #11291b24 55%, #11291b4d 100%), url("/chat-wallpaper.webp");
@@ -1763,11 +1763,49 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .shell > aside {
   background-color: #edf2eb;
-  background-image: linear-gradient(180deg, #f7faf2d9 0%, #f2f6eed9 55%, #edf3e9e6 100%), url("/chat-wallpaper.webp");
+  background-image: linear-gradient(180deg, #f7faf28c 0%, #f2f6ee80 55%, #edf3e98c 100%), url("/chat-wallpaper.webp");
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
 }
+.chat-heading {
+  padding: 14px 18px;
+  border: 1px solid #ffffffd9;
+  border-radius: 16px;
+  background: #ffffffed;
+  box-shadow: 0 5px 22px #172a3514;
+}
+.chat-heading h2 { color: #172b36; }
+.chat-heading p { color: #4a5b65; }
+.empty {
+  max-width: 760px;
+  padding: clamp(20px, 3vw, 34px);
+  border: 1px solid #ffffffed;
+  border-radius: 20px;
+  background: #ffffffeb;
+  box-shadow: 0 12px 36px #102b351f;
+  color: #26343d;
+  backdrop-filter: blur(12px);
+}
+.empty h2 { color: #172b36; }
+.empty p { color: #45545d; }
+.empty > svg { color: #315f7c; }
+.shell > aside .brand,
+.shell > aside .sidebar-section-heading,
+.shell > aside .sidebar-folder-controls,
+.shell > aside .folder-tree-item {
+  border: 1px solid #ffffffc7;
+  border-radius: 12px;
+  background: #ffffffd9;
+  box-shadow: 0 3px 12px #1831260c;
+}
+.shell > aside .brand { padding: 8px 10px; color: #173243; }
+.shell > aside .sidebar-section-heading { padding: 4px 8px; }
+.shell > aside .sidebar-folder-controls { padding: 8px; }
+.shell > aside .folder-tree-item { margin: 5px 0; padding: 3px 5px; }
+.shell > aside .smalltitle,
+.shell > aside .folder-select { color: #203b43; }
+.shell > aside .folder-select.selected { background: #dcecf0; color: #174e69; }
 .bubble.assistant {
   padding: 16px 18px 20px;
   border: 1px solid #ffffffa8;
