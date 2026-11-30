@@ -141,6 +141,27 @@ def _check_image_dimensions(content: bytes, suffix: str):
     except Exception as exc:
         raise ValueError('This image is damaged or uses an unsupported format.') from exc
 
+def validate_stored_upload(filename: str, content: bytes, max_mb: int):
+    """Recheck cheap invariants for a file fully inspected before storage.
+
+    The upload endpoint performs full PDF object, DOCX archive, text, and image
+    safety checks. Repeating that deep scan in the worker delays indexing large
+    files before extraction starts, so the worker only rechecks name, size, and
+    signature after downloading the persisted original.
+    """
+    name = Path((filename or '').replace(chr(92), '/')).name
+    suffix = Path(name).suffix.lower()
+    if not name or len(name) > 255 or suffix not in ALLOWED:
+        raise HTTPException(400, 'Invalid file type. Please upload a PDF, TXT, DOCX, JPG, PNG, or HEIC file.')
+    if not content:
+        raise HTTPException(400, 'File is empty')
+    if len(content) > max_mb * 1_000_000:
+        raise HTTPException(413, f'File is too large. Maximum size is {max_mb}MB.')
+    if not _valid_signature(suffix, content):
+        raise HTTPException(400, 'The file contents do not match the selected file type. Please choose a valid supported document or image.')
+    return name, ALLOWED[suffix]
+
+
 def validate_upload(filename: str, content: bytes, max_mb: int):
     """Check filename, extension, file size, and basic file signatures."""
     name = Path((filename or '').replace(chr(92), '/')).name

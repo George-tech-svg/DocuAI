@@ -13,7 +13,8 @@ from fastapi import HTTPException
 from pypdf import PdfWriter
 from pypdf.generic import NameObject, TextStringObject
 
-from app.services.file_validation import MAX_PDF_PAGES, validate_upload
+from app.services import file_validation
+from app.services.file_validation import MAX_PDF_PAGES, validate_upload, validate_stored_upload
 
 
 def test_rejects_docx_with_path_traversal():
@@ -97,3 +98,12 @@ def test_accepts_a_two_thousand_page_pdf_for_background_processing():
     assert name == 'legal-bundle.pdf'
     assert mime == 'application/pdf'
     assert MAX_PDF_PAGES >= 2_000
+
+
+def test_stored_pdf_validation_skips_repeating_deep_safety_scan(monkeypatch):
+    monkeypatch.setattr(file_validation, '_check_pdf_safety', lambda *_: pytest.fail('deep PDF scan repeated'))
+
+    name, mime = validate_stored_upload('already-checked.pdf', b'%PDF-1.7 stored original', 20)
+
+    assert name == 'already-checked.pdf'
+    assert mime == 'application/pdf'

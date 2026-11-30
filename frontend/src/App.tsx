@@ -1711,7 +1711,7 @@ export default function App() {
                               {document.is_archived && <small>archived</small>}
                               {document.is_pinned && <Pin size={12} aria-label="Pinned" />}
                               {document.status !== "ready" && (
-                                <small>{document.status === "pending" || document.status === "processing" ? "Getting file ready…" : document.status === "failed" ? "Could not prepare file" : "Waiting"}</small>
+                                <small>{document.status === "failed" ? "Could not prepare file" : document.progress_stage === "uploading" ? "Waiting for processing worker…" : document.progress_stage === "ocr" ? "Reading scanned pages…" : document.progress_stage === "embedding" ? "Building search index…" : document.status === "processing" ? "Extracting text…" : "Waiting"}</small>
                               )}
                             </button>
                             {(canManageActiveOrg || document.status === "ready") && <ItemActionMenu
