@@ -42,8 +42,8 @@ jobs:
       DATABASE_URL: postgresql://test:test@localhost/test
       JWT_SECRET_KEY: route-security-test-secret-not-for-production
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
