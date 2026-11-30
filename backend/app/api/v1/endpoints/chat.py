@@ -288,7 +288,6 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
             raise HTTPException(422, 'Select one ready document before asking to translate or summarise it.')
         from app.schemas.language_tools import LanguageRunCreate
         from app.api.v1.endpoints.language_tools import create_language_run
-        from app.services.language import requested_translation_language
         prepared = await run_in_threadpool(_prepare_guide_chat, user.id, data)
         is_summary = bool(re.search(r'\b(summari[sz]e|fupisha|muhtasari)\b', data.question, re.I))
         target = requested_translation_language(data.question) or ('en' if is_summary else 'sw')

@@ -70,3 +70,11 @@ def test_answer_question_fails_clearly_without_api_key(monkeypatch):
 
     assert error.value.status_code == 503
     assert error.value.detail == 'DEEPSEEK_API_KEY is not configured'
+
+
+def test_chat_translation_helper_is_not_shadowed_by_branch_import():
+    from app.api.v1.endpoints.chat import chat
+
+    # A function-local import would shadow the module import for every chat
+    # request, including the normal retrieval path.
+    assert 'requested_translation_language' not in chat.__code__.co_varnames
