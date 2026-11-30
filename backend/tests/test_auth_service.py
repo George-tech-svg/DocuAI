@@ -11,6 +11,7 @@ from app.services.auth_service import (
     register_user,
 )
 from app.schemas.auth import UserRegister
+from app.schemas.auth import UserRegistrationRequest, AdminBootstrapRequest
 from app.core.security import hash_password
 
 
@@ -55,6 +56,14 @@ def test_register_rejects_existing_email():
 
     with pytest.raises(EmailAlreadyRegisteredError):
         register_user(db, data)
+
+
+def test_registration_schemas_block_account_creation_without_notice_acceptance():
+    registration = {'full_name': 'Example User', 'email': 'person@example.com', 'password': 'safe-pass-123'}
+    with pytest.raises(ValueError, match='Accept the Terms of Service and Privacy Notice'):
+        UserRegistrationRequest(**registration, accept_terms=False)
+    with pytest.raises(ValueError, match='Accept the Terms of Service and Privacy Notice'):
+        AdminBootstrapRequest(**registration, setup_code='long-enough-private-setup-code', accept_terms=False)
 
 
 def test_register_identifies_a_google_only_email_for_ui_guidance():

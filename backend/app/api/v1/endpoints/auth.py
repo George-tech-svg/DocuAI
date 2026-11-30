@@ -59,7 +59,7 @@ def _authenticated_response(user: User, response: Response, db: Session, accept_
         db.add(AuditEvent(organization_id=None, actor_user_id=user.id, action='admin_signed_in',
             resource_type='user', resource_id=str(user.id), details={}))
     db.commit()
-    set_session_cookies(response, str(user.id))
+    set_session_cookies(response, str(user.id), session_only=user.is_superuser)
     return AuthResponse(user=UserResponse.model_validate(user))
 
 @router.get('/google/config')

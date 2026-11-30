@@ -79,6 +79,9 @@ type DeleteDialogState = {
   error: string;
 };
 
+const ADMIN_TAB_SESSION_KEY = "documind_admin_tab_session";
+const IDLE_LOGOUT_MS = 15 * 60 * 1000;
+
 function friendlyProcessingError(reason: string | null): string {
   const normalized = (reason ?? "").toLowerCase();
   if (normalized.includes("could not read text") || normalized.includes("no readable text")) {
@@ -308,6 +311,13 @@ export default function App() {
     void request<UserProfile>("/auth/me")
       .then((profile) => {
         if (cancelled) return;
+        // Admin authentication is scoped to the tab that signed in. A fresh
+        // tab has no sessionStorage marker, so discard any restored cookie.
+        if (profile.is_superuser && sessionStorage.getItem(ADMIN_TAB_SESSION_KEY) !== "active") {
+          return request("/auth/logout", "", { method: "POST" })
+            .catch(() => undefined)
+            .then(() => { if (!cancelled) setActivePage("workspace"); });
+        }
         setToken("cookie-session");
         setUserProfile(profile);
         setActivePage(window.location.pathname === "/language" ? "language" : window.location.pathname === "/help" ? "help" : profile.is_superuser ? "admin" : "workspace");
@@ -318,6 +328,22 @@ export default function App() {
       .finally(() => { if (!cancelled) setSessionChecking(false); });
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    let timeout = 0;
+    const resetIdleTimer = () => {
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => { void handleLogout(); }, IDLE_LOGOUT_MS);
+    };
+    const activityEvents: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "mousemove", "touchstart", "scroll"];
+    activityEvents.forEach((event) => window.addEventListener(event, resetIdleTimer, { passive: true }));
+    resetIdleTimer();
+    return () => {
+      window.clearTimeout(timeout);
+      activityEvents.forEach((event) => window.removeEventListener(event, resetIdleTimer));
+    };
+  }, [token]);
 
   useEffect(()=>{
     if(!token || !consentLoaded || consentRequired)return;
@@ -639,6 +665,7 @@ export default function App() {
       }
       setToken("cookie-session");
       setUserProfile(response.user);
+      if (response.user.is_superuser) sessionStorage.setItem(ADMIN_TAB_SESSION_KEY, "active");
       setActivePage(response.user.is_superuser ? "admin" : "workspace");
       setPassword("");
       const consent = await request<{required:boolean;terms_version:string;privacy_version:string}>("/privacy/consent/status");
@@ -681,6 +708,7 @@ export default function App() {
       setAdminBootstrapAvailable(false);
       setToken("cookie-session");
       setUserProfile(response.user);
+      if (response.user.is_superuser) sessionStorage.setItem(ADMIN_TAB_SESSION_KEY, "active");
       setActivePage("admin");
       setPassword("");
       setAdminSetupCode("");
@@ -708,6 +736,7 @@ export default function App() {
       });
       setToken("cookie-session");
       setUserProfile(response.user);
+      if (response.user.is_superuser) sessionStorage.setItem(ADMIN_TAB_SESSION_KEY, "active");
       setActivePage(response.user.is_superuser ? "admin" : "workspace");
       setPassword("");
       const consent = await request<{required:boolean;terms_version:string;privacy_version:string}>("/privacy/consent/status");
@@ -724,6 +753,7 @@ export default function App() {
   async function handleLogout() {
     try { await request("/auth/logout", token, {method:"POST"}); } catch { /* Clear local state even if the server is unreachable. */ }
     setToken("");
+    sessionStorage.removeItem(ADMIN_TAB_SESSION_KEY);
     setConsentRequired(false);
     setConsentLoaded(false);
     setKnowledgeBases([]);
@@ -1508,7 +1538,7 @@ export default function App() {
     </main>
   );
 
-  if (activePage === "admin") return <Suspense fallback={<div className="app-loading" role="status">Loading admin tools…</div>}><AdminDashboard token={token} onBack={() => setActivePage("workspace")} /></Suspense>;
+  if (activePage === "admin") return <Suspense fallback={<div className="app-loading" role="status">Loading admin tools…</div>}><AdminDashboard token={token} onBack={() => setActivePage("workspace")} onLogout={() => void handleLogout()} /></Suspense>;
   if (activePage === "organizations") return <Suspense fallback={<div className="app-loading" role="status">Loading organizations…</div>}><OrganizationsPage token={token} selectedId={activeOrganizationId} onSelect={(id) => { setActiveOrganizationId(id); void refreshOrganizations(); }} onBack={() => { void refreshOrganizations(); setActivePage("workspace"); }} onBilling={(id) => { setBillingOrganizationId(id); setActivePage("billing"); }} /></Suspense>;
   if (activePage === "billing") return <Suspense fallback={<div className="app-loading" role="status">Loading billing…</div>}><BillingPage token={token} organizationId={billingOrganizationId} onBack={() => setActivePage(billingOrganizationId ? "organizations" : "workspace")} /></Suspense>;
   if (activePage === "upcoming") return <Suspense fallback={<div className="app-loading" role="status">Loading important dates…</div>}><ImportantDates token={token} upcoming onBack={() => setActivePage("workspace")} /></Suspense>;

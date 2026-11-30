@@ -1,7 +1,7 @@
 """Central plan lookup and quota enforcement for paid and free accounts."""
 from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
-from sqlalchemy import func, or_, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.orm import Session
 from app.models.entities import (Document, KnowledgeBase, OrganizationMember,
     SchoolStudentRoster, Subscription, SubscriptionPlan, UsageEvent, User)
@@ -124,7 +124,7 @@ def check_concurrent_jobs(db: Session, user, knowledge_base=None):
     from app.models.entities import Job
     _plan, _subscription, entitlements = entitlement_context(db, user, knowledge_base)
     maximum = int(entitlements.get('limits', {}).get('concurrent_jobs', 1))
-    document_query=select(Document.id).join(KnowledgeBase, KnowledgeBase.id == Document.knowledge_base_id)
+    document_query=select(cast(Document.id, String)).join(KnowledgeBase, KnowledgeBase.id == Document.knowledge_base_id)
     if knowledge_base and knowledge_base.organization_id:
         owned_documents=document_query.where(KnowledgeBase.organization_id==knowledge_base.organization_id)
     else:

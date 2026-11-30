@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 import pytest
 
 from fastapi import HTTPException
@@ -39,3 +40,24 @@ def test_each_feature_flag_is_respected(feature):
 def test_grace_period_policy_remains_three_days():
     expired=datetime(2026,1,1,tzinfo=timezone.utc)
     assert grace_deadline(expired)==expired+timedelta(days=3)
+
+
+def test_concurrent_job_document_membership_compares_text_ids_on_postgres(monkeypatch):
+    from uuid import uuid4
+    from sqlalchemy.dialects import postgresql
+    import app.services.entitlements as entitlements
+
+    user = SimpleNamespace(id=uuid4())
+    captured = {}
+
+    class FakeDB:
+        def scalar(self, statement):
+            captured['sql'] = str(statement.compile(dialect=postgresql.dialect()))
+            return 0
+
+    monkeypatch.setattr(entitlements, 'entitlement_context',
+        lambda *_args, **_kwargs: (None, None, {'limits': {'concurrent_jobs': 1}}))
+    entitlements.check_concurrent_jobs(FakeDB(), user)
+    sql = captured['sql']
+    assert "jobs.payload ->>" in sql
+    assert "CAST(documents.id AS VARCHAR)" in sql

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Activity, ArrowLeft, BadgeCheck, CreditCard, FileText, LayoutDashboard, MessageCircle, Package, Plus, Users, BookOpen, Flag, ShieldCheck, ScrollText, Languages } from "lucide-react";
+import { Activity, ArrowLeft, BadgeCheck, CreditCard, FileText, LayoutDashboard, MessageCircle, Package, Plus, Users, BookOpen, Flag, ShieldCheck, ScrollText, Languages, LogOut } from "lucide-react";
 import { getErrorMessage, request } from "./api";
 import AdminSecuritySettings from "./AdminSecuritySettings";
 import { HelpLink } from "./HelpSystem";
@@ -101,7 +101,7 @@ function PaymentRecoveryCard({ recovery, plans, busy, onReview }: {
   );
 }
 
-export default function AdminDashboard({ token, onBack }: { token: string; onBack: () => void }) {
+export default function AdminDashboard({ token, onBack, onLogout }: { token: string; onBack: () => void; onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [overview, setOverview] = useState<Overview | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -226,6 +226,7 @@ export default function AdminDashboard({ token, onBack }: { token: string; onBac
       <header className="admin-header">
         <button className="admin-back" type="button" onClick={onBack}><ArrowLeft size={17} /> Workspace</button>
         <div><span>PLATFORM MANAGEMENT</span><div className="help-section-heading"><h1>Admin console</h1><HelpLink helpId="admin.overview"/></div></div>
+        <button className="admin-secondary" type="button" onClick={onLogout}><LogOut size={16} /> Sign out</button>
       </header>
       <nav className="admin-tabs" aria-label="Administration sections">
         {tabs.map(({ id, label, icon: Icon }) => <button type="button" key={id} className={tab === id ? "active" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}><Icon size={17} />{label}</button>)}

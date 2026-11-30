@@ -119,10 +119,12 @@ def verify_totp(secret: str | None, code: str | None, timestamp: int | None = No
     return any(hmac.compare_digest(totp_code(secret, int(now + step * 30)), code) for step in (-1, 0, 1))
 
 
-def set_session_cookies(response, user_id: str) -> None:
+def set_session_cookies(response, user_id: str, *, session_only: bool = False) -> None:
     from app.core.security import create_access_token
     secure = get_settings().AUTH_COOKIE_SECURE
-    common = {'secure': secure, 'samesite': 'lax', 'path': '/', 'max_age': 60 * 60 * 24}
+    common = {'secure': secure, 'samesite': 'lax', 'path': '/'}
+    if not session_only:
+        common['max_age'] = 60 * 60 * 24
     response.set_cookie(SESSION_COOKIE, create_access_token(user_id), httponly=True, **common)
     response.set_cookie(CSRF_COOKIE, secrets.token_urlsafe(32), httponly=False, **common)
 
