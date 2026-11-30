@@ -2,12 +2,13 @@
 
 import json
 import logging
+import re
 from time import perf_counter
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 from app.db.session import get_db, get_engine
 from app.api.dependencies import current_user, subscribed_user
@@ -15,6 +16,7 @@ from app.models.user import User
 from app.models.conversation import Conversation
 from app.models.message import Message
 from app.models.document import Document
+from app.models.document_chunk import DocumentChunk
 from app.schemas.chat import ChatRequest, ChatResponse, Source, ConversationResponse, MessageResponse
 from app.services.document_service import owned_kb, owned_document
 from app.services.retrieval import retrieve
@@ -32,6 +34,69 @@ from app.services.entitlements import enforce_limit, entitlement_context, requir
 from sqlalchemy import literal_column
 router = APIRouter(tags=['Chat'])
 logger = logging.getLogger(__name__)
+
+_OVERVIEW_QUESTION = re.compile(
+    r"\b(?:summari[sz]e|summary|overview|main topics|key topics|gist|"
+    r"what(?:'s| is) .{0,50} about|what does .{0,70} (?:doc|dcument|file|pdf).{0,50}"
+    r"(?:about|talk\w*|cover\w*|contain\w*|say)|tell me what .{0,60} (?:doc|dcument|file|pdf))\b",
+    re.I,
+)
+
+
+def _is_overview_question(question: str, scope_type: str) -> bool:
+    return scope_type in {'document', 'folder'} and bool(_OVERVIEW_QUESTION.search(question or ''))
+
+
+def _sample_overview_chunks(db, knowledge_base_id, document_id=None, max_chunks=12):
+    """Select passages spread across the chosen document or folder for overview questions."""
+    if document_id:
+        documents = db.scalars(select(Document).where(
+            Document.id == document_id,
+            Document.knowledge_base_id == knowledge_base_id,
+            Document.status == 'ready',
+        )).all()
+    else:
+        # Read light document metadata, then sample evenly across the folder.
+        all_documents = db.scalars(select(Document).where(
+            Document.knowledge_base_id == knowledge_base_id,
+            Document.status == 'ready',
+            Document.chunk_count > 0,
+        ).order_by(Document.processed_at, Document.id)).all()
+        if len(all_documents) > 6:
+            positions = sorted({round(i * (len(all_documents) - 1) / 5) for i in range(6)})
+            documents = [all_documents[i] for i in positions]
+        else:
+            documents = all_documents
+
+    if not documents:
+        return []
+
+    predicates = []
+    for document in documents:
+        count = max(0, int(document.chunk_count or 0))
+        if not count:
+            continue
+        if document_id:
+            sample_size = min(max_chunks, count)
+        elif len(documents) == 1:
+            sample_size = min(max_chunks, count)
+        else:
+            sample_size = min(2, count)
+        if sample_size == 1:
+            indexes = [0]
+        else:
+            indexes = sorted({round(i * (count - 1) / (sample_size - 1)) for i in range(sample_size)})
+        predicates.append(and_(DocumentChunk.document_id == document.id,
+                               DocumentChunk.chunk_index.in_(indexes)))
+
+    if not predicates:
+        return []
+    return db.execute(
+        select(DocumentChunk, Document.original_filename, Document.id)
+        .join(Document, Document.id == DocumentChunk.document_id)
+        .where(Document.status == 'ready', or_(*predicates))
+        .order_by(DocumentChunk.document_id, DocumentChunk.chunk_index)
+    ).all()
 
 class ConversationUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
@@ -149,7 +214,7 @@ async def _answer_guide_chat(user: User, data: ChatRequest, language: str, trans
         confidence_label=answer_metadata['confidence_label'], search_query='DocuMind user guide',
     )
 
-def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector):
+def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_overview=False):
     """Run chat authorization and retrieval in one worker-owned DB session."""
     with sessionmaker(bind=get_engine())() as db:
         knowledge_base_id, document_id, conversation, library_collection_id = _resolve_scope(db, user_id, data)
@@ -159,7 +224,11 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector):
         retrieval_scores = []
         agreeing_passages = 0
         evidence_passages = []
-        if knowledge_base_id:
+        if broad_overview and knowledge_base_id:
+            overview_hits = _sample_overview_chunks(db, knowledge_base_id, document_id)
+            ranked.extend((rank, 'document', hit) for rank, hit in enumerate(overview_hits, 1))
+            path_parts.append('document-overview-sample')
+        elif knowledge_base_id:
             private_hits, private_details = retrieve(db, knowledge_base_id, search_query, query_vector=query_vector, document_id=document_id, limit=5)
             ranked.extend((rank, 'document', hit) for rank, hit in enumerate(private_hits, 1))
             path_parts.append(private_details['path'])
@@ -193,7 +262,7 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector):
             chunk = hit[0]
             entry = combined.setdefault((kind, chunk.id), {'kind': kind, 'hit': hit, 'score': 0.0})
             entry['score'] += 1 / (60 + rank)
-        ordered = sorted(combined.values(), key=lambda entry: entry['score'], reverse=True)[:5]
+        ordered = sorted(combined.values(), key=lambda entry: entry['score'], reverse=True)[:12 if broad_overview else 5]
         sources, context_parts = [], []
         for i, entry in enumerate(ordered, 1):
             kind, hit = entry['kind'], entry['hit']; chunk = hit[0]
@@ -210,7 +279,11 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector):
             evidence_passages.append(chunk.content)
         has_processing_documents = bool(knowledge_base_id and db.scalar(select(Document.id).where(Document.knowledge_base_id == knowledge_base_id, Document.status.in_(['pending', 'processing'])).limit(1)))
         top_score = max(retrieval_scores, default=0.0)
-        confidence_score, confidence_label = confidence_from_retrieval(top_score, agreeing_passages)
+        if broad_overview:
+            confidence_score = None
+            confidence_label = 'Document overview' if ordered else 'Weak match'
+        else:
+            confidence_score, confidence_label = confidence_from_retrieval(top_score, agreeing_passages)
         detail = {'path': '+'.join(path_parts) or 'library-only', 'vector_top_five': vector_count, 'keyword_top_five': keyword_count,
                   'top_fusion_score': top_score, 'agreeing_passages': agreeing_passages,
                   'confidence_score': confidence_score, 'confidence_label': confidence_label}
@@ -279,8 +352,9 @@ def _save_chat(user_id, knowledge_base_id, document_id, library_collection_id, s
 
 @router.post('/chat', response_model=ChatResponse)
 async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=Depends(get_db)):
-    import re
-    language_command = bool(re.search(r'\b(translate|tafsiri|geuza|summari[sz]e|fupisha|muhtasari)\b', data.question, re.I))
+    translation_command = bool(re.search(r'\b(translate|tafsiri|geuza)\b', data.question, re.I))
+    summary_command = bool(re.search(r'\b(summari[sz]e|fupisha|muhtasari)\b', data.question, re.I))
+    language_command = translation_command or (summary_command and data.scope_type == 'document')
     if language_command:
         if data.scope_type != 'document' or not data.scope_id:
             raise HTTPException(422, 'Select one ready document before asking to translate or summarise it.')
@@ -332,18 +406,20 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
             )
         stage_started = perf_counter()
         recent_messages = await run_in_threadpool(_load_follow_up_context, user.id, data)
-        search_query = await rewrite_follow_up_question(data.question, recent_messages)
+        broad_overview = _is_overview_question(data.question, data.scope_type)
+        search_query = data.question if broad_overview else await rewrite_follow_up_question(data.question, recent_messages)
         language = requested_language(data.question, user.answer_language or 'auto')
         translation_target = requested_translation_language(data.question)
         if detect_language(search_query) in {'sw', 'mixed'}:
             search_query = await translate_search_query_to_english(search_query)
         logger.warning('Follow-up query preparation completed in %.1f seconds (%s prior message(s)).', perf_counter() - stage_started, len(recent_messages))
         stage_started = perf_counter()
-        query_vector = (await run_in_threadpool(embed_texts, [search_query]))[0]
-        logger.warning('Chat query embedding completed in %.1f seconds.', perf_counter() - stage_started)
+        query_vector = None if broad_overview else (await run_in_threadpool(embed_texts, [search_query]))[0]
+        if not broad_overview:
+            logger.warning('Chat query embedding completed in %.1f seconds.', perf_counter() - stage_started)
         stage_started = perf_counter()
         conversation_id, knowledge_base_id, document_id, library_collection_id, sources, context, evidence_passages, has_hits, has_processing_documents, retrieval_details = await run_in_threadpool(
-            _prepare_chat, user.id, data, search_query, query_vector
+            _prepare_chat, user.id, data, search_query, query_vector, broad_overview
         )
         logger.warning(
             'Chat retrieval completed in %.1f seconds (%s source(s)); path=%s, top-five contributions vector=%s keyword=%s.',
@@ -354,7 +430,8 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
         if has_hits:
             answer, _valid = await trusted_answer(data.question, context, evidence_passages, language=language,
                 library_mode=data.scope_type in ('library', 'folder_library'),
-                strict_grounding=retrieval_details['confidence_label'] == 'Weak match',
+                strict_grounding=(retrieval_details['confidence_label'] == 'Weak match' and not broad_overview),
+                document_overview=broad_overview,
                 translation_target=translation_target)
         elif has_processing_documents:
             answer = 'Your document is still being processed and is not searchable yet. Please wait until its status changes to ready, then ask again.'

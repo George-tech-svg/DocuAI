@@ -55,8 +55,8 @@ export interface ChatMessage {
   content: string;
   sources?: AnswerSource[];
   actor_name?: string | null;
-  confidence_label?: "Strong match" | "Partial match" | "Weak match";
-  confidence_score?: number;
+  confidence_label?: "Strong match" | "Partial match" | "Weak match" | "Document overview";
+  confidence_score?: number | null;
   answer_language?: "en" | "sw" | "mixed";
   feedback_status?: "up" | "down" | "report";
 }
@@ -78,7 +78,7 @@ export interface ConversationRecord {
 export interface SavedChatMessage extends ChatMessage {
   id: string;
   created_at: string;
-  metadata?: { search_query?: string; answer_language?: "en" | "sw" | "mixed"; confidence_score?: number; confidence_label?: "Strong match" | "Partial match" | "Weak match" };
+  metadata?: { search_query?: string; answer_language?: "en" | "sw" | "mixed"; confidence_score?: number | null; confidence_label?: "Strong match" | "Partial match" | "Weak match" | "Document overview" };
   actor_user_id?: string | null;
   actor_email?: string | null;
   feedback_status?: "up" | "down" | "report";
@@ -120,7 +120,7 @@ export interface ChatResponse {
   assistant_message_id: string;
   sources: AnswerSource[];
   answer_language: "en" | "sw" | "mixed";
-  confidence_score: number;
-  confidence_label: "Strong match" | "Partial match" | "Weak match";
+  confidence_score: number | null;
+  confidence_label: "Strong match" | "Partial match" | "Weak match" | "Document overview";
   search_query: string;
 }

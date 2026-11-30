@@ -29,8 +29,8 @@ class ChatResponse(BaseModel):
     assistant_message_id: UUID
     sources: list[Source]
     answer_language: Literal['en', 'sw', 'mixed'] = 'en'
-    confidence_score: float = 0
-    confidence_label: Literal['Strong match', 'Partial match', 'Weak match'] = 'Weak match'
+    confidence_score: float | None = 0
+    confidence_label: Literal['Strong match', 'Partial match', 'Weak match', 'Document overview'] = 'Weak match'
     search_query: str = ''
 
 class ConversationResponse(BaseModel):
