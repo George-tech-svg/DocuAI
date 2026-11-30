@@ -1319,7 +1319,12 @@ export default function App() {
     return <Suspense fallback={<div className="app-loading" role="status">Loading…</div>}><TermsPrivacy document={legalPage} onOpen={setLegalPage} onBack={() => setLegalPage(null)} /></Suspense>;
   }
 
-  if (sessionChecking) return <div className="app-loading" role="status">Checking your secure session…</div>;
+  if (sessionChecking) return (
+    <div className="app-loading session-loading" role="status" aria-live="polite" aria-busy="true">
+      <span className="session-loading-dots" aria-hidden="true"><i /><i /><i /></span>
+      <span>Getting things ready…</span>
+    </div>
+  );
 
   if (activePage === "help") return <HelpCenterPage onBack={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); }} onOpenPolicies={() => { window.history.pushState({}, "", "/policies"); setPolicyPath('/policies'); }} />;
   if (activePage === "language" && token) return <Suspense fallback={<div className="app-loading" role="status">Loading language tools…</div>}><LanguagePage token={token} knowledgeBases={knowledgeBases} initialDocumentId={languageDocumentId} onBack={() => { window.history.replaceState({}, "", "/"); setActivePage("workspace"); }} /></Suspense>;

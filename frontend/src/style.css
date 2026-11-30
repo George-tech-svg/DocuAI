@@ -988,6 +988,13 @@ body { color: #26372f; }
 .shell > main { background: var(--app-background); }
 .auth-wrap { background: radial-gradient(circle at 20% 20%, #cfd9cc, transparent 36%), var(--app-background); }
 .app-loading { background: var(--app-background); color: #304737; }
+.session-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; color: #52636b; font-size: 14px; font-weight: 550; }
+.session-loading-dots { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 16px; }
+.session-loading-dots i { width: 8px; height: 8px; border-radius: 50%; background: #527c91; animation: session-dot-bounce 1.15s ease-in-out infinite; }
+.session-loading-dots i:nth-child(2) { animation-delay: 150ms; }
+.session-loading-dots i:nth-child(3) { animation-delay: 300ms; }
+@keyframes session-dot-bounce { 0%, 60%, 100% { opacity: .45; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .session-loading-dots i { animation: none; opacity: .75; } }
 aside, .shell > aside { background: #e4e7dd; border-color: #cbd3c8; }
 .mobile-topbar { background: #737f70; border-bottom-color: #687565; }
 .mobile-topbar .brand, .mobile-topbar .brand span { color: #f3f1e8; }
