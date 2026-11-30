@@ -93,11 +93,9 @@ def _resolve_scope(db, user_id, data: ChatRequest):
         Document.status == 'ready',
     ).limit(1)) is None:
         raise HTTPException(400, 'This folder has no ready documents yet. Upload a PDF, TXT, DOCX, JPG, PNG, or HEIC file and wait until it is ready before chatting.')
-    if data.scope_type in ('library', 'folder_library') and db.scalar(select(LibraryDocument.id).where(
-        LibraryDocument.status == 'ready', LibraryDocument.is_current.is_(True),
-        *([LibraryDocument.collection_id == library_collection_id] if library_collection_id else []),
-    ).limit(1)) is None and data.scope_type == 'library':
-        raise HTTPException(400, 'The selected library has no ready documents yet.')
+    # An empty public library is a valid chat scope. Retrieval below will return
+    # no evidence and the response will use the grounded fallback instead of
+    # rejecting the request before guide questions or empty-state answers run.
     return knowledge_base_id, document_id, conversation, library_collection_id
 
 def _load_follow_up_context(user_id, data: ChatRequest):
