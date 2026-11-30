@@ -1751,3 +1751,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .chat-actions { gap: 6px; }
   .composer { gap: 5px; }
 }
+
+/* Slow ocean-like color movement behind the conversation. */
+.shell > main > .chat {
+  background: linear-gradient(128deg, #c6e5eb 0%, #d7f0eb 25%, #b7dce9 52%, #d8eee8 76%, #c3e1eb 100%);
+  background-size: 260% 260%;
+  animation: ocean-current 30s ease-in-out infinite alternate;
+}
+.bubble.assistant {
+  padding: 16px 18px 20px;
+  border: 1px solid #ffffffa8;
+  border-radius: 16px;
+  background: #ffffffd9;
+  box-shadow: 0 5px 22px #24566a12;
+  backdrop-filter: blur(10px);
+}
+.bubble.user {
+  border-color: #315f7c;
+  background: #315f7c;
+  color: #fff;
+}
+@keyframes ocean-current {
+  0% { background-position: 0% 45%; }
+  50% { background-position: 100% 55%; }
+  100% { background-position: 5% 50%; }
+}
+@media (max-width: 700px) {
+  .bubble.assistant { padding: 14px 14px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell > main > .chat { animation: none; background-position: 50% 50%; }
+}
