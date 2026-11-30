@@ -1761,6 +1761,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background-repeat: no-repeat;
   background-size: cover;
 }
+.shell > aside {
+  background-color: #edf2eb;
+  background-image: linear-gradient(180deg, #f7faf2d9 0%, #f2f6eed9 55%, #edf3e9e6 100%), url("/chat-wallpaper.webp");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
 .bubble.assistant {
   padding: 16px 18px 20px;
   border: 1px solid #ffffffa8;
