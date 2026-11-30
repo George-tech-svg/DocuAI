@@ -1,7 +1,7 @@
 """Manage knowledge bases while enforcing user ownership."""
 
 from uuid import UUID
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 from app.models.knowledge_base import KnowledgeBase
 from app.models.conversation import Conversation
@@ -40,9 +40,23 @@ def create_knowledge_base(db: Session, user_id: UUID, data: KnowledgeBaseCreate)
 
 def list_knowledge_bases(db: Session, user_id: UUID):
     org_ids = select(OrganizationMember.organization_id).where(OrganizationMember.user_id == user_id)
-    user = db.get(User, user_id)
-    candidates = db.scalars(select(KnowledgeBase).where((KnowledgeBase.user_id == user_id) | KnowledgeBase.organization_id.in_(org_ids)).order_by(KnowledgeBase.is_pinned.desc(), KnowledgeBase.created_at.desc())).all()
-    return [folder for folder in candidates if user and can(user, 'read', folder, db)]
+    assigned_matters = select(MatterMember.id).where(
+        MatterMember.knowledge_base_id == KnowledgeBase.id,
+        MatterMember.user_id == user_id,
+    ).exists()
+    personal_folders = and_(
+        KnowledgeBase.user_id == user_id,
+        KnowledgeBase.organization_id.is_(None),
+    )
+    organization_folders = and_(
+        KnowledgeBase.organization_id.in_(org_ids),
+        or_(KnowledgeBase.kind != 'matter', assigned_matters),
+    )
+    return db.scalars(
+        select(KnowledgeBase)
+        .where(or_(personal_folders, organization_folders))
+        .order_by(KnowledgeBase.is_pinned.desc(), KnowledgeBase.created_at.desc())
+    ).all()
 
 def update_knowledge_base(db: Session, user_id: UUID, knowledge_base_id: UUID, data: KnowledgeBaseUpdate):
     kb = get_knowledge_base(db, user_id, knowledge_base_id)

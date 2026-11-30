@@ -346,11 +346,11 @@ export default function App() {
   }, [token]);
 
   useEffect(()=>{
-    if(!token || !consentLoaded || consentRequired)return;
+    if(!token || !consentLoaded || consentRequired || activePage !== 'settings')return;
     let cancelled=false;
     void request<{items:typeof privacyExports}>('/privacy/exports',token).then(result=>{if(!cancelled)setPrivacyExports(result.items);}).catch(()=>{});
     return()=>{cancelled=true;};
-  },[token, consentLoaded, consentRequired]);
+  },[token, consentLoaded, consentRequired, activePage]);
 
   // Chat messages and current conversation.
   const [question, setQuestion] = useState("");
@@ -532,15 +532,6 @@ export default function App() {
   }, [token, activeOrganizationId, consentLoaded, consentRequired]);
 
   useEffect(() => { void refreshOrganizations(); }, [token, consentLoaded, consentRequired]);
-
-  useEffect(() => {
-    if (!token) { setUserProfile(null); return; }
-    let cancelled = false;
-    void request<UserProfile>("/auth/me", token)
-      .then((profile) => { if (!cancelled) setUserProfile(profile); })
-      .catch((error) => { if (!cancelled) setErrorMessage(getErrorMessage(error)); });
-    return () => { cancelled = true; };
-  }, [token]);
 
   useEffect(() => {
     void refreshDocuments();

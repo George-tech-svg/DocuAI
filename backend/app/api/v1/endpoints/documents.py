@@ -104,8 +104,9 @@ def upload_config(kb_id: UUID, user: User=Depends(current_user), db: Session=Dep
 def listing(kb_id: UUID, user: User=Depends(current_user), db: Session=Depends(get_db)):
     kb = owned_kb(db, user.id, kb_id)
     items = list(db.scalars(select(Document).where(Document.knowledge_base_id == kb_id).order_by(Document.is_pinned.desc(), Document.created_at.desc())).all())
-    if kb.kind == 'matter': db.add(MatterAccessLog(knowledge_base_id=kb.id,actor_user_id=user.id,action='list_documents'))
-    db.commit()
+    if kb.kind == 'matter':
+        db.add(MatterAccessLog(knowledge_base_id=kb.id,actor_user_id=user.id,action='list_documents'))
+        db.commit()
     return DocumentListResponse(items=items, total=len(items))
 
 @router.get('/{doc_id}/status', response_model=DocumentStatusResponse)

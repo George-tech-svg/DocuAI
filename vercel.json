@@ -19,6 +19,27 @@
       }
     },
     {
+      "source": "/policies",
+      "destination": {
+        "service": "frontend",
+        "path": "/index.html"
+      }
+    },
+    {
+      "source": "/policies/(.*)",
+      "destination": {
+        "service": "frontend",
+        "path": "/index.html"
+      }
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": {
+        "service": "frontend",
+        "path": "/favicon.svg"
+      }
+    },
+    {
       "source": "/(.*)",
       "destination": {
         "service": "frontend"

@@ -2,6 +2,7 @@
 
 import hmac
 import logging
+import time
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -27,6 +28,7 @@ api.include_router(api_router, prefix=get_settings().API_V1_PREFIX)
 
 @api.middleware('http')
 async def correlation_middleware(request: Request, call_next):
+    started_at = time.perf_counter()
     request_id = new_request_id(request.headers.get('X-Request-ID'))
     request.state.correlation_id = request_id
     context_token = request_id_context.set(request_id)
@@ -40,6 +42,9 @@ async def correlation_middleware(request: Request, call_next):
             status_code=500,
         )
     finally:
+        route_template = getattr(request.scope.get('route'), 'path', 'unmatched-route')
+        duration_ms = (time.perf_counter() - started_at) * 1000
+        logger.info('request.complete method=%s route=%s status=%s duration_ms=%.1f', request.method, route_template, response.status_code if 'response' in locals() else 500, duration_ms)
         request_id_context.reset(context_token)
     response.headers['X-Request-ID'] = request_id
     return response
