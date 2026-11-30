@@ -53,6 +53,9 @@ def test_answer_question_uses_supported_model_and_bearer_key(monkeypatch):
     assert FakeAsyncClient.request['json']['model'] == 'deepseek-flash'
     assert FakeAsyncClient.request['json']['thinking'] == {'type': 'disabled'}
     assert FakeAsyncClient.request['json']['stream'] is False
+    prompt = FakeAsyncClient.request['json']['messages'][0]['content']
+    assert 'Answer the user directly in natural, everyday language' in prompt
+    assert 'Do not repeat the question or add a title by default' in prompt
 
 
 def test_answer_question_fails_clearly_without_api_key(monkeypatch):
