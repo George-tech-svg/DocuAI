@@ -131,7 +131,7 @@ def process_upload(db: Session, user_id, kb_id, filename: str, data: bytes, docu
                     embedding=embedding,
                 ))
             # Persist bounded batches and refresh the processing timestamp. If
-            # Render terminates the worker, the status endpoint can identify
+            # If the daemon is terminated, the status endpoint can identify
             # the last point at which real progress was made.
             doc.updated_at = datetime.now(timezone.utc)
             db.commit()

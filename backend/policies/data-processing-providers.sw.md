@@ -10,8 +10,7 @@ Orodha hii inafuata miunganisho iliyotambuliwa kwenye programu. Kampuni ya mkata
 | DeepSeek | Majibu ya AI, tafsiri, muhtasari | Maswali na maandishi yaliyochaguliwa | [PROVIDER REGION TO CONFIRM] |
 | Cloudinary | Hifadhi ya faili | Faili asili na nakala zilizotengenezwa | [PROVIDER REGION TO CONFIRM] |
 | Neon | PostgreSQL | Akaunti, hati, gumzo, matumizi, ridhaa na malipo | [PROVIDER REGION TO CONFIRM] |
-| Vercel | Programu na uelekezaji wa API | Maombi ya kivinjari na rekodi za kiufundi | [PROVIDER REGION TO CONFIRM] |
-| Render | Kazi za nyuma | Maelezo ya kazi na rekodi zinazohitajika | [PROVIDER REGION TO CONFIRM] |
+| Vercel | Programu, uelekezaji wa API na kazi za nyuma | Maombi ya kivinjari, rekodi za kiufundi na maelezo ya kazi | [PROVIDER REGION TO CONFIRM] |
 | Bird | WhatsApp | Nambari, maudhui na hali ya ujumbe | [PROVIDER REGION TO CONFIRM] |
 | Safaricom Daraja | M-Pesa | Simu ya mlipaji, kiasi, rejea na matokeo | [PROVIDER REGION TO CONFIRM] |
 | [EMAIL PROVIDER] | Barua pepe | Anwani na maudhui ya ujumbe | [PROVIDER REGION TO CONFIRM] |

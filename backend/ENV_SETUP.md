@@ -31,8 +31,8 @@ Add backend values in Vercel Project Settings → Environment Variables. Select 
 | `SUBSCRIPTIONS_ENFORCED` | Optional; defaults to `false`. Set `true` only after plans, live checkout, and callbacks are verified. |
 | `FRONTEND_ORIGIN` or `FRONTEND_URL` | Public frontend origin used by CORS and callback fallback, without a trailing slash. `FRONTEND_URL` is an accepted alias. |
 | `FRONTEND_ORIGINS` | Optional comma-separated additional frontend origins. |
-| `MAX_UPLOAD_MB` or `MAX_UPLOAD_SIZE_MB` | Per-file upload cap in MB; defaults to 10 and is clamped between 1 and 50 MB. Set the same value in Vercel and Render. The hosting request limit can be lower. |
-| `JOB_POLL_SECONDS` | Optional Render worker idle poll interval in seconds; defaults to 3. |
+| `MAX_UPLOAD_MB` or `MAX_UPLOAD_SIZE_MB` | Per-file upload cap in MB; defaults to 10 and is clamped between 1 and 50 MB. The Vercel API and Daemon share project environment variables. The hosting request limit can be lower. |
+| `JOB_POLL_SECONDS` | Optional Vercel Daemon idle poll interval in seconds; defaults to 3. |
 | `MAX_EXTRACTED_CHARS` | Optional extracted-text limit; capped at 5,000,000 characters. |
 | `API_V1_PREFIX` | Optional API prefix; defaults to `/api/v1`. |
 | `INBOUND_EMAIL_MAX_BODY_BYTES` | Maximum signed inbound-email webhook body; defaults to 15,000,000 bytes. |
@@ -82,13 +82,13 @@ Run the frontend from `frontend/` with `npm install` followed by `npm run dev`. 
 
 ### Database migrations
 
-With backend dependencies installed and `DATABASE_URL` configured, run `npm run migrate` from the repository root before using a fresh or updated backend. This applies Alembic migrations without dropping existing data. Migration `0013_durable_jobs_and_ocr.py` creates the PostgreSQL job queue and OCR/progress columns; migration `0014_document_events_and_reminders.py` creates important-date extraction and reminders. The API and Render worker must point to the same migrated database.
+With backend dependencies installed and `DATABASE_URL` configured, run `npm run migrate` from the repository root before using a fresh or updated backend. This applies Alembic migrations without dropping existing data. Migration `0013_durable_jobs_and_ocr.py` creates the PostgreSQL job queue and OCR/progress columns; migration `0014_document_events_and_reminders.py` creates important-date extraction and reminders. The API and Vercel Daemon use the same Vercel production environment and migrated database.
 
 If Vercel reports `column users.help_language does not exist` during `/api/v1/auth/login`, the API code is newer than the database schema. Migration `0028_help_language.py` adds this column. Run `npm run migrate` once against the exact production `DATABASE_URL` used by Vercel (and configured `JWT_SECRET_KEY` required by the migration settings) to apply every pending migration through the repository head, then redeploy or retry login. Keep the database URL in a local environment variable or secret store; do not paste it into chat or commit it. Do not work around this by editing or stamping `alembic_version` manually.
 
-### Render worker deployment
+### Vercel document worker
 
-The root `render.yaml` describes a separate Render **Background Worker**. Create it from the repository Blueprint and configure `DATABASE_URL` to the same Neon/PostgreSQL URL as the Vercel backend, plus the same `MAX_UPLOAD_MB`. Configure `JWT_SECRET_KEY` because shared backend settings require it. The worker also needs `DEEPSEEK_API_KEY` for automatic date extraction, Cloudinary credentials for privacy exports/deletions, and Bird/SMTP credentials if those notification channels are enabled. Keep these values server-side and consistent with the API service. The build command installs Tesseract, `eng` and `swa` trained data, libheif, and Python OCR/image dependencies, then preloads the embedding model. Set a restart policy so an exited worker is restarted. Vercel continues to host the UI/API; it stores originals and enqueues work. Do not run the worker as a serverless function.
+The root `vercel.json` deploys `backend/worker.py` as the `documind-index-worker` Daemon. `backend/Dockerfile` installs the worker's Python requirements, Tesseract with English and Swahili data, libheif, and the embedding model. The Daemon uses the Vercel project's production environment variables, so `DATABASE_URL` must be the same Neon/PostgreSQL database used by the API. Daemons run in production; check the Vercel project logs for worker startup and heartbeat messages after deployment.
 
 ### First administrator
 

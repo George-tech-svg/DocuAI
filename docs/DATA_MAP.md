@@ -89,7 +89,7 @@ This engineering inventory is based on the SQLAlchemy models and migrations in t
 - DeepSeek: receives questions, retrieved passages, and requested translations for answer generation. Legal research, contract review, lesson, exam, and study tools also send their prompts and relevant document or library excerpts when those features are used.
 - Cloudinary: stores uploaded originals and temporary authenticated export archives.
 - Neon/PostgreSQL: account, content, vectors, chats, billing, and operational data.
-- Vercel: web frontend and API routing; Render: API and long-lived background worker.
+- Vercel: web frontend, API routing, and long-lived background worker daemon.
 - Bird: WhatsApp content, phone numbers, media, and notifications when enabled.
 - Safaricom Daraja: M-Pesa prompts and callbacks, including phone and transaction identifiers.
 - Configured SMTP service: sends account/organization invitations, reminders, digests, library alerts, inbound-email acknowledgements, and other application email. The provider is selected through deployment configuration; confirm its identity, message retention, and processing terms with the operator.

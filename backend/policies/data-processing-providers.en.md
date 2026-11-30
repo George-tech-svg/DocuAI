@@ -10,8 +10,7 @@ This list follows integrations identified in the app. Contracting entity, region
 | DeepSeek | AI answers, translations, summaries | Questions and selected text/passages | [PROVIDER REGION TO CONFIRM] |
 | Cloudinary | File and export storage | Original files and generated exports | [PROVIDER REGION TO CONFIRM] |
 | Neon | PostgreSQL database | Accounts, document metadata/text, chats, usage, consent, payment records | [PROVIDER REGION TO CONFIRM] |
-| Vercel | Web app and API routing | Browser requests and technical logs | [PROVIDER REGION TO CONFIRM] |
-| Render | Background processing | Job payloads and records needed for selected tasks | [PROVIDER REGION TO CONFIRM] |
+| Vercel | Web app, API routing, and background processing | Browser requests, technical logs, job payloads, and records needed for selected tasks | [PROVIDER REGION TO CONFIRM] |
 | Bird | WhatsApp | Phone number, message content and status | [PROVIDER REGION TO CONFIRM] |
 | Safaricom Daraja | M-Pesa | Payer phone, amount, checkout reference and result | [PROVIDER REGION TO CONFIRM] |
 | [EMAIL PROVIDER] | Account and organization email | Recipient address and message content | [PROVIDER REGION TO CONFIRM] |

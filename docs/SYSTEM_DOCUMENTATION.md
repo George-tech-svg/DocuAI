@@ -37,7 +37,7 @@ The repository also includes email/password and Google authentication, a one-tim
 1. Register with an email and password, or continue with Google.
 2. Sign in; the app keeps a signed session until sign-out or token expiry.
 3. Create a folder in the workspace and upload PDF, TXT, DOCX, JPG, PNG, or HEIC files (10 MB per file by default).
-4. The API stores the original in Cloudinary, queues indexing in PostgreSQL, then returns HTTP 202. A separate Render worker extracts text, runs OCR when needed, and builds search vectors. Follow the processing stage until the document becomes **Ready**.
+4. The API stores the original in Cloudinary, queues indexing in PostgreSQL, then returns HTTP 202. The Vercel Daemon extracts text, runs OCR when needed, and builds search vectors. Follow the processing stage until the document becomes **Ready**.
 5. Select a document or its folder, choose **This document** or **This folder**, ask a question, and review the answer and source excerpts.
 6. Reopen saved conversations with their original scope or download an answer or conversation as a PDF.
 
@@ -79,9 +79,9 @@ The admin dashboard’s integration indicators report whether required configura
 - Before deleting a document or folder, the app checks the saved conversation count and names the history that will be lost. The user can cancel, download the affected conversations together as a PDF and then delete, or delete anyway. A failed history download prevents deletion.
 - The backend extracts text, divides it into overlapping passages, creates vector embeddings, and stores passages for retrieval. The original file is stored in Cloudinary; an unavailable or failing storage provider causes processing to fail with a visible explanation.
 - The upload request stores the original in Cloudinary, saves a pending document row, and inserts an `index_document` job in PostgreSQL in the same transaction. The job payload contains only the document ID; the worker fetches the original through its saved Cloudinary URL. The API returns HTTP 202 after accepting the work and does no indexing in the web request.
-- The separate Render worker claims jobs with `SELECT ... FOR UPDATE SKIP LOCKED`, preventing concurrent workers from claiming the same available row. It refreshes a 10-minute lease while working; jobs from a crashed worker can be reclaimed after lease expiry.
+- The Vercel Daemon claims jobs with `SELECT ... FOR UPDATE SKIP LOCKED`, preventing concurrent workers from claiming the same available row. It refreshes a 10-minute lease while working; jobs from a crashed worker can be reclaimed after lease expiry.
 - Jobs allow four attempts by default. Failures store a short user-readable error and retry after exponential delays (30, 60, and 120 seconds); exhausted jobs become failed. The admin Jobs area shows queue counts and the last 50 failures and can queue a failed document again.
-- The worker needs Tesseract with English and Swahili language data, PyMuPDF, Pillow, pytesseract, pillow-heif, and libheif. These are installed by the worker requirements file and Render build command. The Vercel backend only accepts/stores uploads and enqueues jobs; it does not run OCR/indexing.
+- The worker needs Tesseract with English and Swahili language data, PyMuPDF, Pillow, pytesseract, pillow-heif, and libheif. These are installed by `backend/Dockerfile` and `backend/requirements-worker.txt`. The Vercel API accepts/stores uploads and enqueues jobs; the Vercel Daemon performs OCR/indexing.
 - Files are shown in the sidebar. On mobile, the folder list opens from the folder button; selecting a file closes the drawer.
 - Workspace layout adapts to mobile and desktop. The scope switch is a keyboard-operable segmented control above the message box. Switching from folder scope to a file through the sidebar asks for confirmation; choosing a scope directly in the control is explicit and does not need a second confirmation.
 
@@ -155,13 +155,13 @@ This activity view is computed from current database records, not a separate imm
 | API | FastAPI on Python 3.12, with versioned endpoints under `/api/v1`. |
 | Database | PostgreSQL (configured for Neon) with SQLAlchemy and Alembic migrations. `pgvector` stores 384-dimensional document vectors and performs similarity search. |
 | Authentication | Signed JWT in an HttpOnly session cookie, double-submit CSRF protection, Argon2-backed password hashing through `pwdlib`, and Google ID-token verification through `google-auth`. |
-| Document indexing | A PostgreSQL jobs table feeds a Render worker. pypdf/PyMuPDF extract and render PDFs; python-docx reads Word files; Pillow reads images; Tesseract performs `eng+swa` OCR; text is split into passages; FastEmbed runs a quantized MiniLM-L6-v2 embedding model. |
+| Document indexing | A PostgreSQL jobs table feeds a Vercel Daemon. pypdf/PyMuPDF extract and render PDFs; python-docx reads Word files; Pillow reads images; Tesseract performs `eng+swa` OCR; text is split into passages; FastEmbed runs a quantized MiniLM-L6-v2 embedding model. |
 | Answer generation | DeepSeek chat completions API, default model name `deepseek-flash`. |
 | Original file storage | Cloudinary raw-file storage. Text passages and vectors are stored in PostgreSQL. |
 | Payments | Safaricom Daraja OAuth and M-Pesa STK Push API; a public callback updates payment and subscription records. |
 | Hosting/routing | `vercel.json` defines separate frontend and backend services. Same-domain `/api/*` requests are routed to FastAPI; all other paths go to the Vite frontend. |
 
-The FastEmbed model is loaded lazily in the worker process so simple API health checks do not load it. The Render build preloads and validates its local model cache; the first job after a fresh worker build therefore does not need to download the model. The Vercel API only validates/stores uploads and enqueues jobs; a separate Render worker performs extraction, OCR, chunking, and embeddings.
+The FastEmbed model is loaded lazily in the worker process so simple API health checks do not load it. The Vercel Daemon image preloads and validates its model cache; the first job after a fresh worker build therefore does not need to download the model. The API validates/stores uploads and enqueues jobs; the Vercel Daemon performs extraction, OCR, chunking, and embeddings.
 
 ## 6. Data stored
 
@@ -278,9 +278,9 @@ The complete current variable list, secrecy classification, service ownership, a
 | `SUBSCRIPTIONS_ENFORCED` | Optional | Defaults to `false`. Set to `true` only after plans, live payments, and callbacks have been verified. |
 | `FRONTEND_ORIGIN` / `FRONTEND_URL` | Recommended | Public frontend origin used by CORS and as callback fallback. `FRONTEND_URL` is an accepted alias. Use the active deployed domain without a trailing slash. |
 | `FRONTEND_ORIGINS` | Optional | Additional comma-separated allowed frontend origins, including each preview origin that needs cross-origin API access. The API uses credentialed cookies and does not trust all `vercel.app` subdomains automatically. |
-| `MAX_UPLOAD_MB` / `MAX_UPLOAD_SIZE_MB` | Optional setting | Per-file upload limit in MB; defaults to 10 and is clamped between 1 and the service ceiling of 50 MB. Set the same value for the Vercel API and Render worker. A host proxy may enforce a lower request limit. |
+| `MAX_UPLOAD_MB` / `MAX_UPLOAD_SIZE_MB` | Optional setting | Per-file upload limit in MB; defaults to 10 and is clamped between 1 and the service ceiling of 50 MB. The Vercel API and Daemon share project environment variables. A host proxy may enforce a lower request limit. |
 | `MAX_EXTRACTED_CHARS` | Optional | Extracted-text bound; code caps it at 5,000,000 characters. |
-| `JOB_POLL_SECONDS` | Render worker optional | Seconds between queue polls when no job is ready; defaults to 3. |
+| `JOB_POLL_SECONDS` | Vercel Daemon optional | Seconds between queue polls when no job is ready; defaults to 3. |
 | `API_V1_PREFIX` | Optional | Defaults to `/api/v1`. Change only if routes and callback construction are intentionally reconfigured together. |
 
 The frontend normally uses the same-domain `/api/v1` path. `VITE_API_BASE_URL` can point to a separate API, but the frontend and API must remain same-site (for example, sibling subdomains) for the `SameSite=Lax` cookie session to work reliably. Leave it unset for the Vercel same-domain rewrite. Local development can use `VITE_DEV_API_PROXY_TARGET` or a local `VITE_API_BASE_URL`.
@@ -297,9 +297,9 @@ The frontend normally uses the same-domain `/api/v1` path. `VITE_API_BASE_URL` c
 
 `vercel.json` describes two services: Vite frontend and FastAPI backend. It rewrites `/api/*` to the backend and the remaining routes to the frontend. It sets `Cross-Origin-Opener-Policy: same-origin-allow-popups` for Google popups and disables caching for the app entry pages while allowing hashed assets to be cached immutably. The Vercel API validates/stores uploads and queues work; it does not perform indexing or OCR during an API request.
 
-The root `render.yaml` defines a separate long-lived Render Background Worker running the same backend repository code. Set its `DATABASE_URL` to the exact same PostgreSQL/Neon database URL used by the Vercel backend. Do not deploy `backend/worker.py` as a Vercel Function.
+The root `vercel.json` deploys `backend/worker.py` as the `documind-index-worker` Vercel Daemon using `backend/Dockerfile`. It uses the Vercel production environment variables, including the same `DATABASE_URL` as the Vercel backend. Vercel Daemons run continuously in production and restart failed worker instances.
 
-After adding or changing backend environment variables, redeploy the relevant Vercel deployment. A local `.env` does not change Vercel settings. The Vercel build preloads the embedding model under the backend service and validates its 384-dimensional output. The Render worker installs `requirements-worker.txt`, installs `tesseract-ocr`, `tesseract-ocr-eng`, `tesseract-ocr-swa`, and `libheif-dev`, and runs `scripts/preload_embedding_model.py` as part of the build.
+After adding or changing backend environment variables, redeploy the Vercel project. A local `.env` does not change Vercel settings. Both the backend service and Daemon receive the project's production variables. The Daemon Dockerfile installs worker requirements, Tesseract with English and Swahili data, libheif, and preloads the embedding model.
 
 ### Database migrations
 
@@ -334,7 +334,7 @@ Do not run ad-hoc SQL to create the first administrator. Use the first-admin set
 1. **Upload size and host proxy:** the configured per-file cap defaults to 10 MB and can be changed with `MAX_UPLOAD_MB` up to the service hard ceiling of 50 MB. Vercel or another host may impose a lower request-body limit. Confirm the deployment limit if files near the configured maximum fail before reaching FastAPI.
 2. **Photo combination:** the browser combines multiple JPG/PNG selections into one PDF in order. HEIC uploads are supported for OCR, but the browser does not combine several HEIC files into a single PDF; select camera photos as JPG/PNG to combine them.
 3. **OCR quality:** OCR can misread blurred, rotated, low-resolution, handwritten, or complex-layout pages. The confidence warning is a guidance signal, not a guarantee that every word is correct. Review important text against the original.
-4. **Worker availability:** accepted uploads remain queued if the Render worker is stopped. Configure an alert/restart policy and inspect the admin Jobs section. The same database must be configured for API and worker; changing the schema requires migration `0013` before deployment.
+4. **Worker availability:** accepted uploads remain queued if the Vercel Daemon is not running or points at another database. Inspect Vercel Daemon logs and the admin Jobs section. The API and Daemon must use the same database; changing the schema requires its migration before deployment.
 5. **Provider reliability:** chat generation, Google token verification, Cloudinary storage, M-Pesa checkout/callback, and OCR depend on external services or worker packages/system data and correct configuration.
 6. **Google error diagnosis:** browser messages about Cross-Origin-Opener-Policy can be informational depending on popup behavior; an `/auth/google` 500 is a backend issue. Read the HTTP response and Vercel backend logs; confirm `GOOGLE_CLIENT_ID`, Google authorized origins, deployed `google-auth` dependency, database connectivity, and applied migrations. Do not treat the browser COOP warning alone as proof of a failed configuration.
 7. **Payment activation:** do not enable enforced subscriptions until an active plan, valid live Daraja setup, public callback, successful payment confirmation, and reconciliation process have been checked.
@@ -353,7 +353,7 @@ frontend/
   src/pdfExport.ts            Answer and saved-conversation PDF generation
   src/style.css               Application layout, responsive styles, and visual themes
 backend/
-  worker.py                   Long-running Render job poller and processor
+  worker.py                   Long-running Vercel Daemon job poller and processor
   requirements-worker.txt     OCR/PDF/image worker dependencies
   app/api/v1/endpoints/       FastAPI auth, folder, file, chat, admin, billing endpoints
   app/services/               Auth, extraction/OCR, indexing, job queue, retrieval, AI, storage, Daraja
@@ -361,7 +361,7 @@ backend/
   app/schemas/                API validation and response schemas
   app/core/config.py          Environment settings and fixed upload/extraction caps
   migrations/versions/        Alembic database schema history
-render.yaml                   Render Background Worker deployment blueprint
+backend/Dockerfile            Vercel Daemon image with OCR system dependencies
 scripts/
   migrate.mjs                 Repository-level migration command
 vercel.json                   Vercel service routing and response headers
@@ -375,8 +375,8 @@ backend/ENV_SETUP.md          Existing environment and deployment notes
 
 - [ ] Confirm Vercel frontend and backend services both build from the intended branch/commit.
 - [ ] Apply the latest Alembic migration to the production database.
-- [ ] Create the Render Background Worker from `render.yaml`; set `DATABASE_URL` to exactly the same database used by Vercel, the same `MAX_UPLOAD_MB`, a strong `JWT_SECRET_KEY`, the DeepSeek key, and Cloudinary credentials. Add Bird/SMTP values when those channels are enabled.
-- [ ] Confirm the Render build installed Tesseract, `eng` and `swa` language data, and libheif; confirm the worker starts and remains online.
+- [ ] Deploy the `documind-index-worker` Vercel Daemon from `vercel.json`; confirm it receives the same production `DATABASE_URL`, `MAX_UPLOAD_MB`, and required backend credentials.
+- [ ] Confirm the Daemon image installed Tesseract, `eng` and `swa` language data, and libheif; confirm the worker starts and remains online in Vercel logs.
 - [ ] Upload a normal PDF, a scanned PDF, a DOCX, a JPG/PNG photo, and a HEIC photo; confirm HTTP 202, queue completion, progress stages, OCR confidence, and an answer grounded in the indexed document.
 - [ ] Stop the worker briefly, upload a test file, restart the worker, and verify the queued job is reclaimed and completed. Exercise retry and terminal failure from the admin Jobs area.
 - [ ] Confirm the production origin is consistent across `FRONTEND_ORIGIN`, CORS, Google authorized origins, and Daraja callback base URL.
@@ -395,7 +395,7 @@ backend/ENV_SETUP.md          Existing environment and deployment notes
 
 ## 15. Phase 2: important dates and reminders
 
-After a document becomes ready, the Render worker queues an `extract_events` job. The job reads page-numbered indexed text in bounded chunks and asks the configured DeepSeek model for JSON suggestions. It stores only suggestions whose exact source quote is present in the page text, whose quoted date agrees with the returned date, and whose confidence is between 0 and 1. Relative dates are resolved only for supported day-count phrases when an exact calendar-date base is also quoted in the same text chunk. Unsupported or unclear date expressions are skipped. Dates more than 30 days in the past are discarded. Provider and database failures use the durable job retry policy.
+After a document becomes ready, the Vercel Daemon queues an `extract_events` job. The job reads page-numbered indexed text in bounded chunks and asks the configured DeepSeek model for JSON suggestions. It stores only suggestions whose exact source quote is present in the page text, whose quoted date agrees with the returned date, and whose confidence is between 0 and 1. Relative dates are resolved only for supported day-count phrases when an exact calendar-date base is also quoted in the same text chunk. Unsupported or unclear date expressions are skipped. Dates more than 30 days in the past are discarded. Provider and database failures use the durable job retry policy.
 
 Suggestions remain `suggested` until the member confirms them. Each suggestion shows its exact source excerpt, page (when available), confidence, and the instruction “Check this date against the original document.” This is an aid for review, not a legal determination. The selected document shows its Important dates panel; Upcoming dates in the workspace lists active suggestions and confirmed items across the account. Members can edit and confirm, dismiss, mark a confirmed date done, snooze a pending reminder, and export an individual event as an `.ics` calendar file.
 
@@ -421,7 +421,7 @@ Email delivery uses an SMTP adapter with a stable per-reminder Message-ID and da
 ### Phase 2 release checklist
 
 - [ ] Apply migrations `0014` and `0015` to the same production Postgres database used by the API and worker.
-- [ ] Add SMTP settings to the Render backend/worker environment (never `VITE_*`), and verify email delivery with a controlled test account.
+- [ ] Add SMTP settings to the Vercel project production environment (never `VITE_*`), and verify email delivery with a controlled test account.
 - [ ] Ensure the worker deployment uses the updated commit and shared `DATABASE_URL`; check it processes `extract_events` and recurring `send_due_reminders` jobs.
 - [ ] Index a document with an explicit date, an anchored “N days after” obligation, a relative date without a base date, and unrelated dates. Verify only source-backed events appear with correct page excerpts.
 - [ ] Confirm a suggestion and verify reminder rows use the preference timezone/lead times; dismiss another and verify no reminder is created.
@@ -440,7 +440,7 @@ Collections use these categories: tax, employment, procurement, companies, data-
 
 ### Ingestion and source permissions
 
-The sample manifest is `docs/kenyan_library_manifest.example.yaml`. It deliberately contains placeholders only. Replace them with a direct HTTPS URL to a PDF, TXT, or DOCX file that you are authorized to use. The CLI is `python scripts/ingest_library.py --manifest <path-to-yaml>` and reads the same `DATABASE_URL` as the application. It downloads direct files only; it does not crawl pages, follow redirects, or scrape a publisher. Admins can upload an authorized PDF/TXT/DOCX original through the Library section and supply its official source link, or use the manifest/URL queue. Long indexing is performed by the Render worker through the Postgres job queue.
+The sample manifest is `docs/kenyan_library_manifest.example.yaml`. It deliberately contains placeholders only. Replace them with a direct HTTPS URL to a PDF, TXT, or DOCX file that you are authorized to use. The CLI is `python scripts/ingest_library.py --manifest <path-to-yaml>` and reads the same `DATABASE_URL` as the application. It downloads direct files only; it does not crawl pages, follow redirects, or scrape a publisher. Admins can upload an authorized PDF/TXT/DOCX original through the Library section and supply its official source link, or use the manifest/URL queue. Long indexing is performed by the Vercel Daemon through the Postgres job queue.
 
 Before adding a source, check the publisher's copyright/licence notice and terms of use for reproduction, storage, text extraction, embedding, derived search, and public redistribution. Check whether government open-data or open-access terms apply and whether attribution, version/date display, or non-commercial-use conditions apply. Also review robots/access rules and any stated restrictions on automated downloads; a document being publicly viewable does not itself grant reuse rights. Confirm that the URL is an official source and links directly to the intended file. Keep the official URL and version metadata so users can verify the current text. Do not ingest a document when its terms prohibit this use; ask the publisher for permission where needed.
 
@@ -455,7 +455,7 @@ For library and combined-library answers, the model is instructed to use retriev
 ### Phase 3 deployment and verification
 
 - [ ] Apply Alembic migration `0016` to the production database before deploying API/worker code.
-- [ ] Deploy the same commit to Vercel and the long-lived Render Background Worker; use the same `DATABASE_URL` for both.
+- [ ] Deploy the same commit to the Vercel API, frontend, and Daemon; verify they use the same `DATABASE_URL`.
 - [ ] Verify the worker can access the configured embedding runtime, OCR system packages, database, and the official URLs you approved.
 - [ ] Fill in `docs/kenyan_library_manifest.example.yaml` (or use the admin Library panel) only with authorized official direct file URLs and accurate titles, publishers, versions, and dates.
 - [ ] Run the ingestion CLI or queue an admin ingestion, then check job status and confirm the document becomes current/ready with chunks and a content hash.
@@ -504,7 +504,7 @@ Migration `0018` adds WhatsApp links and one-time link challenges, the inbound/o
 
 ### Server configuration
 
-Set these on the backend API and worker (Render), not in Vite or browser environment variables:
+Set these in the Vercel project production environment for the backend API and worker, not in Vite or browser environment variables:
 
 | Variable | Purpose |
 | --- | --- |
@@ -553,12 +553,12 @@ The current app schedules individual reminders; a digest sender is not implement
 ### Bird / Meta setup checklist
 
 1. In Bird, connect the WhatsApp Business Account and an owned/authorized phone number. Complete any Meta Business Portfolio/business verification and phone verification steps Bird requests. Confirm the number can send and receive in the intended region.
-2. Create a Bird API key with WhatsApp send/read access; copy the workspace ID, WhatsApp number ID, and webhook signing secret. Put all values only in Render backend API and Background Worker environment settings. Redeploy both services after changing secrets.
+2. Create a Bird API key with WhatsApp send/read access; copy the workspace ID, WhatsApp number ID, and webhook signing secret. Put all values only in the Vercel project production environment. Redeploy after changing secrets.
 3. Create the webhook endpoint shown above, subscribe to inbound `whatsapp.received` and outbound message status events, and copy its `whsec_` secret into `BIRD_WEBHOOK_SECRET`. Use Bird's signed test event, then verify it is persisted once and produces a queued Postgres job.
 4. In Bird's template catalog, verify the managed `bird_otp` template and its language are available. Do not submit or represent the managed OTP template as an app-created/approved template.
 5. Submit each reminder/notification template as a separate language version. Supply the exact template name/slug, intended category, body text, variable names in order with realistic sample values, language, intended use (user-confirmed document date reminder or requested account service notification), and relevant opt-in/consent wording. Include the web-app domain in the business profile. Keep evidence of user consent and STOP handling.
 6. Meta/Bird may ask for the legal business name, public display name, website and contact details, business address/country, Business Portfolio/WABA admin access, business verification evidence, ownership/authorization of the phone number, and sample messages/context. Provide the exact materials requested in the Bird onboarding panel; requirements vary by account and market.
-7. Wait for an explicit approved/active status in Bird before setting the reminder or notification template slug in Render. Set the slug to the exact catalog slug and make each template's variable names match the values sent by the backend. A template being submitted is not approval.
+7. Wait for an explicit approved/active status in Bird before setting the reminder or notification template slug in Vercel project environment settings. Set the slug to the exact catalog slug and make each template's variable names match the values sent by the backend. A template being submitted is not approval.
 8. Run the checks below, including an inbound message, duplicate webhook replay, STOP/START, an unlinked sender, a document upload, a reminder within 24 hours, and an approved-template delivery outside the window. Inspect `whatsapp_messages` and `message_usage`; reconcile costs from Bird's message record rather than assuming the initial send response includes a final charge.
 
 Official implementation references: [Bird webhook signature verification](https://bird.com/explained/platform/how-do-i-verify-a-webhook-signature), [Bird WhatsApp inbound webhooks](https://bird.com/en-gb/docs/guides/whatsapp/webhooks/messages), [Bird WhatsApp sending and service windows](https://bird.com/docs/guides/whatsapp/sending-whatsapp), [Bird WhatsApp templates](https://bird.com/docs/guides/whatsapp/templates). Bird's API uses Standard Webhooks signatures over raw request bytes and separates free-form service messages from pre-approved templates.
@@ -740,10 +740,10 @@ Administrators can create plans of type `individual`, `organization`, or `school
 
 ### Data, deployment, and review checklist
 
-Migration `0022` follows `0021`; it adds curriculum metadata, school tool/version records, quiz attempts, learner roster/authorization records, term-end settings, and separate school subscription limits. Apply it after reviewing a database backup and before deploying the API, worker, and frontend together. The new endpoints are under `/api/v1/school`; CSV roster import sends email invitations using the existing backend SMTP configuration. The Render worker schedules term-end membership removal daily.
+Migration `0022` follows `0021`; it adds curriculum metadata, school tool/version records, quiz attempts, learner roster/authorization records, term-end settings, and separate school subscription limits. Apply it after reviewing a database backup and before deploying the API, worker, and frontend together. The new endpoints are under `/api/v1/school`; CSV roster import sends email invitations using the existing backend SMTP configuration. The Vercel Daemon schedules term-end membership removal daily.
 
 - [ ] Add only official KICD documents after reviewing access, copyright, and reuse terms. Fill the curriculum manifest tags accurately; the example manifest contains placeholders, not invented sources.
-- [ ] Apply migration `0022`, confirm migrations are at head, and deploy API, frontend, and Render worker.
+- [ ] Apply migration `0022`, confirm migrations are at head, and deploy API, frontend, and Vercel Daemon.
 - [ ] Configure a school organization and School plan. Verify teacher and student seat checks at invitation acceptance and checkout.
 - [ ] Test CBC with matching curriculum tags and with no matching source; verify the latter refuses and every generated table claim cites a quote/page/version.
 - [ ] Test exam versioning, question regeneration, mark totals, teacher edits, and both export formats.
@@ -804,7 +804,7 @@ Create API keys and webhook endpoints in Account settings → Automations and in
 
 Organization usage reports current Nairobi-month document uploads, user questions in organization folders, OCR pages on documents processed that month, and WhatsApp message units for organization members. Monthly limits are nullable (unlimited until configured); owners can set them through `PUT /api/v1/automation/organizations/{id}/usage-limits`. Reaching 80% raises a dashboard warning. This dashboard reports use and warnings; it does not yet block operations when a limit is reached. WhatsApp usage is attributed to member accounts because the existing message ledger is user-scoped.
 
-Backend-only environment variables for email-in are `INBOUND_EMAIL_DOMAIN`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and optional `SMTP_STARTTLS`; optional virus scanning uses `CLAMAV_HOST` and `CLAMAV_PORT`. Set them for both the API and the long-lived Render worker where needed. Never place webhook secrets, email secrets, or API keys in frontend environment variables. Check your inbound-email provider's webhook verification, attachment limits, SPF/DKIM results, data-processing terms, and reply-from domain before enabling it.
+Backend-only environment variables for email-in are `INBOUND_EMAIL_DOMAIN`, `INBOUND_EMAIL_WEBHOOK_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and optional `SMTP_STARTTLS`; optional virus scanning uses `CLAMAV_HOST` and `CLAMAV_PORT`. Set them for both the API and the long-lived Vercel Daemon where needed. Never place webhook secrets, email secrets, or API keys in frontend environment variables. Check your inbound-email provider's webhook verification, attachment limits, SPF/DKIM results, data-processing terms, and reply-from domain before enabling it.
 
 Automated checks are in `backend/tests/test_automations.py`. Validate in staging that Monday 07:00 is interpreted in each user's timezone; failed digest, email acknowledgement, and webhook jobs retry; duplicate inbound provider IDs do not enqueue a second message; unauthorized senders receive no information; API keys can be revoked; webhook signatures match exact bytes; and ordinary suggested files do not move until accepted. Check that matter folders never enter the auto-organize pipeline.
 

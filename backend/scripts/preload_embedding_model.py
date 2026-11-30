@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys
 
-# Support both Render layouts: repository root and `backend` as root directory.
+# Resolve the backend package from the repository root or its Docker image root.
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
 

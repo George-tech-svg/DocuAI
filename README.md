@@ -13,7 +13,7 @@ See [PRODUCT_VISION_KENYA.md](PRODUCT_VISION_KENYA.md) for the education-first p
 - `backend/app/schemas/` — Pydantic input and output validation.
 - `backend/app/services/` — Document processing, embeddings, retrieval, and AI logic.
 - `backend/worker.py` — Long-lived PostgreSQL queue worker for indexing and OCR.
-- `render.yaml` — Render Background Worker deployment definition.
+- `backend/Dockerfile` — Vercel Daemon image with OCR tools and the embedding model.
 - `backend/sql/` — Schema reference for a **new, empty database only**.
 - `backend/tests/` — Small unit tests.
 - `frontend/src/` — React user interface and API client.
@@ -62,14 +62,14 @@ Frontend: http://localhost:3000
 1. User logs in and creates a knowledge base.
 2. User uploads a PDF, TXT, DOCX, JPG, PNG, or HEIC file (10 MB per file by default; configurable with `MAX_UPLOAD_MB`). The PDF page-count ceiling is 5,000 pages; size, safety, and extracted-text limits also apply. Extraction and indexing run in the background worker, and checks cover 2,000-page searchable and scanned PDFs. Multiple JPG/PNG photos can be combined into one PDF from the upload picker.
 3. The API stores the original in Cloudinary, creates a pending record, queues an indexing job in PostgreSQL, and returns HTTP 202.
-4. The Render Background Worker claims the job with `FOR UPDATE SKIP LOCKED`, extracts text, OCRs sparse PDF pages/photos using Tesseract (`eng+swa`), and reports progress stages.
+4. The Vercel Daemon claims the job with `FOR UPDATE SKIP LOCKED`, extracts text, OCRs sparse PDF pages/photos using Tesseract (`eng+swa`), and reports progress stages.
 5. FastEmbed runs the MiniLM ONNX model to generate 384-dimensional embeddings; PostgreSQL pgvector stores them.
 6. A question is embedded and vector similarity plus PostgreSQL full-text keyword search find candidates within the selected document or folder. Reciprocal-rank fusion selects up to five passages for DeepSeek, which answers with document/page sources.
 
 ## Important limitations
 
 - Vercel deploys the frontend and FastAPI backend as services from the repository root.
-- The Render worker requires Tesseract with English and Swahili data, libheif, and the dependencies in `backend/requirements-worker.txt`. Configure it with the same `DATABASE_URL` and `MAX_UPLOAD_MB` as Vercel (the checked-in Render default is 20 MB), then apply migration `0013`.
+- The Vercel Daemon runs the same worker from `backend/worker.py`, packaged with Tesseract, English and Swahili language data, libheif, and `backend/requirements-worker.txt`. It uses the Vercel production environment variables, including the same `DATABASE_URL` and `MAX_UPLOAD_MB` as the API.
 - OCR can misread low-quality pages; the UI warns when OCR confidence is low. The worker records errors, retries with exponential backoff, and exposes terminal failures in the admin Jobs area.
 - Original files are stored in Cloudinary, while document metadata, extracted text, embeddings, accounts, and conversations are stored in Neon. Uploads fail if Cloudinary storage is not configured. Deleting a document or knowledge base also removes the associated Cloudinary originals.
 - In Vercel, set the project framework to **Services** and configure the backend variables listed in `backend/ENV_SETUP.md`. FastEmbed's ONNX runtime replaces PyTorch to keep the backend function bundle under the standard size limit.

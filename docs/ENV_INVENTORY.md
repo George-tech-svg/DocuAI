@@ -1,6 +1,6 @@
 # Environment variable inventory
 
-This is the source of truth for runtime environment names. `scripts/check_env_inventory.py` checks every Pydantic setting in `backend/app/core/config.py`, its documented aliases, literal environment reads in the API/worker/evaluation code, and frontend `VITE_*` reads. CI fails when a newly read name is missing here. **Secret** means store in the deployment provider's secret store; never commit it or expose it in frontend code. **Public** values are configuration, not credentials. The API and worker are separate services; only worker variables belong in this repository's current `render.yaml` because that blueprint defines the worker, not the API.
+This is the source of truth for runtime environment names. `scripts/check_env_inventory.py` checks every Pydantic setting in `backend/app/core/config.py`, its documented aliases, literal environment reads in the API/worker/evaluation code, and frontend `VITE_*` reads. CI fails when a newly read name is missing here. **Secret** means store in the deployment provider's secret store; never commit it or expose it in frontend code. **Public** values are configuration, not credentials. The Vercel API and Daemon are separate processes that share the Vercel project's production environment.
 
 | Variable | Classification | Required by | Purpose / default |
 |---|---|---|---|
@@ -85,6 +85,6 @@ This is the source of truth for runtime environment names. `scripts/check_env_in
 
 ## Deployment notes
 
-- Render's checked-in blueprint currently declares the background worker only. Configure API-only settings (such as frontend origins and Daraja credentials) in the API deployment's environment settings; do not put API secrets in the frontend build environment.
+- The Vercel Daemon reads worker settings from the Vercel project's production environment. Keep secrets out of frontend build variables.
 - Set `SENTRY_DSN` in both services to enable error capture. Personal data, request bodies, identity, cookies, and headers are excluded or scrubbed before transmission.
 - Set email, ClamAV, Bird, and Cloudinary values only in the service that needs them, using the service column above. Never copy secret values into this inventory.

@@ -11,6 +11,16 @@
       "framework": "vite"
     }
   },
+  "daemons": {
+    "documind-index-worker": {
+      "root": "backend",
+      "entrypoint": "Dockerfile",
+      "command": ["python", "worker.py"],
+      "instances": {
+        "iad1": 1
+      }
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",

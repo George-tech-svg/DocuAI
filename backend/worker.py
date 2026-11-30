@@ -1,4 +1,4 @@
-"""Long-lived Render worker for durable document indexing jobs."""
+"""Long-lived Vercel Daemon for durable document indexing and background jobs."""
 
 from __future__ import annotations
 
