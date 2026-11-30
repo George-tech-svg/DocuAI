@@ -1805,6 +1805,90 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .shell > aside .folder-tree-item { margin: 5px 0; padding: 3px 5px; }
 .shell > aside .smalltitle,
 .shell > aside .folder-select { color: #203b43; }
+
+/* Keep the document controls compact and dedicate the remaining height to chat. */
+.chat-heading {
+  gap: 12px;
+  min-height: 60px;
+  padding: 9px 14px;
+}
+.chat-heading > div:first-child { flex: 1 1 auto; min-width: 0; }
+.chat-heading .help-section-heading { gap: 8px; }
+.chat-heading h2 {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(17px, 1.35vw, 22px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-heading p {
+  max-width: 620px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-actions { flex: 0 0 auto; gap: 6px; }
+.chat-actions .chat-tool-button { width: 38px; height: 38px; }
+.chat-actions .upload-trigger { min-height: 40px; padding: 8px 12px; }
+.messages { padding: 12px clamp(8px, 2vw, 24px); gap: 10px; }
+.messages > .bubble { width: min(100%, 1120px); }
+.messages > .empty { width: min(100%, 840px); }
+.bubble.assistant { width: min(100%, 1120px); max-width: 1120px; padding: 16px 22px 20px; }
+.composer { width: min(100%, 1120px); }
+.chat-scope-row { width: min(100%, 1120px); align-self: center; }
+
+.important-dates-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  justify-content: flex-end;
+  background: #14242f70;
+  backdrop-filter: blur(3px);
+}
+.important-dates-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: 22px;
+  border-left: 1px solid #dce4e7;
+  background: #f7f9f9;
+  box-shadow: -12px 0 36px #10263026;
+}
+.important-dates-panel-heading {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #dce4e7;
+}
+.important-dates-panel-heading h2 { margin: 0 0 5px; color: #20333d; font-size: 21px; }
+.important-dates-panel-heading p { margin: 0; overflow-wrap: anywhere; color: #596a72; font-size: 13px; }
+.important-dates-panel-content { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.important-dates-panel .important-dates { max-height: none; overflow: visible; margin: 0; padding: 0; border: 0; background: transparent; }
+
+@media (max-width: 700px) {
+  .chat-heading { flex-wrap: wrap; align-items: flex-start; gap: 7px; padding: 9px 11px; }
+  .chat-heading > div:first-child { flex: 1 1 100%; }
+  .chat-heading h2 { max-width: calc(100vw - 74px); white-space: normal; overflow-wrap: anywhere; }
+  .chat-heading p { max-width: 100%; white-space: normal; }
+  .chat-actions { width: 100%; flex-wrap: wrap; justify-content: flex-start; }
+  .chat-actions .upload-trigger { margin-left: auto; }
+  .messages { padding: 10px 2px; }
+  .messages > .bubble { width: 100%; }
+  .bubble.assistant { max-width: 100%; padding: 14px 16px 18px; }
+  .composer, .chat-scope-row { width: 100%; }
+  .important-dates-backdrop { align-items: flex-end; justify-content: center; }
+  .important-dates-panel { width: 100%; height: min(88dvh, 760px); border: 1px solid #dce4e7; border-radius: 18px 18px 0 0; padding: 18px; }
+}
 .shell > aside .folder-select.selected { background: #dcecf0; color: #174e69; }
 .bubble.assistant {
   padding: 16px 18px 20px;
@@ -1821,4 +1905,30 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width: 700px) {
   .bubble.assistant { padding: 14px 14px 18px; }
+}
+/* Final chat sizing overrides: keep these after the shared wallpaper and bubble rules. */
+.chat-heading { gap: 12px; min-height: 60px; padding: 9px 14px; }
+.chat-heading > div:first-child { flex: 1 1 auto; min-width: 0; }
+.chat-heading h2 { max-width: 100%; overflow: hidden; font-size: clamp(17px, 1.35vw, 22px); text-overflow: ellipsis; white-space: nowrap; }
+.chat-heading p { max-width: 620px; overflow: hidden; font-size: 12px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.chat-actions { flex: 0 0 auto; gap: 6px; }
+.chat-actions .chat-tool-button { width: 38px; height: 38px; }
+.chat-actions .upload-trigger { min-height: 40px; padding: 8px 12px; }
+.messages { padding: 12px clamp(8px, 2vw, 24px); gap: 10px; }
+.messages > .bubble { width: min(100%, 1120px); }
+.messages > .empty { width: min(100%, 840px); }
+.bubble.assistant { width: min(100%, 1120px); max-width: 1120px; padding: 16px 22px 20px; }
+.composer { width: min(100%, 1120px); }
+.chat-scope-row { width: min(100%, 1120px); align-self: center; }
+@media (max-width: 700px) {
+  .chat-heading { flex-wrap: wrap; align-items: flex-start; gap: 7px; padding: 9px 11px; }
+  .chat-heading > div:first-child { flex: 1 1 100%; }
+  .chat-heading h2 { max-width: calc(100vw - 74px); white-space: normal; overflow-wrap: anywhere; }
+  .chat-heading p { max-width: 100%; white-space: normal; }
+  .chat-actions { width: 100%; flex-wrap: wrap; justify-content: flex-start; }
+  .chat-actions .upload-trigger { margin-left: auto; }
+  .messages { padding: 10px 2px; }
+  .messages > .bubble { width: 100%; }
+  .bubble.assistant { max-width: 100%; padding: 14px 16px 18px; }
+  .composer, .chat-scope-row { width: 100%; }
 }

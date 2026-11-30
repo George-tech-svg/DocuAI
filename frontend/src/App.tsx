@@ -280,6 +280,7 @@ export default function App() {
   const [expandedDocumentIds, setExpandedDocumentIds] = useState<Set<string>>(() => new Set());
   const [folderDocuments, setFolderDocuments] = useState<Record<string, { items: DocumentRecord[]; loading: boolean; error: string }>>({});
   const [isUploadPanelOpen, setIsUploadPanelOpen] = useState(false);
+  const [isImportantDatesOpen, setIsImportantDatesOpen] = useState(false);
   const [uploadLimitMb, setUploadLimitMb] = useState(10);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -1840,6 +1841,7 @@ export default function App() {
             </div>
             <div className="chat-actions">
               {selectedDocument?.status === "ready" && <button className="chat-tool-button language-header-action" type="button" onClick={() => openLanguageTool(selectedDocument.id)}><FileText size={16}/> Translate and summarise</button>}
+              {selectedDocument?.status === "ready" && <button className="chat-tool-button" type="button" onClick={() => setIsImportantDatesOpen(true)} title="Important dates for this file" aria-label="Important dates for this file"><CalendarDays size={17} /></button>}
               <span className="pill">{documents.length} file{documents.length === 1 ? "" : "s"}</span>
               <button className="chat-tool-button" type="button" onClick={() => { setInitialFinderQuery(null); setIsFinderOpen(true); }} title="Find files or chats" aria-label="Find files or chats"><Search size={17} /></button>
               <button className="chat-tool-button" type="button" onClick={handleNewChat} title="New chat" aria-label="Start a new chat" disabled={isBusy || !hasValidChatScope}>
@@ -1869,12 +1871,6 @@ export default function App() {
           </div>
 
           {(chatScope === "library" || chatScope === "folder_library") && <div className="legal-library-banner" role="note">Information only. Not legal or tax advice. Check the official source.</div>}
-
-          {selectedDocument && selectedDocument.status === "ready" && (
-            <Suspense fallback={<div className="important-dates-loading" role="status">Loading important dates…</div>}>
-              <ImportantDates token={token} documentId={selectedDocument.id} />
-            </Suspense>
-          )}
 
           {errorMessage && (
             <div className="error banner" role="alert">
@@ -2000,6 +1996,22 @@ export default function App() {
           </form>
         </section>
       </main>
+
+      {isImportantDatesOpen && selectedDocument?.status === "ready" && (
+        <div className="important-dates-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsImportantDatesOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape") setIsImportantDatesOpen(false); }}>
+          <section className="important-dates-panel" role="dialog" aria-modal="true" aria-labelledby="important-dates-panel-title">
+            <header className="important-dates-panel-heading">
+              <div><h2 id="important-dates-panel-title">Dates in this file</h2><p>{selectedDocument.original_filename}</p></div>
+              <button className="icon-button" type="button" aria-label="Close important dates" onClick={() => setIsImportantDatesOpen(false)}><X size={19} /></button>
+            </header>
+            <div className="important-dates-panel-content">
+              <Suspense fallback={<div className="important-dates-loading" role="status">Loading important dates…</div>}>
+                <ImportantDates token={token} documentId={selectedDocument.id} />
+              </Suspense>
+            </div>
+          </section>
+        </div>
+      )}
 
       {isHelpPanelOpen && (
         <div className="help-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsHelpPanelOpen(false); }}>
