@@ -14,6 +14,22 @@ This README covers setup, local development, migrations, and deployment. For the
 
 The app does not accept every file format. Password-protected PDFs, macro-enabled Office files, and unsupported or damaged files can be rejected. OCR and AI answers can make mistakes; check important details against the original file.
 
+## Screenshots
+
+These screenshots show the public sign-in and registration screens. They were captured without signing in, so they contain no member documents or account data.
+
+### Sign in
+
+![DocuMind AI sign-in screen with Google and email/password options](docs/screenshots/01-sign-in.png)
+
+Members can sign in with Google or with an email address and password. The page also links to help, the Terms of Service, and the Privacy Notice.
+
+### Create an account and accept the terms
+
+![DocuMind AI registration screen with the required Terms of Service and Privacy Policy checkbox](docs/screenshots/02-create-account.png)
+
+Before creating an account, a new member must select the checkbox agreeing to both the Terms of Service and Privacy Policy. The same acceptance is required when registering with Google; the form stays blocked until consent is given.
+
 ## Project layout
 
 ```text
