@@ -41,5 +41,15 @@ def test_rejects_pdf_with_open_action():
     writer.root_object.update({NameObject('/OpenAction'): TextStringObject('https://example.invalid')})
     data = BytesIO()
     writer.write(data)
-    with pytest.raises(HTTPException, match='damaged or uses an unsupported format'):
+    with pytest.raises(HTTPException, match='active content or embedded files'):
         validate_upload('active.pdf', data.getvalue(), 10)
+
+
+def test_reports_password_protection_for_pdf_instead_of_generic_damage_message():
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    writer.encrypt('secret')
+    data = BytesIO()
+    writer.write(data)
+    with pytest.raises(HTTPException, match='Password-protected PDFs are not supported'):
+        validate_upload('protected.pdf', data.getvalue(), 10)

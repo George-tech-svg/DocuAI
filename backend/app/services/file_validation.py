@@ -128,5 +128,9 @@ def validate_upload(filename: str, content: bytes, max_mb: int):
         elif suffix == '.txt': _check_text(content)
         elif suffix in {'.jpg', '.jpeg', '.png', '.heic'}: _check_image_dimensions(content, suffix)
     except ValueError as exc:
-        raise HTTPException(400, 'The file is damaged or uses an unsupported format.') from exc
+        # PDF checks have actionable, user-safe reasons (password protection,
+        # active content, malformed structure). Keep those instead of turning
+        # every rejection into the same generic "damaged" message.
+        detail = str(exc) if suffix == '.pdf' else 'The file is damaged or uses an unsupported format.'
+        raise HTTPException(400, detail) from exc
     return (name, ALLOWED[suffix])
