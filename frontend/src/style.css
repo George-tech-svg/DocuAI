@@ -1932,3 +1932,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .bubble.assistant { max-width: 100%; padding: 14px 16px 18px; }
   .composer, .chat-scope-row { width: 100%; }
 }
+
+/* Keep the response canvas tall and place scope controls directly above a compact composer. */
+.shell > main > .chat { padding: 10px 14px; }
+.chat-heading { min-height: 50px; gap: 8px; padding: 6px 10px; }
+.chat-heading h2 { margin-bottom: 2px; font-size: clamp(16px, 1.15vw, 19px); }
+.chat-heading p { font-size: 11px; line-height: 1.25; }
+.chat-actions { gap: 5px; }
+.chat-actions .chat-tool-button { width: 34px; height: 34px; }
+.chat-actions .upload-trigger { min-height: 34px; gap: 6px; padding: 6px 10px; font-size: 13px; }
+.chat > .messages { flex: 1 1 0; min-height: 0; }
+.chat > .chat-scope-row { flex: 0 0 auto; min-height: 0; justify-content: flex-start; padding: 4px 0 0; }
+.chat > .composer { flex: 0 0 auto; min-height: 0; gap: 7px; margin-top: 4px; padding: 6px 8px; border-radius: 14px; }
+.chat > .composer input { min-height: 38px; padding: 7px 10px; font-size: 15px; }
+.chat > .composer button { min-width: 40px; min-height: 40px; border-radius: 11px; }
+
+@media (max-width: 700px) {
+  .shell > main > .chat { padding: 8px 9px max(8px, env(safe-area-inset-bottom)); }
+  .chat-heading { gap: 6px; padding: 6px 8px; }
+  .chat-heading > div:first-child { flex: 1 1 100%; }
+  .chat-heading h2 { max-width: 100%; font-size: 16px; }
+  .chat-heading p { max-width: 100%; }
+  .chat-actions { width: 100%; flex-wrap: nowrap; gap: 5px; }
+  .chat-actions .chat-tool-button { width: 34px; height: 34px; }
+  .chat-actions .upload-trigger { margin-left: auto; white-space: nowrap; }
+  .chat > .messages { padding: 8px 1px; }
+  .chat > .chat-scope-row { padding-top: 4px; }
+  .chat-scope-toggle { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .chat-scope-toggle::-webkit-scrollbar { display: none; }
+  .chat-scope-toggle button { min-height: 30px; padding: 5px 8px; font-size: 11px; }
+  .chat > .composer { gap: 5px; margin-top: 3px; padding: 5px; }
+  .chat > .composer input { min-width: 0; min-height: 36px; padding: 6px 7px; font-size: 14px; }
+  .chat > .composer button { min-width: 38px; min-height: 38px; }
+}
