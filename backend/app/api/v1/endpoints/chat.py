@@ -432,7 +432,8 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
                 library_mode=data.scope_type in ('library', 'folder_library'),
                 strict_grounding=(retrieval_details['confidence_label'] == 'Weak match' and not broad_overview),
                 document_overview=broad_overview,
-                translation_target=translation_target)
+                translation_target=translation_target,
+                allow_general_knowledge=data.scope_type in ('document', 'folder'))
         elif has_processing_documents:
             answer = 'Your document is still being processed and is not searchable yet. Please wait until its status changes to ready, then ask again.'
         else:

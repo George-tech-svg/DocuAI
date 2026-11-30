@@ -26,6 +26,26 @@ def test_grounded_citations_and_numeric_checks():
     assert not validate_grounded_answer('Payment is KSh 150.', [source]).valid
 
 
+def test_general_background_can_be_labeled_separately_from_document_facts():
+    source = 'The course covers APIs, databases, and deployment.'
+    answer = (
+        'The course covers APIs, databases, and deployment [1].\n\n'
+        '**General background (not stated in the selected documents):**\n'
+        'An API lets software systems exchange information.'
+    )
+    assert validate_grounded_answer(answer, [source]).valid
+
+
+def test_general_background_does_not_remove_citation_requirement_for_document_claims():
+    source = 'The course covers APIs and databases.'
+    answer = (
+        'The course guarantees a job after graduation.\n\n'
+        '**General background (not stated in the selected documents):**\n'
+        'An API lets software systems exchange information.'
+    )
+    assert not validate_grounded_answer(answer, [source]).valid
+
+
 def test_match_confidence_is_cautious_and_monotonic():
     weak, weak_label = confidence_from_retrieval(0.0, 0)
     strong, strong_label = confidence_from_retrieval(2 / 61, 3)
