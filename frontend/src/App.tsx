@@ -69,6 +69,7 @@ import type {
   ConversationRecord,
   SavedChatMessage,
   SharedDocument,
+  SharedReadingAnswer,
   UserProfile,
 } from "./types";
 
@@ -361,6 +362,8 @@ export default function App() {
   // Chat messages and current conversation.
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [activeReadingSession, setActiveReadingSession] = useState<{ id: string; documentId: string } | null>(null);
+  const [sharingAnswerId, setSharingAnswerId] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [chatScope, setChatScope] = useState<"document" | "folder" | "library" | "folder_library" | "document_library">("folder");
   const [libraryCollectionId, setLibraryCollectionId] = useState<string | null>(null);
@@ -371,6 +374,61 @@ export default function App() {
   const [conversationVisibility, setConversationVisibility] = useState<"private" | "shared">("private");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const questionInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (
+      !activeReadingSession ||
+      activePage !== "workspace" ||
+      chatScope !== "document" ||
+      selectedDocumentId !== activeReadingSession.documentId
+    ) return;
+    let stopped = false;
+    let timer = 0;
+    let afterId: string | null = null;
+    let reportedFailure = false;
+    const pollSharedAnswers = async () => {
+      try {
+        const query = afterId ? `?after_id=${encodeURIComponent(afterId)}` : "";
+        const latest = await request<SharedReadingAnswer[]>(
+          `/reading-sessions/${activeReadingSession.id}/shared-answers${query}`,
+          token,
+        );
+        if (stopped) return;
+        reportedFailure = false;
+        if (latest.length > 0) {
+          afterId = latest[latest.length - 1].id;
+          setMessages((previous) => {
+            const existing = new Set(previous.map((message) => message.shared_broadcast_id).filter(Boolean));
+            const incoming = latest.filter((answer) => !existing.has(answer.id)).map((answer) => ({
+              role: "assistant" as const,
+              content: answer.answer,
+              actor_name: answer.shared_by,
+              shared_question: answer.question,
+              shared_broadcast_id: answer.id,
+              sources: answer.sources.map((source) => ({
+                document_id: source.document_id ?? null,
+                filename: source.filename,
+                page_number: source.page_number ?? null,
+                excerpt: source.excerpt ?? "",
+                source_type: source.source_type,
+                section_title: source.section_title,
+              })),
+            }));
+            return incoming.length ? [...previous, ...incoming] : previous;
+          });
+        }
+      } catch (pollError) {
+        if (!stopped && !reportedFailure) {
+          reportedFailure = true;
+          setErrorMessage(getErrorMessage(pollError));
+        }
+      } finally {
+        if (!stopped) timer = window.setTimeout(() => void pollSharedAnswers(), 1200);
+      }
+    };
+    void pollSharedAnswers();
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [activePage, activeReadingSession, chatScope, selectedDocumentId, token]);
 
   // Shared feedback for network operations.
   const [isBusy, setIsBusy] = useState(false);
@@ -986,6 +1044,8 @@ export default function App() {
     setConversationId(null);
     setMessages([]);
     setQuestion("");
+    setActiveReadingSession(null);
+    setSharingAnswerId(null);
   }
 
   function handleSelectKnowledgeBase(knowledgeBaseId: string) {
@@ -999,11 +1059,11 @@ export default function App() {
     setIsMobileSidebarOpen(false);
   }
 
-  function handleSelectDocument(knowledgeBaseId: string, documentId: string) {
+  function handleSelectDocument(knowledgeBaseId: string, documentId: string): boolean {
     if (["folder", "folder_library"].includes(chatScope) && selectedKnowledgeBaseId) {
       const folderName = knowledgeBases.find((folder) => folder.id === selectedKnowledgeBaseId)?.name ?? "this folder";
       const confirmed = window.confirm(`Switch to This document? Your current chat across ${folderName} will remain saved in the folder's chat history.`);
-      if (!confirmed) return;
+      if (!confirmed) return false;
     }
     if (knowledgeBaseId !== selectedKnowledgeBaseId || documentId !== selectedDocumentId || chatScope !== "document") {
       clearCurrentConversation();
@@ -1015,6 +1075,7 @@ export default function App() {
     setExpandedKnowledgeBaseIds((previous) => new Set(previous).add(knowledgeBaseId));
     setExpandedDocumentIds((previous) => new Set(previous).add(documentId));
     setIsMobileSidebarOpen(false);
+    return true;
   }
 
   function openLibraryDocumentAI(document: { id: string; collection_id: string; title: string }) {
@@ -1030,7 +1091,7 @@ export default function App() {
     setActivePage("workspace");
   }
 
-  function openSharedDocumentAI(document: SharedDocument) {
+  function openSharedDocumentAI(document: SharedDocument, readingSessionId?: string) {
     clearCurrentConversation();
     setActiveOrganizationId("");
     setSelectedKnowledgeBaseId("");
@@ -1040,6 +1101,7 @@ export default function App() {
     setLibraryDocumentId(null);
     setLibraryDocumentTitle("");
     setChatScope("document");
+    setActiveReadingSession(readingSessionId ? { id: readingSessionId, documentId: document.document_id } : null);
     setActivePage("workspace");
   }
 
@@ -1065,6 +1127,7 @@ export default function App() {
         recipient_name: null,
         recipient_email: null,
         share_status: "accepted",
+        can_control_reading: false,
         recipient_knowledge_base_id: listedDocument.knowledge_base_id ?? null,
       } : null));
       setLibraryCollectionId(constitution.id);
@@ -1424,6 +1487,7 @@ export default function App() {
           message_id: response.assistant_message_id,
           role: "assistant",
           content: response.answer,
+          question: submittedQuestion,
           sources: response.sources,
           confidence_label: response.confidence_label,
           confidence_score: response.confidence_score,
@@ -1451,6 +1515,45 @@ export default function App() {
       await request(`/messages/${message.message_id}/feedback`, token, { method: "POST", body: JSON.stringify({ rating, comment }) });
       setMessages((previous) => previous.map((item) => item.message_id === message.message_id ? { ...item, feedback_status: rating } : item));
     } catch (error) { setErrorMessage(getErrorMessage(error)); }
+  }
+
+  async function shareAnswerWithReaders(message: ChatMessage) {
+    if (
+      !activeReadingSession ||
+      activeReadingSession.documentId !== selectedDocumentId ||
+      chatScope !== "document" ||
+      !message.message_id ||
+      !message.question
+    ) return;
+    setSharingAnswerId(message.message_id);
+    try {
+      const sharedAnswer = await request<SharedReadingAnswer>(
+        `/reading-sessions/${activeReadingSession.id}/shared-answer`,
+        token,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            question: message.question,
+            answer: message.content,
+            sources: (message.sources ?? []).map((source) => ({
+              document_id: source.document_id,
+              filename: source.filename,
+              page_number: source.page_number,
+              excerpt: source.excerpt,
+              source_type: source.source_type ?? "document",
+              section_title: source.section_title,
+            })),
+          }),
+        },
+      );
+      setMessages((previous) => previous.map((item) => item.message_id === message.message_id
+        ? { ...item, shared_with_readers: true, shared_broadcast_id: sharedAnswer.id }
+        : item));
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error));
+    } finally {
+      setSharingAnswerId(null);
+    }
   }
 
   if (policyPath.startsWith('/policies')) return <PoliciesHubPage initialPath={policyPath}/>;
@@ -2082,6 +2185,7 @@ export default function App() {
             {messages.map((message, index) => (
               <div key={index} className={`bubble ${message.role}`}>
                 {message.role === "user" && message.actor_name && <small className="message-actor">{message.actor_name}</small>}
+                {message.shared_question && <p className="shared-answer-question"><strong>{message.actor_name ?? "A reader"} shared this question:</strong> {message.shared_question}</p>}
                 {message.role === "assistant"
                   ? <AssistantMessage content={message.content} />
                   : <div>{message.content}</div>}
@@ -2090,6 +2194,11 @@ export default function App() {
                   <div className={`answer-confidence ${message.confidence_label?.toLowerCase().replaceAll(" ", "-") ?? ""}`} aria-label={`Source match: ${message.confidence_label ?? "not rated"}`}>
                     {message.confidence_label ?? "Answer"}{message.confidence_score != null ? ` · ${Math.round(message.confidence_score * 100)}% retrieval match` : ""}
                   </div>
+                  {activeReadingSession?.documentId === selectedDocumentId && chatScope === "document" && message.question && message.message_id && <div className="answer-share-action">
+                    <button type="button" disabled={sharingAnswerId === message.message_id || message.shared_with_readers} onClick={() => void shareAnswerWithReaders(message)}>
+                      {message.shared_with_readers ? "Shared with readers" : sharingAnswerId === message.message_id ? "Sharing…" : "Share answer with readers"}
+                    </button>
+                  </div>}
                   {message.message_id && <div className="answer-feedback" aria-label="Answer feedback">
                     <button type="button" aria-pressed={message.feedback_status === "up"} title="Helpful answer" onClick={() => void submitAnswerFeedback(message, "up")}><ThumbsUp size={14} /> Helpful</button>
                     <button type="button" aria-pressed={message.feedback_status === "down"} title="Not helpful" onClick={() => void submitAnswerFeedback(message, "down")}><ThumbsDown size={14} /> Not helpful</button>
@@ -2309,10 +2418,13 @@ export default function App() {
         pageCount={readingDocument.page_count}
         shared={!!readingDocument.shared}
         onClose={() => setReadingDocument(null)}
-        onAskAI={() => {
+        onAskAI={(readingSessionId) => {
           const knowledgeBaseId = readingDocument.shared ? selectedKnowledgeBaseId : readingDocument.knowledge_base_id ?? selectedKnowledgeBaseId;
           setReadingDocument(null);
-          if (knowledgeBaseId) handleSelectDocument(knowledgeBaseId, readingDocument.id);
+          if (knowledgeBaseId) {
+            const opened = handleSelectDocument(knowledgeBaseId, readingDocument.id);
+            if (opened && readingSessionId) setActiveReadingSession({ id: readingSessionId, documentId: readingDocument.id });
+          }
           else setErrorMessage("Select the folder containing this document before opening its AI chat.");
           setActivePage("workspace");
         }}

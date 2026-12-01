@@ -48,7 +48,33 @@ export interface SharedDocument extends Omit<DocumentRecord, "id" | "original_fi
   recipient_name: string | null;
   recipient_email: string | null;
   share_status: "pending" | "requested" | "accepted" | "declined" | "revoked";
+  can_control_reading: boolean;
   recipient_knowledge_base_id: string | null;
+}
+
+export interface SharedReadingAnswer {
+  id: string;
+  question: string;
+  answer: string;
+  sources: {
+    document_id?: string;
+    filename: string;
+    page_number?: number;
+    excerpt?: string;
+    source_type?: "document" | "library";
+    section_title?: string;
+  }[];
+  shared_by: string;
+  shared_at: string;
+}
+
+export interface ReadingSession {
+  id: string;
+  document_id: string;
+  page_number: number;
+  updated_at: string;
+  expires_at: string;
+  can_control: boolean;
 }
 
 /** One source passage supporting an AI answer. */
@@ -68,6 +94,10 @@ export interface ChatMessage {
   message_id?: string;
   role: "user" | "assistant";
   content: string;
+  question?: string;
+  shared_question?: string;
+  shared_broadcast_id?: string;
+  shared_with_readers?: boolean;
   sources?: AnswerSource[];
   actor_name?: string | null;
   confidence_label?: "Strong match" | "Partial match" | "Weak match" | "Document overview";

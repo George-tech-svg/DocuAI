@@ -2,20 +2,23 @@
 
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
+from typing import Literal
 from urllib.parse import quote
 from uuid import UUID
 import hashlib
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import func, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import current_user
 from app.db.session import get_db
 from app.models.document import Document
+from app.models.document_chunk import DocumentChunk
 from app.models.entities import (
+    DocumentReadingMessage,
     DocumentReadingSession,
     DocumentShare,
     KnowledgeBase,
@@ -31,6 +34,7 @@ router = APIRouter(tags=['Document collaboration'])
 
 class ShareRequest(BaseModel):
     email: EmailStr
+    can_control_reading: bool = False
 
 
 class ShareDecision(BaseModel):
@@ -38,8 +42,27 @@ class ShareDecision(BaseModel):
     knowledge_base_id: UUID | None = None
 
 
+class ShareControl(BaseModel):
+    can_control_reading: bool
+
+
 class PageUpdate(BaseModel):
     page_number: int = Field(ge=1, le=100_000)
+
+
+class SharedAnswerSource(BaseModel):
+    document_id: UUID | None = None
+    filename: str = Field(max_length=400)
+    page_number: int | None = Field(default=None, ge=1)
+    excerpt: str = Field(default='', max_length=1200)
+    source_type: Literal['document', 'library'] = 'document'
+    section_title: str | None = Field(default=None, max_length=300)
+
+
+class SharedReadingAnswer(BaseModel):
+    question: str = Field(min_length=2, max_length=3000)
+    answer: str = Field(min_length=1, max_length=20_000)
+    sources: list[SharedAnswerSource] = Field(default_factory=list, max_length=20)
 
 
 def _document_for_reader(db: Session, user: User, document_id: UUID) -> Document:
@@ -47,6 +70,19 @@ def _document_for_reader(db: Session, user: User, document_id: UUID) -> Document
     if not document or not can(user, 'read', document, db):
         raise HTTPException(404, 'Document not found.')
     return document
+
+
+def _can_control_reading(db: Session, user: User, document: Document) -> bool:
+    if can(user, 'manage_folders', document, db):
+        return True
+    return db.scalar(
+        select(DocumentShare.id).where(
+            DocumentShare.document_id == document.id,
+            DocumentShare.recipient_user_id == user.id,
+            DocumentShare.status == 'accepted',
+            DocumentShare.can_control_reading.is_(True),
+        )
+    ) is not None
 
 
 def _document_owner_id(db: Session, document: Document) -> UUID:
@@ -82,6 +118,7 @@ def _share_view(share: DocumentShare):
         'recipient_name': share.recipient.full_name if share.recipient else None,
         'recipient_email': share.recipient.email if share.recipient else None,
         'share_status': share.status,
+        'can_control_reading': share.can_control_reading,
         'recipient_knowledge_base_id': share.recipient_knowledge_base_id,
         'created_at': share.created_at,
     }
@@ -205,6 +242,7 @@ def share_document(
     if share:
         share.owner_user_id = user.id
         share.status = 'pending'
+        share.can_control_reading = data.can_control_reading
         share.updated_at = datetime.now(timezone.utc)
     else:
         share = DocumentShare(
@@ -212,8 +250,26 @@ def share_document(
             owner_user_id=user.id,
             recipient_user_id=recipient.id,
             status='pending',
+            can_control_reading=data.can_control_reading,
         )
         db.add(share)
+    db.commit()
+    db.refresh(share)
+    return _share_view(share)
+
+
+@router.patch('/document-shares/{share_id}/control')
+def update_share_reading_control(
+    share_id: UUID,
+    data: ShareControl,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    share = db.get(DocumentShare, share_id)
+    if not share or share.owner_user_id != user.id or share.status not in {'pending', 'accepted'}:
+        raise HTTPException(404, 'Active document share not found.')
+    share.can_control_reading = data.can_control_reading
+    share.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(share)
     return _share_view(share)
@@ -328,6 +384,31 @@ def read_document_file(
     return _file_response(filename, document.content_type, content)
 
 
+@router.get('/documents/{document_id}/reader-text')
+def read_document_text(
+    document_id: UUID,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    document = _document_for_reader(db, user, document_id)
+    if document.status != 'ready':
+        raise HTTPException(409, 'This file is still being prepared for reading.')
+    rows = db.execute(
+        select(DocumentChunk.page_number, DocumentChunk.content)
+        .where(DocumentChunk.document_id == document.id)
+        .order_by(DocumentChunk.chunk_index)
+    ).all()
+    pages: dict[int, list[str]] = {}
+    for page_number, content in rows:
+        pages.setdefault(page_number or 1, []).append(content)
+    return {
+        'pages': [
+            {'page_number': page_number, 'content': '\n'.join(chunks)}
+            for page_number, chunks in sorted(pages.items())
+        ],
+    }
+
+
 @router.get('/library/documents/{document_id}/file')
 def read_library_file(
     document_id: UUID,
@@ -360,13 +441,25 @@ def read_library_file(
     return _file_response(filename, 'application/pdf' if filename.lower().endswith('.pdf') else 'application/octet-stream', content)
 
 
-def _reading_session_view(session: DocumentReadingSession):
+def _reading_session_view(session: DocumentReadingSession, can_control: bool):
     return {
         'id': session.id,
         'document_id': session.document_id,
         'page_number': session.page_number,
         'updated_at': session.updated_at,
         'expires_at': session.expires_at,
+        'can_control': can_control,
+    }
+
+
+def _shared_answer_view(message: DocumentReadingMessage):
+    return {
+        'id': message.id,
+        'question': message.question,
+        'answer': message.answer,
+        'sources': message.sources,
+        'shared_by': message.sender.full_name if message.sender else 'A reader',
+        'shared_at': message.created_at,
     }
 
 
@@ -410,11 +503,14 @@ def start_reading_session(
     else:
         if session.expires_at <= now:
             session.page_number = 1
+            db.execute(delete(DocumentReadingMessage).where(
+                DocumentReadingMessage.session_id == session.id,
+            ))
         session.updated_at = now
         session.expires_at = now + timedelta(hours=24)
         db.commit()
     db.refresh(session)
-    return _reading_session_view(session)
+    return _reading_session_view(session, _can_control_reading(db, user, document))
 
 
 @router.get('/reading-sessions/{session_id}')
@@ -426,8 +522,81 @@ def get_reading_session(
     session = db.get(DocumentReadingSession, session_id)
     if not session or session.expires_at <= datetime.now(timezone.utc):
         raise HTTPException(404, 'This reading session has ended.')
+    document = _document_for_reader(db, user, session.document_id)
+    return _reading_session_view(session, _can_control_reading(db, user, document))
+
+
+@router.get('/reading-sessions/{session_id}/shared-answers')
+def get_shared_reading_answers(
+    session_id: UUID,
+    after_id: UUID | None = None,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    session = db.get(DocumentReadingSession, session_id)
+    if not session or session.expires_at <= datetime.now(timezone.utc):
+        raise HTTPException(404, 'This reading session has ended.')
     _document_for_reader(db, user, session.document_id)
-    return _reading_session_view(session)
+    query = select(DocumentReadingMessage).where(
+        DocumentReadingMessage.session_id == session.id,
+    )
+    if after_id:
+        cursor = db.get(DocumentReadingMessage, after_id)
+        if not cursor or cursor.session_id != session.id:
+            raise HTTPException(422, 'The shared-answer cursor is invalid for this session.')
+        query = query.where(or_(
+            DocumentReadingMessage.created_at > cursor.created_at,
+            and_(
+                DocumentReadingMessage.created_at == cursor.created_at,
+                DocumentReadingMessage.id > cursor.id,
+            ),
+        )).order_by(
+            DocumentReadingMessage.created_at.asc(),
+            DocumentReadingMessage.id.asc(),
+        ).limit(100)
+        messages = db.scalars(query).all()
+    else:
+        messages = db.scalars(
+            query.order_by(
+                DocumentReadingMessage.created_at.desc(),
+                DocumentReadingMessage.id.desc(),
+            ).limit(20)
+        ).all()
+        messages.reverse()
+    return [_shared_answer_view(message) for message in messages]
+
+
+@router.post('/reading-sessions/{session_id}/shared-answer')
+def share_reading_answer(
+    session_id: UUID,
+    data: SharedReadingAnswer,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    session = db.get(DocumentReadingSession, session_id)
+    if not session or session.expires_at <= datetime.now(timezone.utc):
+        raise HTTPException(404, 'This reading session has ended.')
+    document = _document_for_reader(db, user, session.document_id)
+    if any(
+        source.source_type == 'document' and source.document_id != document.id
+        for source in data.sources
+    ):
+        raise HTTPException(422, 'Only sources from this shared document can be included.')
+
+    now = datetime.now(timezone.utc)
+    message = DocumentReadingMessage(
+        session_id=session.id,
+        sender_user_id=user.id,
+        question=data.question,
+        answer=data.answer,
+        sources=[source.model_dump(mode='json', exclude_none=True) for source in data.sources],
+    )
+    db.add(message)
+    session.updated_at = now
+    session.expires_at = now + timedelta(hours=24)
+    db.commit()
+    db.refresh(message)
+    return _shared_answer_view(message)
 
 
 @router.patch('/reading-sessions/{session_id}')
@@ -441,6 +610,8 @@ def update_reading_session(
     if not session or session.expires_at <= datetime.now(timezone.utc):
         raise HTTPException(404, 'This reading session has ended.')
     document = _document_for_reader(db, user, session.document_id)
+    if not _can_control_reading(db, user, document):
+        raise HTTPException(403, 'The document owner has not granted you control of shared reading.')
     if document.page_count and data.page_number > document.page_count:
         raise HTTPException(422, f'This document has {document.page_count} pages.')
     session.page_number = data.page_number
@@ -448,4 +619,4 @@ def update_reading_session(
     session.expires_at = session.updated_at + timedelta(hours=24)
     db.commit()
     db.refresh(session)
-    return _reading_session_view(session)
+    return _reading_session_view(session, True)

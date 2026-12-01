@@ -19,6 +19,8 @@ from app.services.ai_provider import get_ai_provider
 HELP_SYSTEM_PROMPT = (
     "You are the DocuMind help guide. Explain only the section named. Use very simple words and short sentences, "
     "at the reading level of a 12-year-old. Use numbered steps when telling someone how to do something. "
+    "Answer the exact question, using the selected section's details. Do not reuse a generic answer for different sections. "
+    "If the help text does not say where a result is stored or what to check, say that clearly instead of guessing. "
     "Answer in the language of the question. Use the exact button names from the help text. "
     "If the question is about another section, say so and name that section's help. "
     "If the question needs the person's own documents, say the main chat can do that and how to open it. "
@@ -67,6 +69,12 @@ def is_out_of_section(question: str, allowed_entries: list[dict[str, Any]]) -> b
 _ANSWER_CACHE: OrderedDict[tuple[str, str, str], tuple[float, str]] = OrderedDict()
 _CACHE_TTL_SECONDS = 300
 _CACHE_MAX_ITEMS = 512
+_GENERIC_QUICK_QUESTIONS = {
+    normalize_question("What should I check first?"),
+    normalize_question("Where can I find the result?"),
+    normalize_question("Nianze kwa kuangalia nini?"),
+    normalize_question("Matokeo yanapatikana wapi?"),
+}
 
 
 def _related_context(registry: dict, help_id: str, language: str) -> list[dict[str, Any]]:
@@ -80,6 +88,8 @@ def _quick_answer(entry: dict, language: str, question: str) -> str | None:
     if not normalized:
         return None
     content = entry[language]
+    if normalized in _GENERIC_QUICK_QUESTIONS:
+        return None
     if any(normalized == normalize_question(candidate) for candidate in content["quickQuestions"]):
         return "\n".join([content["whatItIs"], content["whenToUse"], *(f"{n}. {step}" for n, step in enumerate(content["steps"], 1))])
     return None

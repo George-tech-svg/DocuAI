@@ -42,6 +42,24 @@ def test_quick_question_returns_registry_text_without_model(monkeypatch):
     assert provider.calls == []
 
 
+def test_generic_quick_question_uses_selected_section_context(monkeypatch):
+    provider = FakeProvider("Check the upload status shown beside the file.")
+    monkeypatch.setattr(help_assistant, "get_ai_provider", lambda: provider)
+    monkeypatch.setattr(help_assistant, "get_settings", lambda: SimpleNamespace(DEEPSEEK_API_KEY="key", HELP_MODEL="cheap"))
+
+    result = asyncio.run(help_assistant.answer_section_question(
+        help_id="workspace.upload",
+        question="What should I check first?",
+        language="en",
+        history=[],
+    ))
+
+    assert result["answer"] == provider.answer
+    assert len(provider.calls) == 1
+    payload = json.loads(provider.calls[0][0][1]["content"])
+    assert payload["section_help_text"][0]["help_id"] == "workspace.upload"
+
+
 def test_model_context_stays_with_selected_and_related_help(monkeypatch):
     provider = FakeProvider("Choose Add files, then select your document.")
     monkeypatch.setattr(help_assistant, "get_ai_provider", lambda: provider)

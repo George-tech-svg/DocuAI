@@ -4,7 +4,7 @@ import { ArrowLeft, BookOpen, Check, Share2, X } from "lucide-react";
 import { getErrorMessage, request } from "./api";
 import DocumentCover from "./DocumentCover";
 import DocumentReader from "./DocumentReader";
-import type { KnowledgeBaseListResponse, SharedDocument } from "./types";
+import type { KnowledgeBaseListResponse, ReadingSession, SharedDocument } from "./types";
 
 export default function SharedDocumentsPage({
   token,
@@ -14,7 +14,7 @@ export default function SharedDocumentsPage({
 }: {
   token: string;
   onBack: () => void;
-  onAskAI: (document: SharedDocument) => void;
+  onAskAI: (document: SharedDocument, readingSessionId?: string) => void;
   onCompareConstitution: (document: SharedDocument) => void;
 }) {
   const [incoming, setIncoming] = useState<SharedDocument[]>([]);
@@ -89,6 +89,17 @@ export default function SharedDocumentsPage({
     } catch (actionError) { setError(getErrorMessage(actionError)); }
   }
 
+  async function setReadingControl(shareId: string, canControl: boolean) {
+    setError("");
+    try {
+      await request(`/document-shares/${shareId}/control`, token, {
+        method: "PATCH",
+        body: JSON.stringify({ can_control_reading: canControl }),
+      });
+      await refresh();
+    } catch (actionError) { setError(getErrorMessage(actionError)); }
+  }
+
   async function requestAccess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const documentId = requestDocumentId.trim();
@@ -100,6 +111,16 @@ export default function SharedDocumentsPage({
       setRequestMessage(response.message);
       setRequestDocumentId("");
     } catch (requestError) { setError(getErrorMessage(requestError)); }
+  }
+
+  async function askWithAI(document: SharedDocument) {
+    setError("");
+    try {
+      const session = await request<ReadingSession>(`/documents/${document.document_id}/reading-session`, token, { method: "POST" });
+      onAskAI(document, session.id);
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
+    }
   }
 
   return <main className="shared-documents-page">
@@ -151,7 +172,7 @@ export default function SharedDocumentsPage({
         </button>
         <div className="shared-document-details"><h3>{item.filename}</h3><p>Shared by {item.owner_name ?? item.owner_email ?? "another account"}{item.page_count ? ` · ${item.page_count} pages` : ""}</p>
           <div className="shared-document-actions"><button type="button" onClick={() => setReaderDocument(item)}><BookOpen size={15}/> Read original</button>
-            <button type="button" className="reader-ai-action" disabled={item.status !== "ready"} onClick={() => onAskAI(item)}>Use AI to make your work easy</button>
+            <button type="button" className="reader-ai-action" disabled={item.status !== "ready"} onClick={() => void askWithAI(item)}>Use AI to make your work easy</button>
           </div>
         </div>
       </article>) : <p className="muted">No accepted shares yet. Accept an invitation above to read a document.</p>}
@@ -160,7 +181,9 @@ export default function SharedDocumentsPage({
     {outgoing.some((item) => ["pending", "accepted"].includes(item.share_status)) && <section className="shared-documents-section">
       <h2>Shares you sent</h2>
       {outgoing.filter((item) => ["pending", "accepted"].includes(item.share_status)).map((item) => <article className="shared-request-row" key={item.id}>
-        <div><strong>{item.filename}</strong><p>{item.share_status === "accepted" ? "Accepted" : "Waiting for recipient"} · {item.recipient_name ?? item.recipient_email}</p></div>
+        <div><strong>{item.filename}</strong><p>{item.share_status === "accepted" ? "Accepted" : "Waiting for recipient"} · {item.recipient_name ?? item.recipient_email}</p>
+          <label className="shared-reading-control"><input type="checkbox" checked={item.can_control_reading} onChange={(event) => void setReadingControl(item.id, event.target.checked)} /> Allow this person to control the shared page</label>
+        </div>
         <button type="button" className="secondary" onClick={() => void revoke(item.id)}>Revoke access</button>
       </article>)}
     </section>}
@@ -171,7 +194,7 @@ export default function SharedDocumentsPage({
       pageCount={readerDocument.page_count}
       shared
       onClose={() => setReaderDocument(null)}
-      onAskAI={() => { onAskAI(readerDocument); setReaderDocument(null); }}
+      onAskAI={(readingSessionId) => { onAskAI(readerDocument, readingSessionId); setReaderDocument(null); }}
       onCompareConstitution={() => { onCompareConstitution(readerDocument); setReaderDocument(null); }}
     />}
   </main>;

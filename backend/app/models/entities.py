@@ -114,6 +114,7 @@ class DocumentShare(Base):
     recipient_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
     recipient_knowledge_base_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('knowledge_bases.id', ondelete='SET NULL'), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(24), default='pending', server_default='pending')
+    can_control_reading: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     document = relationship('Document')
@@ -134,6 +135,21 @@ class DocumentReadingSession(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     document = relationship('Document')
+
+class DocumentReadingMessage(Base):
+    __tablename__ = 'document_reading_messages'
+    __table_args__ = (
+        Index('ix_document_reading_messages_session_created', 'session_id', 'created_at'),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('document_reading_sessions.id', ondelete='CASCADE'))
+    sender_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    question: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str] = mapped_column(Text)
+    sources: Mapped[list] = mapped_column(JSONB, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    sender = relationship('User')
+    session = relationship('DocumentReadingSession')
 
 class DocumentChunk(Base):
     __tablename__ = 'document_chunks'

@@ -6,5 +6,5 @@ from app.models.entities import (
     Organization, OrganizationMember, OrganizationInvite, AuditEvent,
     BusinessToolRun, VaultItem, ReceiptRecord, PayrollRate,
     TranslationRun, LanguageGlossary, PolicyDocument, PrivacyConsent,
-    DocumentShare, DocumentReadingSession,
+    DocumentShare, DocumentReadingSession, DocumentReadingMessage,
 )
