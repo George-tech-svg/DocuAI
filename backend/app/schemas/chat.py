@@ -6,9 +6,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 class ChatRequest(BaseModel):
-    scope_type: Literal['document', 'folder', 'library', 'folder_library']
+    scope_type: Literal['document', 'folder', 'library', 'folder_library', 'document_library']
     scope_id: UUID | None = None
     library_collection_id: UUID | None = None
+    library_document_id: UUID | None = None
     question: str = Field(min_length=2, max_length=3000)
     conversation_id: UUID | None = None
     visibility: Literal['private', 'shared'] = 'private'
@@ -40,8 +41,9 @@ class ConversationResponse(BaseModel):
     title: str
     knowledge_base_id: UUID | None
     document_id: UUID | None = None
-    scope_type: Literal['document', 'folder', 'library', 'folder_library'] = 'document'
+    scope_type: Literal['document', 'folder', 'library', 'folder_library', 'document_library'] = 'document'
     library_collection_id: UUID | None = None
+    library_document_id: UUID | None = None
     visibility: Literal['private', 'shared'] = 'private'
     created_at: datetime
     is_archived: bool = False

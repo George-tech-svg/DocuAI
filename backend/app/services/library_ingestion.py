@@ -115,6 +115,13 @@ def ingest_library_document(db: Session, document_id, force: bool = False) -> di
             filename = document.original_filename
         else:
             filename, data = download_official_file(document.source_url)
+            from app.services.storage import store_file
+            stored = store_file(filename, data)
+            document.original_filename = filename
+            document.storage_url = stored['url']
+            document.cloudinary_public_id = stored['public_id']
+            document.cloudinary_resource_type = stored['resource_type']
+            db.commit()
         digest = hashlib.sha256(data).hexdigest()
         current = db.scalar(select(LibraryDocument).where(
             LibraryDocument.collection_id == document.collection_id,
@@ -134,6 +141,13 @@ def ingest_library_document(db: Session, document_id, force: bool = False) -> di
                     current.is_current = False
                 same_hash.is_current = True
                 same_hash.updated_at = datetime.now(timezone.utc)
+                if document.cloudinary_public_id:
+                    from app.services.job_queue import enqueue_cloudinary_cleanup
+                    enqueue_cloudinary_cleanup(
+                        db,
+                        document.cloudinary_public_id,
+                        document.cloudinary_resource_type or 'raw',
+                    )
                 db.delete(document)
                 if not was_current:
                     enqueue_library_update(db, same_hash.collection_id,

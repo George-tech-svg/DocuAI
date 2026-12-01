@@ -40,11 +40,12 @@ def owned_kb(db, user_id, kb_id, action='read'):
     return require(user, action, kb, db)
 
 def owned_document(db, user_id, kb_id, doc_id, action='read'):
-    """Ensure document permission is inherited from its folder's owner/role."""
+    """Authorize a document action, including accepted shares, through central policy."""
     d = db.scalar(select(Document).where(Document.id == doc_id, Document.knowledge_base_id == kb_id))
     if not d: raise HTTPException(404, 'Document not found')
-    owned_kb(db, user_id, kb_id, action)
-    return d
+    user = db.get(User, user_id)
+    if not user: raise HTTPException(404, 'Document not found')
+    return require(user, action, d, db)
 
 def process_upload(db: Session, user_id, kb_id, filename: str, data: bytes, document_id=None, raise_on_error: bool = False):
     """Extract/index an already stored original; a durable worker calls this."""

@@ -30,9 +30,10 @@ export type ChatSearchHit = {
   organization_id: string | null;
   organization_name: string | null;
   document_id: string | null;
-  scope_type: "document" | "folder" | "library" | "folder_library";
+  scope_type: "document" | "folder" | "library" | "folder_library" | "document_library";
   visibility: "private" | "shared";
   library_collection_id: string | null;
+  library_document_id?: string | null;
   path: string;
   excerpt: string;
   created_at: string;

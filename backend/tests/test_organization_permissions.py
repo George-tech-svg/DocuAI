@@ -1,7 +1,10 @@
 from types import SimpleNamespace
+import pytest
+from fastapi import HTTPException
 
 from app.services.permissions import ALL_ACTIONS, ROLE_ACTIONS, can, role_allows
-from app.models.entities import Organization, KnowledgeBase, Conversation
+from app.services.document_service import owned_document
+from app.models.entities import Organization, KnowledgeBase, Conversation, Document, User
 
 
 def test_every_role_and_action_uses_the_documented_permission_matrix():
@@ -54,3 +57,56 @@ def test_legacy_personal_documents_and_conversations_stay_private_to_owner():
     db.get = lambda model, key: folder if model is KnowledgeBase else None
     assert can(owner, 'chat', private_chat, db)
     assert not can(other, 'read', private_chat, db)
+
+
+def test_shared_document_grants_are_recipient_specific_and_require_acceptance():
+    class ShareDb:
+        def __init__(self, status):
+            self.status = status
+            self.folder = KnowledgeBase(id='folder-1', user_id='owner-1', organization_id=None, kind='standard')
+
+        def get(self, model, _key):
+            return self.folder if model is KnowledgeBase else None
+
+        def scalar(self, statement):
+            if 'document_shares' in str(statement):
+                return 'share-1' if self.status == 'accepted' else None
+            return None
+
+    document = Document(id='document-1', knowledge_base_id='folder-1')
+    recipient = SimpleNamespace(id='recipient-1')
+    owner = SimpleNamespace(id='owner-1')
+
+    assert can(owner, 'read', document, ShareDb('pending'))
+    assert not can(recipient, 'read', document, ShareDb('pending'))
+    assert not can(recipient, 'chat', document, ShareDb('pending'))
+    assert can(recipient, 'read', document, ShareDb('accepted'))
+    assert can(recipient, 'chat', document, ShareDb('accepted'))
+    assert not can(recipient, 'manage_folders', document, ShareDb('accepted'))
+
+
+def test_document_lookup_allows_accepted_shares_but_not_pending_shares():
+    recipient = SimpleNamespace(id='recipient-1')
+    folder = KnowledgeBase(id='owner-folder', user_id='owner-1', organization_id=None, kind='standard')
+    document = Document(id='document-1', knowledge_base_id=folder.id)
+
+    class SharedDocumentDb:
+        def __init__(self, status):
+            self.status = status
+
+        def get(self, model, _key):
+            if model is User:
+                return recipient
+            if model is KnowledgeBase:
+                return folder
+            return None
+
+        def scalar(self, statement):
+            if 'document_shares' in str(statement):
+                return 'share-1' if self.status == 'accepted' else None
+            return document
+
+    assert owned_document(SharedDocumentDb('accepted'), recipient.id, folder.id, document.id, 'chat') is document
+    with pytest.raises(HTTPException) as error:
+        owned_document(SharedDocumentDb('pending'), recipient.id, folder.id, document.id, 'chat')
+    assert error.value.status_code == 404

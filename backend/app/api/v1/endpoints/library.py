@@ -84,7 +84,7 @@ def search_library(q: str, _user: User = Depends(current_user), db: Session = De
     if collection_id:
         query = query.where(LibraryDocument.collection_id == collection_id)
     rows = db.execute(query.order_by(func.ts_rank_cd(func.to_tsvector(literal_column("'simple'"), LibraryChunk.content), vector).desc()).limit(30)).all()
-    return [{'document_id': doc.id, 'collection_id': doc.collection_id, 'title': doc.title, 'version_label': doc.version_label, 'publisher': doc.publisher, 'collection_name': collection, 'page_number': chunk.page_number, 'section_title': chunk.section_title, 'excerpt': chunk.content[:700], 'source_url': doc.source_url} for chunk, doc, collection in rows]
+    return [{'document_id': doc.id, 'collection_id': doc.collection_id, 'title': doc.title, 'version_label': doc.version_label, 'publisher': doc.publisher, 'collection_name': collection, 'page_number': chunk.page_number, 'section_title': chunk.section_title, 'excerpt': chunk.content[:700], 'source_url': doc.source_url, 'page_count': doc.page_count} for chunk, doc, collection in rows]
 
 @admin_router.get('/collections')
 def admin_collections(_admin: User = Depends(admin_user), db: Session = Depends(get_db)):

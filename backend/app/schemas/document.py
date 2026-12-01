@@ -26,6 +26,7 @@ class DocumentResponse(BaseModel):
     processed_at: datetime | None
     is_archived: bool = False
     is_pinned: bool = False
+    shared: bool = False
 
     @computed_field
     @property

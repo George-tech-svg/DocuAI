@@ -101,6 +101,40 @@ class Document(Base):
     @property
     def uploaded_by_email(self): return self.uploaded_by_user.email if self.uploaded_by_user else None
 
+class DocumentShare(Base):
+    __tablename__ = 'document_shares'
+    __table_args__ = (
+        UniqueConstraint('document_id', 'recipient_user_id', name='uq_document_share_recipient'),
+        Index('ix_document_shares_recipient_status', 'recipient_user_id', 'status'),
+        Index('ix_document_shares_owner_status', 'owner_user_id', 'status'),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('documents.id', ondelete='CASCADE'), index=True)
+    owner_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    recipient_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    recipient_knowledge_base_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('knowledge_bases.id', ondelete='SET NULL'), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(24), default='pending', server_default='pending')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+    document = relationship('Document')
+    owner = relationship('User', foreign_keys=[owner_user_id])
+    recipient = relationship('User', foreign_keys=[recipient_user_id])
+
+class DocumentReadingSession(Base):
+    __tablename__ = 'document_reading_sessions'
+    __table_args__ = (
+        UniqueConstraint('document_id', name='uq_document_reading_session_document'),
+        Index('ix_document_reading_sessions_active', 'document_id', 'expires_at'),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('documents.id', ondelete='CASCADE'), index=True)
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    page_number: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    document = relationship('Document')
+
 class DocumentChunk(Base):
     __tablename__ = 'document_chunks'
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
@@ -159,6 +193,7 @@ class Conversation(Base):
     knowledge_base_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('knowledge_bases.id', ondelete='SET NULL'), nullable=True)
     document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('documents.id', ondelete='SET NULL'), nullable=True, index=True)
     library_collection_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('library_collections.id', ondelete='SET NULL'), nullable=True, index=True)
+    library_document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('library_documents.id', ondelete='SET NULL'), nullable=True, index=True)
     scope_type: Mapped[str] = mapped_column(String(20), default='document', server_default='document')
     visibility: Mapped[str] = mapped_column(String(12), default='private', server_default='private')
     title: Mapped[str] = mapped_column(String(255), default='New chat')

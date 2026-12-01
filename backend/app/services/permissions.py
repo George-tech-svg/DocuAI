@@ -1,6 +1,6 @@
 """Central authorization for personal and organization-owned resources."""
 from sqlalchemy import select
-from app.models.entities import AuditEvent, Conversation, Document, DocumentEvent, KnowledgeBase, MatterMember, Organization, OrganizationMember
+from app.models.entities import AuditEvent, Conversation, Document, DocumentEvent, DocumentShare, KnowledgeBase, MatterMember, Organization, OrganizationMember
 
 ROLE_ACTIONS = {
     'owner': frozenset({'read', 'chat', 'upload', 'manage_folders', 'manage_members', 'manage_billing', 'delete_organization'}),
@@ -68,6 +68,13 @@ def _can_matter(db, user, action: str, folder: KnowledgeBase) -> bool:
         return action in ROLE_ACTIONS['viewer']
     return False
 
+def _has_accepted_document_share(db, user, document: Document) -> bool:
+    return db.scalar(select(DocumentShare.id).where(
+        DocumentShare.document_id == document.id,
+        DocumentShare.recipient_user_id == user.id,
+        DocumentShare.status == 'accepted',
+    ).limit(1)) is not None
+
 def can(user, action: str, resource, db) -> bool:
     """Answer whether user may perform action on a model resource.
 
@@ -93,14 +100,30 @@ def can(user, action: str, resource, db) -> bool:
             return bool(role and role_allows(role, action))
         return resource.user_id == user.id and action in ROLE_ACTIONS['owner']
     matter = _matter_folder(db, resource)
-    if matter: return _can_matter(db, user, action, matter)
+    if matter:
+        if _can_matter(db, user, action, matter):
+            return True
+        return bool(
+            isinstance(resource, Document)
+            and action in {'read', 'chat'}
+            and _has_accepted_document_share(db, user, resource)
+        )
     organization = _organization_for(db, resource)
     if organization:
         role = db.scalar(select(OrganizationMember.role).where(
             OrganizationMember.organization_id == organization.id,
             OrganizationMember.user_id == user.id,
         ))
-        return bool(role and role_allows(role, action))
+        if role and role_allows(role, action):
+            return True
+        if isinstance(resource, Document) and action in {'read', 'chat'}:
+            return _has_accepted_document_share(db, user, resource)
+        return False
+    if isinstance(resource, Document) and action in {'read', 'chat'}:
+        if _has_accepted_document_share(db, user, resource):
+            return True
+        kb = db.get(KnowledgeBase, resource.knowledge_base_id)
+        return bool(kb and can(user, action, kb, db))
     if isinstance(resource, KnowledgeBase):
         return resource.user_id == user.id and action in ROLE_ACTIONS['owner']
     if isinstance(resource, Document):

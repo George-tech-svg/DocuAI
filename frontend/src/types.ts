@@ -18,6 +18,7 @@ export interface KnowledgeBase {
 /** Metadata returned by the document upload and listing endpoints. */
 export interface DocumentRecord {
   id: string;
+  knowledge_base_id?: string;
   original_filename: string;
   file_size_bytes: number;
   created_at: string;
@@ -31,9 +32,23 @@ export interface DocumentRecord {
   processing_error: string | null;
   is_archived: boolean;
   is_pinned: boolean;
+  shared?: boolean;
   uploaded_by_user_id?: string | null;
   uploaded_by_name?: string | null;
   uploaded_by_email?: string | null;
+}
+
+export interface SharedDocument extends Omit<DocumentRecord, "id" | "original_filename"> {
+  id: string;
+  document_id: string;
+  filename: string;
+  content_type: string;
+  owner_name: string | null;
+  owner_email: string | null;
+  recipient_name: string | null;
+  recipient_email: string | null;
+  share_status: "pending" | "requested" | "accepted" | "declined" | "revoked";
+  recipient_knowledge_base_id: string | null;
 }
 
 /** One source passage supporting an AI answer. */
@@ -67,8 +82,9 @@ export interface ConversationRecord {
   title: string;
   knowledge_base_id: string | null;
   document_id: string | null;
-  scope_type: "document" | "folder" | "library" | "folder_library";
+  scope_type: "document" | "folder" | "library" | "folder_library" | "document_library";
   library_collection_id?: string | null;
+  library_document_id?: string | null;
   visibility?: "private" | "shared";
   created_at: string;
   is_archived: boolean;

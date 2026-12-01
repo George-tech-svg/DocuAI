@@ -23,6 +23,7 @@ import {
   Send,
   Settings as SettingsIcon,
   ShieldCheck,
+  Share2,
   Trash2,
   ThumbsUp,
   ThumbsDown,
@@ -46,6 +47,9 @@ const WhatsAppSettings = lazy(() => import("./WhatsAppSettings"));
 const AnswerLanguageSettings = lazy(() => import("./AnswerLanguageSettings"));
 import { downloadAnswerPdf, downloadConversationPdf, downloadConversationsPdf } from "./pdfExport";
 const LibraryPage = lazy(() => import("./LibraryPage"));
+const SharedDocumentsPage = lazy(() => import("./SharedDocumentsPage"));
+const DocumentReader = lazy(() => import("./DocumentReader"));
+const DocumentCover = lazy(() => import("./DocumentCover"));
 const OrganizationsPage = lazy(() => import("./OrganizationsPage"));
 const DataProcessingPage = lazy(() => import("./DataProcessingPage"));
 const BusinessToolsPage = lazy(() => import("./BusinessToolsPage"));
@@ -64,6 +68,7 @@ import type {
   KnowledgeBaseListResponse,
   ConversationRecord,
   SavedChatMessage,
+  SharedDocument,
   UserProfile,
 } from "./types";
 
@@ -194,7 +199,7 @@ export default function App() {
   const [privacyExports,setPrivacyExports]=useState<{id:string;status:string;error:string|null;created_at:string;expires_at:string|null;download_url:string|null}[]>([]);
   const [privacyExportBusy,setPrivacyExportBusy]=useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [activePage, setActivePage] = useState<"workspace" | "admin" | "billing" | "settings" | "upcoming" | "library" | "organizations" | "data-processing" | "tools" | "schools" | "legal" | "help" | "language">(() => window.location.pathname === "/help" ? "help" : window.location.pathname === "/language" ? "language" : "workspace");
+  const [activePage, setActivePage] = useState<"workspace" | "admin" | "billing" | "settings" | "upcoming" | "library" | "shared-documents" | "organizations" | "data-processing" | "tools" | "schools" | "legal" | "help" | "language">(() => window.location.pathname === "/help" ? "help" : window.location.pathname === "/language" ? "language" : "workspace");
   const [policyPath, setPolicyPath] = useState(() => window.location.pathname.startsWith('/policies') ? window.location.pathname : '');
   const [languageDocumentId, setLanguageDocumentId] = useState<string | undefined>();
   const help = useHelp();
@@ -357,8 +362,12 @@ export default function App() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [chatScope, setChatScope] = useState<"document" | "folder" | "library" | "folder_library">("folder");
+  const [chatScope, setChatScope] = useState<"document" | "folder" | "library" | "folder_library" | "document_library">("folder");
   const [libraryCollectionId, setLibraryCollectionId] = useState<string | null>(null);
+  const [libraryDocumentId, setLibraryDocumentId] = useState<string | null>(null);
+  const [libraryDocumentTitle, setLibraryDocumentTitle] = useState("");
+  const [sharedChatDocument, setSharedChatDocument] = useState<SharedDocument | null>(null);
+  const [readingDocument, setReadingDocument] = useState<DocumentRecord | null>(null);
   const [conversationVisibility, setConversationVisibility] = useState<"private" | "shared">("private");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const questionInputRef = useRef<HTMLInputElement>(null);
@@ -823,18 +832,27 @@ export default function App() {
     setIsBusy(true);
     setBusyMessage("Opening saved conversation...");
     setErrorMessage("");
-    if (conversation.knowledge_base_id) {
-      setSelectedKnowledgeBaseId(conversation.knowledge_base_id);
-    }
-    setSelectedDocumentId(conversation.document_id ?? "");
-    setChatScope(conversation.scope_type ?? (conversation.document_id ? "document" : "folder"));
-    setLibraryCollectionId(conversation.library_collection_id ?? null);
-    setConversationVisibility(conversation.visibility ?? "private");
-    if (conversation.document_id && conversation.knowledge_base_id) {
-      setExpandedKnowledgeBaseIds((previous) => new Set(previous).add(conversation.knowledge_base_id!));
-      setExpandedDocumentIds((previous) => new Set(previous).add(conversation.document_id!));
-    }
     try {
+      const sharedDocument = conversation.document_id
+        ? (await request<SharedDocument[]>("/documents/shared", token)).find((item) => item.document_id === conversation.document_id)
+        : undefined;
+      if (sharedDocument) {
+        setSelectedKnowledgeBaseId("");
+        setSharedChatDocument(sharedDocument);
+      } else {
+        if (conversation.knowledge_base_id) setSelectedKnowledgeBaseId(conversation.knowledge_base_id);
+        setSharedChatDocument(null);
+      }
+      setSelectedDocumentId(conversation.document_id ?? "");
+      setChatScope(conversation.scope_type ?? (conversation.document_id ? "document" : "folder"));
+      setLibraryCollectionId(conversation.library_collection_id ?? null);
+      setLibraryDocumentId(conversation.library_document_id ?? null);
+      setLibraryDocumentTitle("");
+      setConversationVisibility(conversation.visibility ?? "private");
+      if (conversation.document_id && conversation.knowledge_base_id) {
+        setExpandedKnowledgeBaseIds((previous) => new Set(previous).add(conversation.knowledge_base_id!));
+        setExpandedDocumentIds((previous) => new Set(previous).add(conversation.document_id!));
+      }
       const saved = await request<SavedChatMessage[]>(
         `/conversations/${conversation.id}/messages`,
         token,
@@ -852,7 +870,7 @@ export default function App() {
       })));
       setConversationId(conversation.id);
       setIsMobileSidebarOpen(false);
-      if (conversation.knowledge_base_id) await recordOrganizationExport("conversation", conversation.id, conversation.knowledge_base_id);
+      if (conversation.knowledge_base_id && !sharedDocument) await recordOrganizationExport("conversation", conversation.id, conversation.knowledge_base_id);
     } catch (error) {
       setErrorMessage(getErrorMessage(error));
     } finally {
@@ -882,6 +900,9 @@ export default function App() {
     setSelectedKnowledgeBaseId("");
     setSelectedDocumentId("");
     setLibraryCollectionId(hit.collection_id);
+    setLibraryDocumentId(null);
+    setLibraryDocumentTitle("");
+    setSharedChatDocument(null);
     setChatScope("library");
     setIsFinderOpen(false);
     setInitialFinderQuery(null);
@@ -895,6 +916,7 @@ export default function App() {
       document_id: hit.document_id,
       scope_type: hit.scope_type,
       library_collection_id: hit.library_collection_id ?? null,
+      library_document_id: hit.library_document_id ?? null,
       visibility: hit.visibility,
       created_at: hit.created_at,
       is_archived: hit.is_archived,
@@ -972,6 +994,7 @@ export default function App() {
     }
     setSelectedKnowledgeBaseId(knowledgeBaseId);
     setSelectedDocumentId("");
+    setSharedChatDocument(null);
     setChatScope("folder");
     setIsMobileSidebarOpen(false);
   }
@@ -987,10 +1010,71 @@ export default function App() {
     }
     setSelectedKnowledgeBaseId(knowledgeBaseId);
     setSelectedDocumentId(documentId);
+    setSharedChatDocument(null);
     setChatScope("document");
     setExpandedKnowledgeBaseIds((previous) => new Set(previous).add(knowledgeBaseId));
     setExpandedDocumentIds((previous) => new Set(previous).add(documentId));
     setIsMobileSidebarOpen(false);
+  }
+
+  function openLibraryDocumentAI(document: { id: string; collection_id: string; title: string }) {
+    clearCurrentConversation();
+    setActiveOrganizationId("");
+    setSelectedKnowledgeBaseId("");
+    setSelectedDocumentId("");
+    setSharedChatDocument(null);
+    setLibraryCollectionId(document.collection_id);
+    setLibraryDocumentId(document.id);
+    setLibraryDocumentTitle(document.title);
+    setChatScope("library");
+    setActivePage("workspace");
+  }
+
+  function openSharedDocumentAI(document: SharedDocument) {
+    clearCurrentConversation();
+    setActiveOrganizationId("");
+    setSelectedKnowledgeBaseId("");
+    setSelectedDocumentId(document.document_id);
+    setSharedChatDocument(document);
+    setLibraryCollectionId(null);
+    setLibraryDocumentId(null);
+    setLibraryDocumentTitle("");
+    setChatScope("document");
+    setActivePage("workspace");
+  }
+
+  async function compareWithConstitution(documentId: string, sharedDocument?: SharedDocument) {
+    setErrorMessage("");
+    try {
+      const collections = await request<{ id: string; slug: string; name: string; ready_document_count: number }[]>("/library/collections", token);
+      const constitution = collections.find((collection) => collection.slug === "constitution" || /constitution/i.test(collection.name));
+      if (!constitution || constitution.ready_document_count === 0) {
+        setErrorMessage("The Kenyan Constitution collection is not available yet. Ask an administrator to add the official source before comparing.");
+        return;
+      }
+      clearCurrentConversation();
+      setSelectedDocumentId(documentId);
+      const listedDocument = documents.find((document) => document.id === documentId && document.shared);
+      setSharedChatDocument(sharedDocument ?? (listedDocument ? {
+        ...listedDocument,
+        document_id: listedDocument.id,
+        filename: listedDocument.original_filename,
+        content_type: "",
+        owner_name: null,
+        owner_email: null,
+        recipient_name: null,
+        recipient_email: null,
+        share_status: "accepted",
+        recipient_knowledge_base_id: listedDocument.knowledge_base_id ?? null,
+      } : null));
+      setLibraryCollectionId(constitution.id);
+      setLibraryDocumentId(null);
+      setLibraryDocumentTitle("");
+      setChatScope("document_library");
+      setActivePage("workspace");
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error));
+    }
   }
 
   function toggleDocumentHistory(documentId: string) {
@@ -1292,7 +1376,7 @@ export default function App() {
       setErrorMessage("This folder has no ready documents yet. Upload a PDF, Word, PowerPoint, Excel, text, CSV, Markdown, JSON, HTML, or image file and wait until it is ready before chatting.");
       return;
     }
-    if (chatScope === "document" && !selectedDocumentId) {
+    if (["document", "document_library"].includes(chatScope) && !selectedDocumentId) {
       if (!question.trim() || isBusy) return;
       const firstName = userProfile?.full_name.trim().split(/\s+/)[0] || "there";
       const whereToFindFiles = window.matchMedia("(max-width: 700px)").matches
@@ -1324,8 +1408,9 @@ export default function App() {
         method: "POST",
         body: JSON.stringify({
           scope_type: chatScope,
-          scope_id: chatScope === "document" ? selectedDocumentId : chatScope === "library" ? libraryCollectionId : selectedKnowledgeBaseId,
-          library_collection_id: chatScope === "library" ? libraryCollectionId : chatScope === "folder_library" ? libraryCollectionId : null,
+          scope_id: ["document", "document_library"].includes(chatScope) ? selectedDocumentId : chatScope === "library" ? libraryCollectionId : selectedKnowledgeBaseId,
+          library_collection_id: chatScope === "library" || chatScope === "folder_library" || chatScope === "document_library" ? libraryCollectionId : null,
+          library_document_id: chatScope === "library" ? libraryDocumentId : null,
           question: submittedQuestion,
           conversation_id: conversationId,
           visibility: conversationVisibility,
@@ -1543,7 +1628,8 @@ export default function App() {
     );
   }
 
-  if (activePage === "library") return <Suspense fallback={<div className="app-loading" role="status">Loading library…</div>}><LibraryPage token={token} onBack={() => setActivePage("workspace")} onAsk={(collectionId) => { setLibraryCollectionId(collectionId); setSelectedKnowledgeBaseId(""); setSelectedDocumentId(""); setChatScope("library"); clearCurrentConversation(); setActivePage("workspace"); }} /></Suspense>;
+  if (activePage === "library") return <Suspense fallback={<div className="app-loading" role="status">Loading library…</div>}><LibraryPage token={token} onBack={() => setActivePage("workspace")} onAsk={(collectionId) => { setLibraryCollectionId(collectionId); setLibraryDocumentId(null); setLibraryDocumentTitle(""); setSelectedKnowledgeBaseId(""); setSelectedDocumentId(""); setSharedChatDocument(null); setChatScope("library"); clearCurrentConversation(); setActivePage("workspace"); }} onAskDocument={openLibraryDocumentAI} /></Suspense>;
+  if (activePage === "shared-documents") return <Suspense fallback={<div className="app-loading" role="status">Loading shared documents…</div>}><SharedDocumentsPage token={token} onBack={() => setActivePage("workspace")} onAskAI={openSharedDocumentAI} onCompareConstitution={(document) => void compareWithConstitution(document.document_id, document)} /></Suspense>;
   if (activePage === "settings") return (
     <main className="settings-wrap">
       <section className="settings-card">
@@ -1578,7 +1664,24 @@ export default function App() {
   const activeOrganization = organizations.find((organization) => organization.id === activeOrganizationId);
   const canManageActiveOrg = !activeOrganization || ["owner", "admin"].includes(activeOrganization.role);
   const canUploadToActiveOrg = !activeOrganization || activeOrganization.role !== "viewer";
-  const selectedDocument = documents.find((document) => document.id === selectedDocumentId);
+  const selectedDocument = documents.find((document) => document.id === selectedDocumentId) ?? (sharedChatDocument && sharedChatDocument.document_id === selectedDocumentId ? {
+    id: sharedChatDocument.document_id,
+    knowledge_base_id: sharedChatDocument.knowledge_base_id,
+    original_filename: sharedChatDocument.filename,
+    file_size_bytes: sharedChatDocument.file_size_bytes,
+    created_at: sharedChatDocument.created_at,
+    page_count: sharedChatDocument.page_count,
+    status: sharedChatDocument.status,
+    progress_stage: sharedChatDocument.progress_stage,
+    ocr_used: sharedChatDocument.ocr_used,
+    ocr_confidence: sharedChatDocument.ocr_confidence,
+    low_ocr_confidence: sharedChatDocument.low_ocr_confidence,
+    chunk_count: sharedChatDocument.chunk_count,
+    processing_error: sharedChatDocument.processing_error,
+    is_archived: sharedChatDocument.is_archived,
+    is_pinned: sharedChatDocument.is_pinned,
+    shared: true,
+  } : undefined);
   const readyFolderDocuments = documents.filter((document) => document.status === "ready");
   const selectedFolderDocumentsLoading = !!selectedKnowledgeBaseId && !!folderDocuments[selectedKnowledgeBaseId]?.loading;
   const hasValidChatScope = chatScope === "library" ? true : chatScope === "folder_library" ? !!selectedKnowledgeBaseId
@@ -1637,6 +1740,7 @@ export default function App() {
         <div className="sidebar-section-heading"><div className="smalltitle">FOLDERS</div><HelpLink helpId="workspace.folders"/></div>
         <div className="sidebar-shortcuts">
           <button type="button" className="sidebar-library-link" onClick={() => { setActivePage("library"); setIsMobileSidebarOpen(false); }} title="Public documents"><BookOpen size={17}/><span>Public documents</span></button>
+          <button type="button" className="sidebar-library-link" onClick={() => { setActivePage("shared-documents"); setIsMobileSidebarOpen(false); }} title="Shared documents"><Share2 size={17}/><span>Shared documents</span></button>
           <button type="button" className="sidebar-library-link" onClick={() => { openLanguageTool(); setIsMobileSidebarOpen(false); }} title="Translate and summarise"><FileText size={17}/><span>Translate and summarise</span></button>
         </div>
         <div className="sidebar-folder-controls">
@@ -1731,6 +1835,9 @@ export default function App() {
                             >
                               {isDocumentExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                             </button>
+                            <button type="button" className="document-cover-open" aria-label={`Read original ${document.original_filename}`} onClick={() => setReadingDocument(document)}>
+                              <Suspense fallback={<FileText size={14} />}><DocumentCover className="document-cover-compact" filePath={`/documents/${document.id}/file`} title={document.original_filename} /></Suspense>
+                            </button>
                             <button
                               className={`folder-file-row ${selectedDocumentId === document.id ? "selected" : ""}`}
                               title={document.original_filename}
@@ -1754,8 +1861,12 @@ export default function App() {
                               onToggle={() => setOpenItemMenuId((current) => current === `document-${document.id}` ? null : `document-${document.id}`)}
                               onClose={() => setOpenItemMenuId(null)}
                               items={[
-                                ...(document.status === "ready" ? [{ label: "Translate and summarise", icon: <FileText size={15} />, onClick: () => openLanguageTool(document.id) }] : []),
-                                ...(canManageActiveOrg ? [
+                                { label: "Read original", icon: <BookOpen size={15} />, onClick: () => setReadingDocument(document) },
+                                ...(document.status === "ready" ? [
+                                  { label: "Use AI to make your work easy", icon: <MessageCircle size={15} />, onClick: () => handleSelectDocument(knowledgeBase.id, document.id) },
+                                  { label: "Translate and summarise", icon: <FileText size={15} />, onClick: () => openLanguageTool(document.id) },
+                                ] : []),
+                                ...(canManageActiveOrg && !document.shared ? [
                                 { label: document.is_pinned ? "Unpin" : "Pin", icon: <Pin size={15} />, onClick: () => void updateItem(`/knowledge-bases/${knowledgeBase.id}/documents/${document.id}`, { is_pinned: !document.is_pinned }) },
                                 { label: "Rename", icon: <Pencil size={15} />, onClick: () => promptRename("file", document.original_filename, (original_filename) => void updateItem(`/knowledge-bases/${knowledgeBase.id}/documents/${document.id}`, { original_filename })) },
                                 { label: document.is_archived ? "Restore" : "Archive", icon: <Archive size={15} />, onClick: () => void updateItem(`/knowledge-bases/${knowledgeBase.id}/documents/${document.id}`, { is_archived: !document.is_archived }) },
@@ -1894,8 +2005,8 @@ export default function App() {
         <section className="chat">
           <div className="chat-heading">
             <div>
-              <div className="help-section-heading"><h2>{chatScope === "library" ? "Kenyan public documents" : chatScope === "folder_library" ? selectedKnowledgeBase?.name ?? "Folder + public documents" : chatScope === "folder" ? selectedKnowledgeBase?.name ?? "Your files" : selectedDocument?.original_filename ?? selectedKnowledgeBase?.name ?? "Your files"}</h2><HelpAssistantTrigger/></div>
-              <p>{chatScope === "library" ? "Searching Kenyan public documents." : chatScope === "folder_library" ? `Searching ${selectedKnowledgeBase?.name ?? "this folder"} (${readyFolderDocuments.length} files) and Kenyan public documents` : chatScope === "folder"
+              <div className="help-section-heading"><h2>{chatScope === "library" ? libraryDocumentTitle || "Kenyan public documents" : chatScope === "folder_library" ? selectedKnowledgeBase?.name ?? "Folder + public documents" : chatScope === "document_library" ? `${selectedDocument?.original_filename ?? "This file"} + Kenyan Constitution` : chatScope === "folder" ? selectedKnowledgeBase?.name ?? "Your files" : selectedDocument?.original_filename ?? selectedKnowledgeBase?.name ?? "Your files"}</h2><HelpAssistantTrigger/></div>
+              <p>{chatScope === "library" ? libraryDocumentId ? "Questions are grounded in this official document only." : "Searching Kenyan public documents." : chatScope === "document_library" ? "Comparing this file with indexed official Constitution material. Review the cited passages; this is a research aid, not a legal conclusion." : chatScope === "folder_library" ? `Searching ${selectedKnowledgeBase?.name ?? "this folder"} (${readyFolderDocuments.length} files) and Kenyan public documents` : chatScope === "folder"
                 ? selectedKnowledgeBase ? selectedFolderDocumentsLoading ? "Checking this folder…" : `Searching ${selectedKnowledgeBase.name} (${readyFolderDocuments.length} files)` : "Choose a folder to search its files."
                 : selectedDocument ? "Questions and saved chats are tied to this file. Expand it in the sidebar to reopen a chat." : "Please select a file to use the chatbot."}</p>
             </div>
@@ -2047,7 +2158,7 @@ export default function App() {
               ref={questionInputRef}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
-              placeholder={chatScope === "library" ? "Ask about public documents…" : chatScope === "folder_library" ? "Ask about this folder and public documents…" : chatScope === "folder" && selectedKnowledgeBase ? "Ask a question across this folder…" : selectedDocumentId ? "Ask a question about the selected file…" : "Ask a question, or find a file or chat…"}
+              placeholder={chatScope === "library" ? libraryDocumentId ? `Ask about ${libraryDocumentTitle || "this public document"}…` : "Ask about public documents…" : chatScope === "document_library" ? "Compare this file with the Kenyan Constitution…" : chatScope === "folder_library" ? "Ask about this folder and public documents…" : chatScope === "folder" && selectedKnowledgeBase ? "Ask a question across this folder…" : selectedDocumentId ? "Ask a question about the selected file…" : "Ask a question, or find a file or chat…"}
               disabled={isBusy}
             />
             <button disabled={isBusy || !question.trim() || !hasValidChatScope} aria-label="Send question">
@@ -2139,7 +2250,7 @@ export default function App() {
             <div className="filelist upload-filelist">
               {documents.map((document) => (
                 <div className={`file ${document.status === "failed" ? "file-failed" : ""}`} key={document.id}>
-                  <FileText size={20} />
+                  <Suspense fallback={<FileText size={20} />}><DocumentCover className="document-cover-compact upload-file-cover" filePath={`/documents/${document.id}/file`} title={document.original_filename} /></Suspense>
                   <div>
                     <strong title={document.original_filename}>{document.original_filename}</strong>
                     <small>{document.status === "pending" || document.status === "processing" ? "Getting file ready…" : document.status === "ready" ? "Ready" : document.status === "failed" ? "Could not prepare file" : "Waiting"} · {document.chunk_count} text sections · {(document.file_size_bytes / 1024).toFixed(0)} KB</small>
@@ -2189,6 +2300,24 @@ export default function App() {
           </section>
         </div>
       )}
+      {readingDocument && <Suspense fallback={<div className="app-loading" role="status">Opening document reader…</div>}><DocumentReader
+        documentId={readingDocument.id}
+        title={readingDocument.original_filename}
+        pageCount={readingDocument.page_count}
+        shared={!!readingDocument.shared}
+        onClose={() => setReadingDocument(null)}
+        onAskAI={() => {
+          const knowledgeBaseId = readingDocument.shared ? selectedKnowledgeBaseId : readingDocument.knowledge_base_id ?? selectedKnowledgeBaseId;
+          setReadingDocument(null);
+          if (knowledgeBaseId) handleSelectDocument(knowledgeBaseId, readingDocument.id);
+          else setErrorMessage("Select the folder containing this document before opening its AI chat.");
+          setActivePage("workspace");
+        }}
+        onCompareConstitution={() => {
+          setReadingDocument(null);
+          void compareWithConstitution(readingDocument.id);
+        }}
+      /></Suspense>}
       {isFinderOpen && <WorkspaceFinder
         token={token}
         initialQuery={initialFinderQuery}

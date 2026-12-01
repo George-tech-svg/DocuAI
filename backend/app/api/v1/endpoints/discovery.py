@@ -345,6 +345,7 @@ def _search_chats(db: Session, user: User, query: str, folder_id: UUID | None, q
             "organization_name": organization_name, "document_id": str(conversation.document_id) if conversation.document_id else None,
             "document_name": document_name,
             "library_collection_id": str(conversation.library_collection_id) if conversation.library_collection_id else None,
+            "library_document_id": str(conversation.library_document_id) if conversation.library_document_id else None,
             "library_collection_name": collection_name,
             "scope_type": conversation.scope_type, "visibility": conversation.visibility,
             "path": path, "excerpt": first_match.get(conversation.id, searchable)[:420],

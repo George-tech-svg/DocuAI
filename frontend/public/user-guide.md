@@ -21,6 +21,15 @@ DocuMind helps you find information in your files and ask questions about it. It
 5. Type a question in everyday words and send it. You can ask what a file says, request a short summary, or ask about a detail.
 6. Check the file names, page numbers, and quoted source text shown with the answer. Open the original file when a detail matters.
 
+## Read and share a document
+
+- Choose **Read original** from a file's actions to open its original without starting an AI chat. PDF and image files open in the built-in reader; other formats may be offered as a download.
+- In **Public documents**, open a cover to read the official library version. Choose **Use AI to make your work easy** to start a chat grounded in that one public document.
+- Open **Shared documents** to accept or decline an invitation, put an accepted file in one of your personal folders, or request access with the document ID supplied by its owner.
+- The owner can invite an account by email from the reader. A recipient must accept before the original file or AI access is available. The owner can revoke access later.
+- For a shared PDF, page changes are synchronized for authorized readers while the reading session is active. Each reader can move pages; this is a shared reading aid, not a presenter-only lock.
+- **Compare with Constitution** searches indexed official material in the Kenyan Constitution collection alongside the selected file. The collection must first be populated with an authorized official edition. Treat the cited passages as research material, not a legal decision or advice.
+
 ## Ask about one file or many
 
 Use the choices above the question box:

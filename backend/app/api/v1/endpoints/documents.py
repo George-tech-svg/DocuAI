@@ -23,7 +23,7 @@ from app.services.storage import store_file
 from app.services.job_queue import enqueue_cloudinary_cleanup, enqueue_index_document
 from app.core.config import max_upload_mb
 from app.core.config import get_settings
-from app.models.entities import AuditEvent, KnowledgeBase, MatterAccessLog, Job
+from app.models.entities import AuditEvent, DocumentShare, KnowledgeBase, MatterAccessLog, Job
 from app.services.entitlements import enforce_limit, record_usage
 from app.services.security_controls import enforce_rate_limit, request_ip_key
 router = APIRouter(prefix='/knowledge-bases/{kb_id}/documents', tags=['Documents'])
@@ -241,6 +241,16 @@ def upload_config(kb_id: UUID, user: User=Depends(current_user), db: Session=Dep
 def listing(kb_id: UUID, user: User=Depends(current_user), db: Session=Depends(get_db)):
     kb = owned_kb(db, user.id, kb_id)
     items = list(db.scalars(select(Document).where(Document.knowledge_base_id == kb_id).order_by(Document.is_pinned.desc(), Document.created_at.desc())).all())
+    shared = db.scalars(select(DocumentShare).where(
+        DocumentShare.recipient_user_id == user.id,
+        DocumentShare.recipient_knowledge_base_id == kb_id,
+        DocumentShare.status == 'accepted',
+    ).order_by(DocumentShare.updated_at.desc()).limit(200)).all()
+    existing_ids = {document.id for document in items}
+    for share in shared:
+        if share.document_id not in existing_ids:
+            items.append(DocumentResponse.model_validate(share.document).model_copy(update={'shared': True}))
+            existing_ids.add(share.document_id)
     if kb.kind == 'matter':
         db.add(MatterAccessLog(knowledge_base_id=kb.id,actor_user_id=user.id,action='list_documents'))
         db.commit()

@@ -44,7 +44,7 @@ _OVERVIEW_QUESTION = re.compile(
 
 
 def _is_overview_question(question: str, scope_type: str) -> bool:
-    return scope_type in {'document', 'folder'} and bool(_OVERVIEW_QUESTION.search(question or ''))
+    return scope_type in {'document', 'folder', 'document_library'} and bool(_OVERVIEW_QUESTION.search(question or ''))
 
 
 def _sample_overview_chunks(db, knowledge_base_id, document_id=None, max_chunks=12):
@@ -110,14 +110,26 @@ class AnswerFeedbackRequest(BaseModel):
 
 def _resolve_scope(db, user_id, data: ChatRequest):
     library_collection_id = data.library_collection_id
+    library_document = None
+    if data.library_document_id:
+        library_document = db.get(LibraryDocument, data.library_document_id)
+        if not library_document or library_document.status != 'ready' or not library_document.is_current:
+            raise HTTPException(404, 'Current library document not found')
+        if library_collection_id and library_collection_id != library_document.collection_id:
+            raise HTTPException(422, 'The selected library document is not in that collection.')
+        library_collection_id = library_document.collection_id
     if data.scope_type == 'library':
         knowledge_base_id = None
         document_id = None
         if data.scope_id is not None:
             library_collection_id = data.scope_id
+            if library_document and library_document.collection_id != library_collection_id:
+                raise HTTPException(422, 'The selected library document is not in that collection.')
         if library_collection_id and not db.get(LibraryCollection, library_collection_id):
             raise HTTPException(404, 'Library collection not found')
     elif data.scope_type == 'folder_library':
+        if library_document:
+            raise HTTPException(422, 'Use the document-and-library comparison scope for one library document.')
         knowledge_base_id = data.scope_id
         document_id = None
         if not knowledge_base_id: raise HTTPException(400, 'Choose a folder before combining it with the library.')
@@ -125,11 +137,13 @@ def _resolve_scope(db, user_id, data: ChatRequest):
         if library_collection_id and not db.get(LibraryCollection, library_collection_id):
             raise HTTPException(404, 'Library collection not found')
     elif data.scope_type == 'folder':
+        if library_document:
+            raise HTTPException(422, 'Choose a library search scope to ask about a library document.')
         knowledge_base_id = data.scope_id
         document_id = None
         if not knowledge_base_id: raise HTTPException(400, 'Choose a folder before starting a folder chat.')
         owned_kb(db, user_id, knowledge_base_id, 'chat')
-    else:
+    elif data.scope_type in {'document', 'document_library'}:
         if not data.scope_id: raise HTTPException(400, 'Choose a document before starting a document chat.')
         document = db.scalar(select(Document).where(Document.id == data.scope_id))
         if document is None:
@@ -137,6 +151,12 @@ def _resolve_scope(db, user_id, data: ChatRequest):
         knowledge_base_id = document.knowledge_base_id
         document_id = document.id
         owned_document(db, user_id, knowledge_base_id, document_id, 'chat')
+        if data.scope_type == 'document_library' and not library_collection_id:
+            raise HTTPException(400, 'Choose a public document collection to compare with.')
+        if data.scope_type == 'document_library' and not db.get(LibraryCollection, library_collection_id):
+            raise HTTPException(404, 'Library collection not found')
+        if data.scope_type == 'document' and library_document:
+            raise HTTPException(422, 'Choose a library search scope to ask about a library document.')
     conversation = None
     if knowledge_base_id:
         knowledge_base = db.get(KnowledgeBase, knowledge_base_id)
@@ -149,6 +169,7 @@ def _resolve_scope(db, user_id, data: ChatRequest):
             Conversation.document_id == document_id,
             Conversation.scope_type == data.scope_type,
             Conversation.library_collection_id == library_collection_id,
+            Conversation.library_document_id == data.library_document_id,
         ))
         user = db.get(User, user_id)
         if conversation is None or not can(user, 'chat', conversation, db):
@@ -158,6 +179,11 @@ def _resolve_scope(db, user_id, data: ChatRequest):
         Document.status == 'ready',
     ).limit(1)) is None:
         raise HTTPException(400, 'This folder has no ready documents yet. Upload a PDF, TXT, DOCX, JPG, PNG, or HEIC file and wait until it is ready before chatting.')
+    if data.scope_type == 'document_library' and db.scalar(select(Document.id).where(
+        Document.id == document_id,
+        Document.status == 'ready',
+    ).limit(1)) is None:
+        raise HTTPException(400, 'This document is still being prepared and cannot be compared yet.')
     # An empty public library is a valid chat scope. Retrieval below will return
     # no evidence and the response will use the grounded fallback instead of
     # rejecting the request before guide questions or empty-state answers run.
@@ -203,7 +229,7 @@ async def _answer_guide_chat(user: User, data: ChatRequest, language: str, trans
         'model_version': get_settings().DEEPSEEK_MODEL,
     }
     saved_conversation_id, assistant_message_id = await run_in_threadpool(
-        _save_chat, user.id, knowledge_base_id, document_id, library_collection_id,
+        _save_chat, user.id, knowledge_base_id, document_id, library_collection_id, data.library_document_id,
         data.scope_type, data.visibility, conversation_id, data.question,
         'DocuMind user guide', answer, [source], answer_metadata,
     )
@@ -235,10 +261,11 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
             vector_count += private_details['vector_top_five']; keyword_count += private_details['keyword_top_five']
             retrieval_scores.append(private_details.get('top_fusion_score', 0.0))
             agreeing_passages += private_details.get('agreeing_passages', 0)
-        if data.scope_type in ('library', 'folder_library'):
+        if data.scope_type in ('library', 'folder_library', 'document_library'):
             text_query = func.websearch_to_tsquery(literal_column("'simple'"), search_query)
             base = select(LibraryChunk, LibraryDocument, LibraryCollection.name.label('collection_name')).join(LibraryDocument).join(LibraryCollection).where(LibraryDocument.status == 'ready', LibraryDocument.is_current.is_(True))
             if library_collection_id: base = base.where(LibraryDocument.collection_id == library_collection_id)
+            if data.library_document_id: base = base.where(LibraryDocument.id == data.library_document_id)
             vector_hits = db.execute(base.order_by(LibraryChunk.embedding.cosine_distance(query_vector)).limit(20)).all()
             tsv = func.to_tsvector(literal_column("'simple'"), LibraryChunk.content)
             keyword_hits = db.execute(base.where(tsv.op('@@')(text_query)).order_by(func.ts_rank_cd(tsv, text_query).desc()).limit(20)).all()
@@ -289,7 +316,7 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
                   'confidence_score': confidence_score, 'confidence_label': confidence_label}
         return conversation.id if conversation else None, knowledge_base_id, document_id, library_collection_id, sources, '\n\n'.join(context_parts), evidence_passages, bool(ordered), has_processing_documents, detail
 
-def _save_chat(user_id, knowledge_base_id, document_id, library_collection_id, scope_type, visibility, conversation_id, question, search_query, answer, sources, answer_metadata):
+def _save_chat(user_id, knowledge_base_id, document_id, library_collection_id, library_document_id, scope_type, visibility, conversation_id, question, search_query, answer, sources, answer_metadata):
     """Persist the completed exchange in a session owned by this worker."""
     with sessionmaker(bind=get_engine())() as db:
         if conversation_id:
@@ -299,6 +326,7 @@ def _save_chat(user_id, knowledge_base_id, document_id, library_collection_id, s
                 Conversation.document_id == document_id,
                 Conversation.scope_type == scope_type,
                 Conversation.library_collection_id == library_collection_id,
+                Conversation.library_document_id == library_document_id,
             ).with_for_update())
             user = db.get(User, user_id)
             if conversation is None or not can(user, 'chat', conversation, db):
@@ -311,6 +339,7 @@ def _save_chat(user_id, knowledge_base_id, document_id, library_collection_id, s
                 knowledge_base_id=knowledge_base_id,
                 document_id=document_id,
                 library_collection_id=library_collection_id,
+                library_document_id=library_document_id,
                 visibility=resolved_visibility,
                 scope_type=scope_type,
                 title=question[:100],
@@ -375,7 +404,7 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
         knowledge_base_id, document_id, conversation_id, library_collection_id = prepared
         metadata = {'language_run_id': str(run.id), 'answer_language': 'en', 'model_version': run.model}
         saved_conversation_id, assistant_message_id = await run_in_threadpool(
-            _save_chat, user.id, knowledge_base_id, document_id, library_collection_id,
+            _save_chat, user.id, knowledge_base_id, document_id, library_collection_id, data.library_document_id,
             data.scope_type, data.visibility, conversation_id, data.question, 'language tool',
             answer, [], metadata,
         )
@@ -389,10 +418,10 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
     target_folder = None
     if data.scope_type in ('folder','folder_library'):
         target_folder = db.get(KnowledgeBase, data.scope_id) if data.scope_id else None
-    elif data.scope_type == 'document' and data.scope_id:
+    elif data.scope_type in ('document', 'document_library') and data.scope_id:
         selected_document = db.get(Document, data.scope_id)
         target_folder = db.get(KnowledgeBase, selected_document.knowledge_base_id) if selected_document else None
-    if data.scope_type in ('library','folder_library'):
+    if data.scope_type in ('library','folder_library','document_library'):
         require_feature(db,user,'library',target_folder)
     enforce_limit(db,user,'questions',knowledge_base=target_folder)
     _resolved_plan,_resolved_subscription,plan_entitlements=entitlement_context(db,user,target_folder)
@@ -429,7 +458,7 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
         stage_started = perf_counter()
         if has_hits:
             answer, _valid = await trusted_answer(data.question, context, evidence_passages, language=language,
-                library_mode=data.scope_type in ('library', 'folder_library'),
+                library_mode=data.scope_type in ('library', 'folder_library', 'document_library'),
                 strict_grounding=(retrieval_details['confidence_label'] == 'Weak match' and not broad_overview),
                 document_overview=broad_overview,
                 translation_target=translation_target,
@@ -438,7 +467,7 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
             answer = 'Your document is still being processed and is not searchable yet. Please wait until its status changes to ready, then ask again.'
         else:
             answer = FALLBACK_ANSWER
-            if data.scope_type in ('library', 'folder_library'):
+            if data.scope_type in ('library', 'folder_library', 'document_library'):
                 answer += '\n\n*General information only, not legal or tax advice. Check the official source.*'
         matter_folder = db.get(KnowledgeBase, knowledge_base_id) if knowledge_base_id else None
         if matter_folder and matter_folder.kind == 'matter':
@@ -449,7 +478,7 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
             'confidence_label': retrieval_details['confidence_label'], 'search_query': search_query,
             'model_version': get_settings().DEEPSEEK_MODEL}
         saved_conversation_id, assistant_message_id = await run_in_threadpool(
-            _save_chat, user.id, knowledge_base_id, document_id, library_collection_id, data.scope_type, data.visibility, conversation_id,
+            _save_chat, user.id, knowledge_base_id, document_id, library_collection_id, data.library_document_id, data.scope_type, data.visibility, conversation_id,
             data.question, search_query, answer, sources, answer_metadata,
         )
         token_estimate = max(1, (len(data.question) + len(answer) + sum(len(getattr(source, 'excerpt', '') or '') for source in sources)) // 4)
