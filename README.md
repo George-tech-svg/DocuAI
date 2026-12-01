@@ -30,6 +30,16 @@ Members can sign in with Google or with an email address and password. The page 
 
 Before creating an account, a new member must select the checkbox agreeing to both the Terms of Service and Privacy Policy. The same acceptance is required when registering with Google; the form stays blocked until consent is given.
 
+### Open the shared Kenyan library
+
+The Library page is inside the Admin console. Choose **Library** in the menu on the left. The **Shared Kenyan library** page is where an administrator adds public documents for people to search and ask questions about.
+
+### Add a document to the library
+
+Choose a group such as **Tax**, **Education**, or **Court cases**. Enter the document name, a short name, who published it, and its version or date. Choose the PDF, TXT, or DOCX file and press **Add document**. The official web link is optional; leave it blank if you do not have one. The file is added to the list while it is being indexed. After indexing finishes, people can find it and ask questions about it.
+
+The empty group menu shown in the earlier admin screenshot was fixed by adding the standard groups to the database. If the menu is still empty in a new setup, run `npm run migrate` and press **Refresh**.
+
 ## Project layout
 
 ```text
