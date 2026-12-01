@@ -1,6 +1,10 @@
-import { getDocument, GlobalWorkerOptions, TextLayer } from "pdfjs-dist";
+import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
-GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+const pdfjsGlobal = globalThis as typeof globalThis & { pdfjsLib?: typeof pdfjsLib };
+pdfjsGlobal.pdfjsLib = pdfjsLib;
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-export { getDocument, TextLayer };
+export const pdfViewerModulePromise = import("pdfjs-dist/web/pdf_viewer.mjs");
+
+export const { getDocument, TextLayer } = pdfjsLib;

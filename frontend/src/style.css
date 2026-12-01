@@ -185,11 +185,15 @@ main { display: grid; grid-template-rows: minmax(0, 1fr); flex: 1 1 0; width: 0;
 .answer-share-action button:disabled { opacity: .65; cursor: default; }
 .shared-answer-question { margin: 0 0 8px; color: #33506a; font-size: 13px; }
 .document-reader-stage { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 22px; text-align: center; }
+.document-reader-stage.document-reader-stage-pdf { overflow: hidden; padding: 0; }
 .document-reader-stage.document-reader-following { overflow: hidden; }
+.document-reader-pdf-container { position: absolute; inset: 0; overflow: auto; }
+.document-reader-pdf-following { overflow: hidden; }
 .document-reader-stage .pdfViewer { width: 100%; min-height: 100%; }
 .document-reader-stage .pdfViewer .page { margin: 0 auto 16px; }
 .document-reader:fullscreen { width: 100vw; height: 100dvh; max-width: none; min-height: 0; border-radius: 0; }
 .document-reader:fullscreen .document-reader-stage { padding: 16px; }
+.document-reader:fullscreen .document-reader-stage.document-reader-stage-pdf { padding: 0; }
 .pdf-reader-page { position: relative; width: max-content; max-width: 100%; margin: 0 auto; background: white; box-shadow: 0 2px 12px #16334825; }
 .pdf-reader-page canvas { display: block; max-width: 100%; }
 .pdf-reader-page .textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; text-align: initial; opacity: .25; }

@@ -1,9 +1,9 @@
 import { FormEvent, UIEvent, useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, LoaderCircle, Maximize, Minimize, Share2, Sparkles, X, ZoomIn, ZoomOut } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { EventBus, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
+import type { EventBus as PDFEventBus, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 import { API_BASE_URL, getErrorMessage, request } from "./api";
-import { getDocument } from "./pdfRuntime";
+import { getDocument, pdfViewerModulePromise } from "./pdfRuntime";
 import AssistantMessage from "./AssistantMessage";
 import type { ReadingSession, SharedReadingAnswer } from "./types";
 import "pdfjs-dist/web/pdf_viewer.css";
@@ -64,6 +64,7 @@ export default function DocumentReader({
   const [zoomPercent, setZoomPercent] = useState(100);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  const pdfContainerRef = useRef<HTMLDivElement>(null);
   const viewerElementRef = useRef<HTMLDivElement>(null);
   const readerRef = useRef<HTMLElement>(null);
   const pdfViewerRef = useRef<PDFViewer | null>(null);
@@ -152,15 +153,12 @@ export default function DocumentReader({
   }, [documentId, filePath, initialPageCount, isLibrary, title]);
 
   useEffect(() => {
-    if (!pdf || kind !== "pdf" || !stageRef.current || !viewerElementRef.current) return;
-    const eventBus = new EventBus();
-    const viewer = new PDFViewer({
-      container: stageRef.current,
-      viewer: viewerElementRef.current,
-      eventBus,
-      textLayerMode: 2,
-      maxCanvasPixels: 16_000_000,
-    });
+    if (!pdf || kind !== "pdf" || !pdfContainerRef.current || !viewerElementRef.current) return;
+    const container = pdfContainerRef.current;
+    const viewerElement = viewerElementRef.current;
+    let eventBus: PDFEventBus | null = null;
+    let viewer: PDFViewer | null = null;
+    let cancelled = false;
     const onPageChanging = (event: { pageNumber?: number }) => {
       if (!event.pageNumber) return;
       setPageNumber(event.pageNumber);
@@ -176,18 +174,39 @@ export default function DocumentReader({
         }).catch((updateError: unknown) => setSyncMessage(getErrorMessage(updateError)));
       }, 350);
     };
-    eventBus.on("pagechanging", onPageChanging);
-    viewer.setDocument(pdf);
-    viewer.currentScaleValue = "page-width";
-    pdfViewerRef.current = viewer;
+    void pdfViewerModulePromise.then(({ EventBus, PDFViewer: PDFViewerConstructor }) => {
+      if (cancelled) return;
+      try {
+        eventBus = new EventBus();
+        viewer = new PDFViewerConstructor({
+          container,
+          viewer: viewerElement,
+          eventBus,
+          textLayerMode: 2,
+          maxCanvasPixels: 16_000_000,
+        });
+        eventBus.on("pagechanging", onPageChanging);
+        viewer.setDocument(pdf);
+        viewer.currentScaleValue = "page-width";
+        pdfViewerRef.current = viewer;
+      } catch (renderError) {
+        eventBus?.off("pagechanging", onPageChanging);
+        viewer?.cleanup();
+        pdfViewerRef.current = null;
+        if (!cancelled) setError(`Could not display this PDF: ${getErrorMessage(renderError)}`);
+      }
+    }).catch((renderError: unknown) => {
+      if (!cancelled) setError(`Could not display this PDF: ${getErrorMessage(renderError)}`);
+    });
     return () => {
+      cancelled = true;
       if (pageWriteTimerRef.current !== null) window.clearTimeout(pageWriteTimerRef.current);
       pageWriteTimerRef.current = null;
-      eventBus.off("pagechanging", onPageChanging);
-      viewer.cleanup();
+      eventBus?.off("pagechanging", onPageChanging);
+      viewer?.cleanup();
       pdfViewerRef.current = null;
     };
-  }, [kind, pdf]);
+  }, [busy, kind, pdf]);
 
   useEffect(() => {
     const viewer = pdfViewerRef.current;
@@ -402,9 +421,9 @@ export default function DocumentReader({
           {answer.sources.length > 0 && <p className="shared-reading-sources">Sources: {answer.sources.map((source) => `${source.filename}${source.page_number ? `, page ${source.page_number}` : ""}`).join("; ")}</p>}
         </article>)}
       </aside>}
-      <div className={`document-reader-stage${session && !session.can_control ? " document-reader-following" : ""}`} ref={stageRef} onScroll={kind === "text" && textMode === "extracted" ? handleTextScroll : undefined}>
+      <div className={`document-reader-stage${kind === "pdf" ? " document-reader-stage-pdf" : ""}${session && !session.can_control ? " document-reader-following" : ""}`} ref={stageRef} onScroll={kind === "text" && textMode === "extracted" ? handleTextScroll : undefined}>
         {busy && <p className="document-reader-loading" role="status"><LoaderCircle size={20}/> Loading the original file…</p>}
-        {!busy && kind === "pdf" && <div className="pdfViewer" ref={viewerElementRef}/>}
+        {!busy && kind === "pdf" && <div className={`document-reader-pdf-container${session && !session.can_control ? " document-reader-pdf-following" : ""}`} ref={pdfContainerRef}><div className="pdfViewer" ref={viewerElementRef}/></div>}
         {!busy && kind === "image" && <img className="document-reader-image" style={{ width: `${zoomPercent}%` }} src={imageUrl} alt={`${title}, page ${pageNumber}`}/>}
         {!busy && kind === "text" && <div className="document-reader-text-view">
           {textMode === "extracted" && <p className="document-reader-text-note">Readable text from the original {title.toLowerCase().endsWith(".pptx") ? "slides" : "workbook"}; layout and images may differ.</p>}
