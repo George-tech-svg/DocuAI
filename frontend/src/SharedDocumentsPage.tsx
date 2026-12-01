@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowLeft, BookOpen, Check, Share2, X } from "lucide-react";
 import { getErrorMessage, request } from "./api";
-import DocumentCover from "./DocumentCover";
 import DocumentReader from "./DocumentReader";
 import type { KnowledgeBaseListResponse, ReadingSession, SharedDocument } from "./types";
 
@@ -141,7 +140,6 @@ export default function SharedDocumentsPage({
     {incoming.length > 0 && <section className="shared-documents-section">
       <h2>Invitations to read</h2>
       {incoming.map((item) => <article className="shared-document-card" key={item.id}>
-        <DocumentCover filePath={`/documents/${item.document_id}/file`} title={item.filename}/>
         <div className="shared-document-details"><h3>{item.filename}</h3><p>Shared by {item.owner_name ?? item.owner_email ?? "another account"}</p>
           <label>Save in a personal folder
             <select value={destinationByShare[item.id] ?? ""} onChange={(event) => setDestinationByShare((previous) => ({ ...previous, [item.id]: event.target.value }))}>
@@ -167,9 +165,6 @@ export default function SharedDocumentsPage({
     <section className="shared-documents-section">
       <h2>Available to you</h2>
       {shared.length ? shared.map((item) => <article className="shared-document-card" key={item.id}>
-        <button type="button" className="shared-document-cover-button" onClick={() => setReaderDocument(item)} aria-label={`Read ${item.filename}`}>
-          <DocumentCover filePath={`/documents/${item.document_id}/file`} title={item.filename}/>
-        </button>
         <div className="shared-document-details"><h3>{item.filename}</h3><p>Shared by {item.owner_name ?? item.owner_email ?? "another account"}{item.page_count ? ` · ${item.page_count} pages` : ""}</p>
           <div className="shared-document-actions"><button type="button" onClick={() => setReaderDocument(item)}><BookOpen size={15}/> Read original</button>
             <button type="button" className="reader-ai-action" disabled={item.status !== "ready"} onClick={() => void askWithAI(item)}>Use AI to make your work easy</button>

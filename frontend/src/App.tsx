@@ -49,7 +49,6 @@ import { downloadAnswerPdf, downloadConversationPdf, downloadConversationsPdf } 
 const LibraryPage = lazy(() => import("./LibraryPage"));
 const SharedDocumentsPage = lazy(() => import("./SharedDocumentsPage"));
 const DocumentReader = lazy(() => import("./DocumentReader"));
-const DocumentCover = lazy(() => import("./DocumentCover"));
 const OrganizationsPage = lazy(() => import("./OrganizationsPage"));
 const DataProcessingPage = lazy(() => import("./DataProcessingPage"));
 const BusinessToolsPage = lazy(() => import("./BusinessToolsPage"));
@@ -1939,8 +1938,8 @@ export default function App() {
                             >
                               {isDocumentExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                             </button>
-                            <button type="button" className="document-cover-open" aria-label={`Read original ${document.original_filename}`} onClick={() => setReadingDocument(document)}>
-                              <Suspense fallback={<FileText size={14} />}><DocumentCover className="document-cover-compact" filePath={`/documents/${document.id}/file`} title={document.original_filename} /></Suspense>
+                            <button type="button" className="document-read-original" title="Read original" aria-label={`Read original ${document.original_filename}`} onClick={() => setReadingDocument(document)}>
+                              <BookOpen size={15} aria-hidden="true" />
                             </button>
                             <button
                               className={`folder-file-row ${selectedDocumentId === document.id ? "selected" : ""}`}
@@ -2361,7 +2360,7 @@ export default function App() {
             <div className="filelist upload-filelist">
               {documents.map((document) => (
                 <div className={`file ${document.status === "failed" ? "file-failed" : ""}`} key={document.id}>
-                  <Suspense fallback={<FileText size={20} />}><DocumentCover className="document-cover-compact upload-file-cover" filePath={`/documents/${document.id}/file`} title={document.original_filename} /></Suspense>
+                  <FileText className="upload-file-icon" size={20} aria-hidden="true" />
                   <div>
                     <strong title={document.original_filename}>{document.original_filename}</strong>
                     <small>{document.status === "pending" || document.status === "processing" ? "Getting file ready…" : document.status === "ready" ? "Ready" : document.status === "failed" ? "Could not prepare file" : "Waiting"} · {document.chunk_count} text sections · {(document.file_size_bytes / 1024).toFixed(0)} KB</small>

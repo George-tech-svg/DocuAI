@@ -125,14 +125,11 @@ main { display: grid; grid-template-rows: minmax(0, 1fr); flex: 1 1 0; width: 0;
 .document-cover { position: relative; display: grid; width: 148px; aspect-ratio: 3 / 4; place-items: center; overflow: hidden; border: 1px solid #d5dfdc; border-radius: 8px; background: linear-gradient(145deg, #f8faf8, #e8efeb); box-shadow: 0 3px 9px #19364b18; }
 .document-cover canvas, .document-cover img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .document-cover-placeholder { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 7px; color: #647d78; font-size: 12px; }
-.document-cover-compact { width: 32px; flex: 0 0 32px; aspect-ratio: 3 / 4; border-radius: 4px; box-shadow: none; }
-.document-cover-compact .document-cover-placeholder { gap: 2px; font-size: 0; }
-.document-cover-compact .document-cover-placeholder svg { width: 15px; height: 15px; }
-.upload-file-cover { width: 42px; flex-basis: 42px; }
-.document-cover-open { display: grid; flex: 0 0 32px; width: 32px; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.document-cover-open:focus-visible { outline: 2px solid #327fc1; outline-offset: 2px; }
+.document-read-original { display: grid; flex: 0 0 32px; width: 32px; place-items: center; padding: 0; border: 0; background: transparent; color: #456a7f; cursor: pointer; }
+.document-read-original:focus-visible { outline: 2px solid #327fc1; outline-offset: 2px; }
+.upload-file-icon { flex: 0 0 auto; color: #607764; }
 .library-document-card, .shared-document-card { display: flex; align-items: center; gap: 18px; margin: 12px 0; padding: 16px; border: 1px solid #dce3df; border-radius: 12px; background: #fff; box-shadow: 0 2px 7px #18374b0c; }
-.library-cover-button, .shared-document-cover-button { flex: 0 0 auto; padding: 0 !important; border: 0 !important; background: transparent !important; }
+.library-cover-button { flex: 0 0 auto; padding: 0 !important; border: 0 !important; background: transparent !important; }
 .library-document-details, .shared-document-details { min-width: 0; flex: 1; }
 .library-document-actions, .shared-document-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .library-document-actions button, .shared-document-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 7px 12px; border: 1px solid #cbd8d4; border-radius: 8px; background: #f5f8f6; color: #284e5c; font-weight: 700; cursor: pointer; }
@@ -955,8 +952,8 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
 .admin-secondary:hover, .admin-back:hover { background: #e2ebee; }
 .admin-primary:hover { background: #2569a7; }
 .admin-primary:disabled, .admin-secondary:disabled { opacity: .55; cursor: not-allowed; }
-.admin-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; gap: 7px; max-width: 1160px; width: 100%; margin: 0 auto 20px; padding-bottom: 6px; }
-.admin-tabs button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #526a7a; font-size: 13px; white-space: nowrap; }
+.admin-tabs { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; overflow-x: visible; overscroll-behavior-x: contain; scrollbar-width: thin; gap: 7px; max-width: 1160px; width: 100%; margin: 0 auto 20px; padding-bottom: 6px; }
+.admin-tabs button { display: inline-flex; flex: 0 0 auto; width: auto; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #526a7a; font-size: 13px; white-space: nowrap; }
 .admin-tabs button:hover { background: #dfe9e9; }
 .admin-tabs button.active { border-color: #c5d5dc; background: #dce9ee; color: #245f85; font-weight: 700; }
 .admin-shell > main.admin-content { display: block; flex: 1; width: 100%; height: auto; max-width: 1160px; min-width: 0; min-height: 0; margin: 0 auto; padding: 0; overflow: visible; }
@@ -1861,22 +1858,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .composer { gap: 5px; }
 }
 
-/* Alpine lake wallpaper photo by Sylvain Ibarra on Unsplash:
-   https://unsplash.com/photos/lake-surrounded-by-green-trees-and-mountains-under-blue-sky-during-daytime-mDL5y67x8fI */
-.shell > main > .chat {
-  background-color: #49624b;
-  background-image: linear-gradient(180deg, #11291b33 0%, #11291b24 55%, #11291b4d 100%), url("/chat-wallpaper.webp");
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-.shell > aside {
-  background-color: #edf2eb;
-  background-image: linear-gradient(180deg, #f7faf28c 0%, #f2f6ee80 55%, #edf3e98c 100%), url("/chat-wallpaper.webp");
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
+.shell > main > .chat, .shell > aside { background: transparent; }
 .chat-heading {
   padding: 14px 18px;
   border: 1px solid #ffffffd9;
@@ -2119,26 +2101,41 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #root::before, #root::after { position: fixed; inset: 0; pointer-events: none; content: ""; }
 #root::before {
   z-index: -2;
-  background: linear-gradient(180deg, #102d352e, #16362759), url("/chat-wallpaper.webp") center / cover no-repeat;
+  background-image:
+    linear-gradient(180deg, #102d352e, #16362759),
+    radial-gradient(ellipse 20% 14% at 24% 18%, #ffffff44 0, #ffffff1a 56%, transparent 100%),
+    radial-gradient(ellipse 22% 12% at 78% 24%, #ffffff36 0, #ffffff12 58%, transparent 100%),
+    url("/chat-wallpaper.webp");
+  background-position: center, 0 0, 0 0, center;
+  background-repeat: no-repeat;
+  background-size: cover, 180% 100%, 180% 100%, cover;
+  animation: documind-cloud-drift 70s ease-in-out infinite alternate;
 }
 #root::after {
   z-index: -1;
   inset: -150px 0 0;
   opacity: .45;
-  background-image: repeating-linear-gradient(105deg, transparent 0 35px, #eef8ffd9 36px, #eef8ff45 38px, transparent 40px 76px);
-  background-size: 100% 150px;
+  background-image:
+    repeating-linear-gradient(105deg, transparent 0 35px, #eef8ffd9 36px, #eef8ff45 38px, transparent 40px 76px),
+    repeating-linear-gradient(176deg, transparent 0 118px, #eef8ff30 119px, #eef8ff0a 121px, transparent 123px 250px);
+  background-size: 100% 150px, 100% 250px;
   animation: documind-rain-fall 1.15s linear infinite;
+}
+@keyframes documind-cloud-drift {
+  to { background-position: center, 90px -18px, -70px 14px, center; }
 }
 @keyframes documind-rain-fall {
   to { transform: translate3d(-18px, 150px, 0); }
 }
 #root > .shell { background: transparent; }
 #root > .shell > main { background: transparent; }
+#root > .shell > aside, #root > .shell > main > .chat { background: transparent; }
 #root > .auth-wrap { background: radial-gradient(circle at 20% 20%, #cfd9ccaa, transparent 36%), #e7f0e8a8; }
 #root > main { background-color: #f3f5f2bf; }
 #root > .admin-shell, #root > .policies-page { background-color: #f3f5f2bf; }
 #root > .app-loading { background: #e7f0e8d1; color: #304737; }
 #root > .important-dates.upcoming-page { background-color: #f3f5f2bf; }
 @media (prefers-reduced-motion: reduce) {
-  #root::after { animation: none; opacity: .12; }
+  #root::before, #root::after { animation: none; }
+  #root::after { opacity: .12; }
 }
