@@ -87,6 +87,8 @@ _add("PATCH", "/api/v1", " /conversations/{conversation_id}", _user, "Requires c
 _add("DELETE", "/api/v1", " /conversations/{conversation_id}", _user, "Requires current_user and conversation ownership checks.")
 
 _add("POST", "/api/v1/knowledge-bases/{kb_id}/documents", "<root>", _user, "Requires subscribed_user, upload permission, quota checks, and per-user/per-IP rate limits.")
+_add("POST", "/api/v1/knowledge-bases/{kb_id}/documents", "/upload-sessions /upload-sessions/{doc_id}/complete", _user, "Requires subscribed_user and checks folder access, upload limits, and file ownership.")
+_add("POST", "/api/v1/knowledge-bases/{kb_id}/documents", "/upload-sessions/{doc_id}/cancel", _user, "Requires current_user and checks folder access and upload ownership.")
 _add("GET", "/api/v1/knowledge-bases/{kb_id}/documents", " /upload-config", _user, "Requires current_user and folder permission.")
 _add("GET", "/api/v1/knowledge-bases/{kb_id}/documents", "<root>", _user, "Requires current_user and folder permission.")
 _add("GET", "/api/v1/knowledge-bases/{kb_id}/documents", "/{doc_id}/status", _user, "Requires current_user and document read permission.")
