@@ -132,14 +132,16 @@ def add_document(data: LibraryDocumentInput, _admin: User = Depends(admin_user),
 @admin_router.post('/documents/upload', status_code=202)
 async def upload_official_document(
     collection_id: UUID = Form(...), title: str = Form(...), short_name: str = Form(...),
-    source_url: str = Form(...), publisher: str = Form(...), version_label: str = Form(...),
+    source_url: str | None = Form(default=None), publisher: str = Form(...), version_label: str = Form(...),
     file: UploadFile = File(...), _admin: User = Depends(admin_user), db: Session = Depends(get_db),
 ):
     """Store an administrator-supplied authorized original, then queue indexing."""
     if not db.get(LibraryCollection, collection_id): raise HTTPException(404, 'Library collection not found.')
     from app.services.library_ingestion import validate_official_source_url, LIBRARY_MAX_BYTES
-    try: source_url = validate_official_source_url(source_url)
-    except ValueError as exc: raise HTTPException(422, str(exc)) from exc
+    source_url = source_url.strip() if source_url else ''
+    if source_url:
+        try: source_url = validate_official_source_url(source_url)
+        except ValueError as exc: raise HTTPException(422, str(exc)) from exc
     data = await file.read(LIBRARY_MAX_BYTES + 1)
     if len(data) > LIBRARY_MAX_BYTES: raise HTTPException(413, 'The library file exceeds the 50 MB ingestion limit.')
     filename, content_type = validate_upload(file.filename or '', data, 50)
