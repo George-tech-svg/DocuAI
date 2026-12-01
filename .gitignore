@@ -17,5 +17,6 @@ frontend/.env.vercel
 __pycache__/
 .pytest_cache/
 **/.pytest_cache/
+**/.pytest-tmp/
 *.pyc
 .DS_Store

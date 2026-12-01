@@ -202,25 +202,48 @@ def extract_document(name: str, content: bytes, on_ocr=None) -> dict:
     if suffix != 'pdf':
         raise ValueError('This file type is not supported. Use PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG, PNG, or HEIC.')
 
+    import pypdf
+
+    reader = pypdf.PdfReader(BytesIO(content))
+    if getattr(reader, 'is_encrypted', False):
+        raise ValueError('Password-protected PDFs are not supported.')
+    total_pages = len(reader.pages)
+    for index, page in enumerate(reader.pages):
+        page_number = index + 1
+        text = page.extract_text() or ''
+        pages.append((page_number, text))
+
+    sparse_indexes = [
+        index for index, (_, text) in enumerate(pages)
+        if len(text.strip()) < MIN_PAGE_TEXT_CHARS
+    ]
+    if not sparse_indexes:
+        return {'pages': pages, 'ocr_used': False, 'ocr_confidence': None, 'ocr_failures': 0, 'ocr_error': None}
+
     from fitz import open as open_pdf
     pdf = open_pdf(stream=content, filetype='pdf')
     try:
-        for index, page in enumerate(pdf):
-            page_number = index + 1
-            text = page.get_text() or ''
-            if len(text.strip()) < MIN_PAGE_TEXT_CHARS:
-                ocr_used = True
-                try:
-                    if on_ocr: on_ocr()
-                    image = _ocr_pdf_page(page)
-                    ocr_text, confidence = _ocr_image(image)
-                    if ocr_text.strip(): text = ocr_text
-                    confidences.append(confidence if confidence is not None else 0.0)
-                except Exception as exc:
-                    ocr_failures += 1
-                    confidences.append(0.0)
-                    note_ocr_error(exc)
-            pages.append((page_number, text))
+        if hasattr(pdf, '__len__'):
+            rendered_page_count = len(pdf)
+        else:
+            rendered_page_count = total_pages
+        for index in sparse_indexes:
+            if index >= rendered_page_count:
+                continue
+            page = pdf.load_page(index)
+            ocr_used = True
+            try:
+                if on_ocr:
+                    on_ocr()
+                image = _ocr_pdf_page(page)
+                ocr_text, confidence = _ocr_image(image)
+                if ocr_text.strip():
+                    pages[index] = (index + 1, ocr_text)
+                confidences.append(confidence if confidence is not None else 0.0)
+            except Exception as exc:
+                ocr_failures += 1
+                confidences.append(0.0)
+                note_ocr_error(exc)
     finally:
         pdf.close()
     return {'pages': pages, 'ocr_used': ocr_used, 'ocr_confidence': mean(confidences) if confidences else None, 'ocr_failures': ocr_failures, 'ocr_error': ocr_error}
