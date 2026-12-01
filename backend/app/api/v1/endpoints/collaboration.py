@@ -1,6 +1,7 @@
 """Consent-based document sharing and synchronized reading rooms."""
 
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
 from urllib.parse import quote
 from uuid import UUID
 import hashlib
@@ -107,6 +108,21 @@ def _file_response(filename: str, content_type: str, data: bytes) -> Response:
             'Content-Security-Policy': "default-src 'none'; frame-ancestors 'self'; sandbox",
         },
     )
+
+
+def _browser_image(filename: str, data: bytes) -> tuple[str, bytes]:
+    if filename.lower().rsplit('.', 1)[-1] not in {'heic', 'heif'}:
+        return filename, data
+
+    import pillow_heif
+    from PIL import Image, ImageOps
+
+    pillow_heif.register_heif_opener()
+    with Image.open(BytesIO(data)) as source:
+        image = ImageOps.exif_transpose(source).convert('RGB')
+        output = BytesIO()
+        image.save(output, format='JPEG', quality=92)
+    return f'{filename.rsplit(".", 1)[0]}.jpg', output.getvalue()
 
 
 @router.get('/documents/shared')
@@ -308,7 +324,8 @@ def read_document_file(
         content = download_file(document.storage_url, max_bytes=max_bytes)
     except Exception as exc:
         raise HTTPException(502, 'The original document could not be loaded. Please try again.') from exc
-    return _file_response(document.original_filename, document.content_type, content)
+    filename, content = _browser_image(document.original_filename, content)
+    return _file_response(filename, document.content_type, content)
 
 
 @router.get('/library/documents/{document_id}/file')

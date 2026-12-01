@@ -1684,6 +1684,7 @@ export default function App() {
   } : undefined);
   const readyFolderDocuments = documents.filter((document) => document.status === "ready");
   const selectedFolderDocumentsLoading = !!selectedKnowledgeBaseId && !!folderDocuments[selectedKnowledgeBaseId]?.loading;
+  const selectedFolderDocumentsError = selectedKnowledgeBaseId ? folderDocuments[selectedKnowledgeBaseId]?.error ?? "" : "";
   const hasValidChatScope = chatScope === "library" ? true : chatScope === "folder_library" ? !!selectedKnowledgeBaseId
     : chatScope === "folder"
     ? !!selectedKnowledgeBaseId && readyFolderDocuments.length > 0
@@ -2247,6 +2248,7 @@ export default function App() {
             {uploadProgress != null && isBusy && <div className="upload-progress" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress}><div style={{ width: `${uploadProgress}%` }} /><span>{uploadProgress}% sent</span></div>}
             {uploadError && <div className="error banner upload-error" role="alert"><span>{uploadError}</span><button className="upload-try-another" type="button" disabled={isBusy} onClick={() => { if (uploadInputRef.current) uploadInputRef.current.value = ""; uploadInputRef.current?.click(); }}>Delete and try another file</button></div>}
             {uploadSuccess && <div className="success banner upload-success" role="status">{uploadSuccess}</div>}
+            {selectedFolderDocumentsError && <div className="error banner" role="alert">Could not load this folder's files: {selectedFolderDocumentsError}</div>}
             <div className="filelist upload-filelist">
               {documents.map((document) => (
                 <div className={`file ${document.status === "failed" ? "file-failed" : ""}`} key={document.id}>
@@ -2266,7 +2268,8 @@ export default function App() {
                   )}
                 </div>
               ))}
-              {documents.length === 0 && <p className="muted">No files in this folder yet.</p>}
+              {documents.length === 0 && selectedFolderDocumentsLoading && <p className="muted" role="status">Loading files…</p>}
+              {documents.length === 0 && !selectedFolderDocumentsLoading && !selectedFolderDocumentsError && <p className="muted">No files in this folder yet.</p>}
             </div>
           </section>
         </div>
