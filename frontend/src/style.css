@@ -283,8 +283,8 @@ aside { flex: 0 0 var(--sidebar-width, 285px); width: var(--sidebar-width, 285px
   .shell > aside .sidebar-scroll-area { width: 100%; }
   .shell > aside .folder-tree { width: 100%; min-height: 0; }
 }
-.workspace-resizer { position: relative; z-index: 3; flex: 0 0 8px; width: 8px; cursor: col-resize; touch-action: none; background: transparent; }
-.workspace-resizer::after { position: absolute; inset: 0 3px; content: ""; border-radius: 4px; background: #bfd0dc; transition: background 120ms ease; }
+.workspace-resizer { position: relative; z-index: 3; flex: 0 0 10px; width: 10px; cursor: col-resize; touch-action: none; background: transparent; }
+.workspace-resizer::after { position: absolute; inset: 0 2px; content: ""; border-radius: 3px; background: #31545a; box-shadow: 0 0 0 1px #eff4f1aa; transition: background 120ms ease; }
 .workspace-resizer:hover::after, .workspace-resizer:focus-visible::after { background: #327fc1; }
 .workspace-resizer:focus-visible { outline: 2px solid #1e6092; outline-offset: -2px; }
 aside .sidebar-brand-row { position: relative; display: flex; flex: 0 0 auto; align-items: center; min-height: 42px; }
@@ -2101,6 +2101,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #root::before, #root::after { position: fixed; inset: 0; pointer-events: none; content: ""; }
 #root::before {
   z-index: -2;
+  inset: -2%;
   background-image:
     linear-gradient(180deg, #102d352e, #16362759),
     radial-gradient(ellipse 20% 14% at 24% 18%, #ffffff44 0, #ffffff1a 56%, transparent 100%),
@@ -2109,23 +2110,30 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background-position: center, 0 0, 0 0, center;
   background-repeat: no-repeat;
   background-size: cover, 180% 100%, 180% 100%, cover;
-  animation: documind-cloud-drift 70s ease-in-out infinite alternate;
+  animation: documind-cloud-drift 46s ease-in-out infinite alternate;
 }
 #root::after {
   z-index: -1;
   inset: -150px 0 0;
-  opacity: .45;
+  opacity: .24;
   background-image:
-    repeating-linear-gradient(105deg, transparent 0 35px, #eef8ffd9 36px, #eef8ff45 38px, transparent 40px 76px),
-    repeating-linear-gradient(176deg, transparent 0 118px, #eef8ff30 119px, #eef8ff0a 121px, transparent 123px 250px);
-  background-size: 100% 150px, 100% 250px;
-  animation: documind-rain-fall 1.15s linear infinite;
+    repeating-linear-gradient(105deg, transparent 0 50px, #667f8950 51px, transparent 52px 100px),
+    repeating-linear-gradient(176deg, transparent 0 128px, #667f8922 129px, transparent 130px 260px);
+  background-size: 100% 180px, 100% 300px;
+  animation: documind-rain-fall 4.5s linear infinite;
 }
 @keyframes documind-cloud-drift {
-  to { background-position: center, 90px -18px, -70px 14px, center; }
+  from {
+    transform: scale(1.015);
+    background-position: center, 0 0, 0 0, center;
+  }
+  to {
+    transform: scale(1.04) translate3d(-.35%, .12%, 0);
+    background-position: center, 120px -24px, -90px 18px, calc(50% + 14px) center;
+  }
 }
 @keyframes documind-rain-fall {
-  to { transform: translate3d(-18px, 150px, 0); }
+  to { transform: translate3d(-12px, 180px, 0); }
 }
 #root > .shell { background: transparent; }
 #root > .shell > main { background: transparent; }
