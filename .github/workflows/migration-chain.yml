@@ -23,5 +23,5 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install alembic sqlalchemy pytest
+      - run: pip install alembic sqlalchemy pytest pgvector
       - run: pytest tests/test_migration_chain.py
