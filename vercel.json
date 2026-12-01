@@ -29,6 +29,20 @@
       }
     },
     {
+      "source": "/help",
+      "destination": {
+        "service": "frontend",
+        "path": "/index.html"
+      }
+    },
+    {
+      "source": "/language",
+      "destination": {
+        "service": "frontend",
+        "path": "/index.html"
+      }
+    },
+    {
       "source": "/policies",
       "destination": {
         "service": "frontend",

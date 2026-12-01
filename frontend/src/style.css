@@ -191,6 +191,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr); flex: 1 1 0; width: 0;
 .document-reader-pdf-following { overflow: hidden; }
 .document-reader-stage .pdfViewer { width: 100%; min-height: 100%; }
 .document-reader-stage .pdfViewer .page { margin: 0 auto 16px; }
+.document-reader .annotationLayer section { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .document-reader:fullscreen { width: 100vw; height: 100dvh; max-width: none; min-height: 0; border-radius: 0; }
 .document-reader:fullscreen .document-reader-stage { padding: 16px; }
 .document-reader:fullscreen .document-reader-stage.document-reader-stage-pdf { padding: 0; }
@@ -2108,4 +2109,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .chat > .composer { gap: 5px; margin-top: 3px; padding: 5px; }
   .chat > .composer input { min-width: 0; min-height: 36px; padding: 6px 7px; font-size: 14px; }
   .chat > .composer button { min-width: 38px; min-height: 38px; }
+}
+
+#root {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+#root::before, #root::after { position: fixed; inset: 0; pointer-events: none; content: ""; }
+#root::before {
+  z-index: -2;
+  background: linear-gradient(180deg, #102d352e, #16362759), url("/chat-wallpaper.webp") center / cover no-repeat;
+}
+#root::after {
+  z-index: -1;
+  inset: -150px 0 0;
+  opacity: .45;
+  background-image: repeating-linear-gradient(105deg, transparent 0 35px, #eef8ffd9 36px, #eef8ff45 38px, transparent 40px 76px);
+  background-size: 100% 150px;
+  animation: documind-rain-fall 1.15s linear infinite;
+}
+@keyframes documind-rain-fall {
+  to { transform: translate3d(-18px, 150px, 0); }
+}
+#root > .shell { background: transparent; }
+#root > .shell > main { background: transparent; }
+#root > .auth-wrap { background: radial-gradient(circle at 20% 20%, #cfd9ccaa, transparent 36%), #e7f0e8a8; }
+#root > main { background-color: #f3f5f2bf; }
+#root > .admin-shell, #root > .policies-page { background-color: #f3f5f2bf; }
+#root > .app-loading { background: #e7f0e8d1; color: #304737; }
+#root > .important-dates.upcoming-page { background-color: #f3f5f2bf; }
+@media (prefers-reduced-motion: reduce) {
+  #root::after { animation: none; opacity: .12; }
 }

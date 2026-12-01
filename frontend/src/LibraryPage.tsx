@@ -22,6 +22,7 @@ export default function LibraryPage({ token, onBack, onAsk, onAskDocument }: {
   const [collectionId, setCollectionId] = useState("");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  const [loadingDocuments, setLoadingDocuments] = useState(true);
   const [readerDocument, setReaderDocument] = useState<SelectedLibraryDocument | null>(null);
 
   useEffect(() => {
@@ -29,18 +30,35 @@ export default function LibraryPage({ token, onBack, onAsk, onAskDocument }: {
   }, [token]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const trimmedQuery = query.trim();
+    setLoadingDocuments(true);
+    if (trimmedQuery.length >= 2) setResults([]);
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams();
       if (collectionId) params.set("collection_id", collectionId);
-      if (query.trim().length >= 2) {
-        params.set("q", query.trim());
-        void request<SearchResult[]>(`/library/search?${params}`, token).then(setResults).catch((loadError) => setError(getErrorMessage(loadError)));
-      } else {
-        void request<LibraryDocument[]>(`/library/documents?${params}`, token).then(setDocuments).catch((loadError) => setError(getErrorMessage(loadError)));
-        setResults([]);
-      }
-    }, 250);
-    return () => window.clearTimeout(timer);
+      if (trimmedQuery.length >= 2) params.set("q", trimmedQuery);
+      const requestPath = trimmedQuery.length >= 2
+        ? `/library/search?${params}`
+        : `/library/documents?${params}`;
+      void (async () => {
+        try {
+          if (trimmedQuery.length >= 2) setResults(await request<SearchResult[]>(requestPath, token, { signal: controller.signal }));
+          else {
+            setDocuments(await request<LibraryDocument[]>(requestPath, token, { signal: controller.signal }));
+            setResults([]);
+          }
+        } catch (loadError) {
+          if (!controller.signal.aborted) setError(getErrorMessage(loadError));
+        } finally {
+          if (!controller.signal.aborted) setLoadingDocuments(false);
+        }
+      })();
+    }, trimmedQuery.length >= 2 ? 250 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [token, collectionId, query]);
 
   function openReader(document: SelectedLibraryDocument) {
@@ -91,7 +109,8 @@ export default function LibraryPage({ token, onBack, onAsk, onAskDocument }: {
     </section>
     <section className="library-documents">
       <div className="help-section-heading"><h2>{query.trim().length >= 2 ? "Matching text" : "Official documents"}</h2><HelpLink helpId="library.ask"/></div>
-      {query.trim().length >= 2 ? results.length ? results.map(renderDocument) : <p>No matching text found.</p> : documents.length ? documents.map(renderDocument) : <p>No official documents are available yet.</p>}
+      {loadingDocuments ? <p role="status">Loading documents…</p>
+        : query.trim().length >= 2 ? results.length ? results.map(renderDocument) : <p>No matching text found.</p> : documents.length ? documents.map(renderDocument) : <p>No official documents are available yet.</p>}
     </section>
     {readerDocument && <DocumentReader
       documentId={readerDocument.id}
