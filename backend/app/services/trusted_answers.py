@@ -4,6 +4,7 @@ import re
 from fastapi import HTTPException
 from app.services.answer_validation import FALLBACK_ANSWER, validate_grounded_answer
 from app.services.llm import answer_question
+from app.services.ai_provider import emit_chat_stream_event
 
 DOMAIN_TERMS = re.compile(r'\b(legal|law|act|statute|tax|taxation|medical|medicine|health|diagnos(?:is|e)|treatment|clinical|sheria|kodi|matibabu|afya|utambuzi)\b', re.I)
 logger = logging.getLogger(__name__)
@@ -32,10 +33,31 @@ async def trusted_overview_batch(question: str, context: str, passages: list[str
             check.reasons,
         )
     logger.error('Overview evidence batch rejected after citation retry.')
-    raise HTTPException(
-        502,
-        'Could not verify part of the selected documents. Please try again.',
-    )
+    # Keep exhaustive overviews usable when the model ignores citation
+    # instructions. Preserve a short, extractive note for each source passage;
+    # the final synthesis still receives the original source IDs and is checked
+    # against them before it is returned to the user.
+    notes = []
+    for line in context.splitlines():
+        cleaned = line.strip()
+        match = re.match(r'^\[(\d+)\]\s.*?:\s*(.+)$', cleaned)
+        if match:
+            reference, text = match.groups()
+            if int(reference) not in (allowed_refs or set()):
+                continue
+            first_sentence = re.split(r'(?<=[.!?])\s+', text.strip(), maxsplit=1)[0]
+            if first_sentence:
+                notes.append(f'Source passage: {first_sentence} [{reference}]')
+            continue
+        references = list(dict.fromkeys(re.findall(r'\[(\d+)\]', cleaned)))
+        references = [reference for reference in references
+                      if int(reference) in (allowed_refs or set())]
+        if cleaned and references:
+            notes.append(f'{cleaned} ' + ' '.join(f'[{reference}]' for reference in references))
+    if notes:
+        logger.warning('Using extractive source notes after overview citation retries.')
+        return '\n'.join(notes)
+    raise HTTPException(502, 'Could not verify part of the selected documents. Please try again.')
 
 
 async def trusted_answer(question: str, context: str, passages: list[str], *, language: str,
@@ -62,6 +84,7 @@ async def trusted_answer(question: str, context: str, passages: list[str], *, la
         or citation_allowed_refs is not None
     )
     if not check.valid and should_retry:
+        await emit_chat_stream_event({'type': 'replace'})
         logger.warning('Document answer failed citation checks; retrying with stricter grounding: %s', check.reasons)
         answer = await answer_question(question, context, library_mode=library_mode,
             answer_language=language, strict_grounding=True,
@@ -78,6 +101,8 @@ async def trusted_answer(question: str, context: str, passages: list[str], *, la
         else:
             logger.error('Document answer rejected after retry; using safe fallback: %s', check.reasons)
             answer = FALLBACK_ANSWER
+            await emit_chat_stream_event({'type': 'replace'})
+            await emit_chat_stream_event({'type': 'token', 'text': answer})
     if library_mode:
         answer += '\n\n*General information only, not legal or tax advice. Check the official source.*'
     elif DOMAIN_TERMS.search(question) or DOMAIN_TERMS.search(context):

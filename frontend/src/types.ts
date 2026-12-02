@@ -108,6 +108,7 @@ export interface ChatMessage {
   content: string;
   question?: string;
   is_error?: boolean;
+  is_streaming?: boolean;
   retry_payload?: ChatRequestPayload;
   shared_question?: string;
   shared_broadcast_id?: string;

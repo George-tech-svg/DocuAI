@@ -8,6 +8,7 @@ from time import perf_counter
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from starlette.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -27,6 +28,7 @@ from app.core.config import get_settings
 from app.services.language import detect_language, requested_language, requested_translation_language, translate_search_query_to_english
 from app.services.answer_validation import CITATION_RE, confidence_from_retrieval, FALLBACK_ANSWER
 from app.services.trusted_answers import trusted_answer, trusted_overview_batch
+from app.services.ai_provider import chat_stream_sink, stream_answer_tokens
 from app.services.permissions import can
 from app.models.entities import AuditEvent, LibraryCollection, LibraryDocument, LibraryChunk, KnowledgeBase, MatterAccessLog, MatterMember, OrganizationMember, AnswerFeedback
 from app.services.security_controls import enforce_rate_limit
@@ -357,10 +359,11 @@ async def _answer_guide_chat(user: User, data: ChatRequest, language: str, trans
     knowledge_base_id, document_id, conversation_id, library_collection_id = await run_in_threadpool(
         _prepare_guide_chat, user.id, data
     )
-    answer, supported = await trusted_answer(
-        data.question, GUIDE_CONTEXT, GUIDE_PASSAGES, language=language,
-        strict_grounding=True, translation_target=translation_target,
-    )
+    with stream_answer_tokens():
+        answer, supported = await trusted_answer(
+            data.question, GUIDE_CONTEXT, GUIDE_PASSAGES, language=language,
+            strict_grounding=True, translation_target=translation_target,
+        )
     source = Source(filename="DocuMind user guide", excerpt="Step-by-step help for files, folders, teams, public documents, chats, tools, and privacy.")
     confidence_score = 1.0 if supported else 0.0
     answer_metadata = {
@@ -637,21 +640,23 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
                     len(evidence_passages),
                     overview_batch_count,
                 )
-            answer, _valid = await trusted_answer(data.question, answer_context, evidence_passages, language=language,
-                library_mode=data.scope_type in ('library', 'folder_library', 'document_library'),
-                strict_grounding=(retrieval_details['confidence_label'] == 'Weak match' and not broad_overview),
-                document_overview=broad_overview,
-                translation_target=translation_target,
-                allow_general_knowledge=data.scope_type in ('document', 'folder'),
-                citation_allowed_refs=overview_allowed_refs)
+            with stream_answer_tokens():
+                answer, _valid = await trusted_answer(data.question, answer_context, evidence_passages, language=language,
+                    library_mode=data.scope_type in ('library', 'folder_library', 'document_library'),
+                    strict_grounding=(retrieval_details['confidence_label'] == 'Weak match' and not broad_overview),
+                    document_overview=broad_overview,
+                    translation_target=translation_target,
+                    allow_general_knowledge=data.scope_type in ('document', 'folder'),
+                    citation_allowed_refs=overview_allowed_refs)
             if broad_overview:
                 answer, sources = _compact_overview_sources(answer, sources)
         elif has_processing_documents:
             answer = 'Your document is still being processed and is not searchable yet. Please wait until its status changes to ready, then ask again.'
         elif knowledge_base_id and data.scope_type in ('document', 'folder'):
-            answer, _valid = await trusted_answer(data.question, context, evidence_passages,
-                language=language, document_overview=broad_overview,
-                allow_general_knowledge=True)
+            with stream_answer_tokens():
+                answer, _valid = await trusted_answer(data.question, context, evidence_passages,
+                    language=language, document_overview=broad_overview,
+                    allow_general_knowledge=True)
         else:
             answer = FALLBACK_ANSWER
             if data.scope_type in ('library', 'folder_library', 'document_library'):
@@ -692,6 +697,46 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
     except Exception:
         logger.exception('Chat request failed for user %s and scope %s after %.1f seconds.', user.id, data.scope_id, perf_counter() - started)
         raise
+
+
+@router.post('/chat/stream')
+async def chat_stream(data: ChatRequest, user: User = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    """Stream answer tokens as SSE, followed by the saved chat response metadata."""
+    async def events():
+        queue: asyncio.Queue = asyncio.Queue()
+
+        def send(event: dict):
+            queue.put_nowait(event)
+
+        def encode(event: dict) -> str:
+            return f"data: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
+
+        with chat_stream_sink(send):
+            task = asyncio.create_task(chat(data, user, db))
+            yield encode({'type': 'status', 'message': 'Searching your documents…'})
+            try:
+                while not task.done() or not queue.empty():
+                    try:
+                        event = await asyncio.wait_for(queue.get(), timeout=0.2)
+                        yield encode(event)
+                    except asyncio.TimeoutError:
+                        continue
+                response = await task
+                yield encode({'type': 'done', 'response': response.model_dump(mode='json')})
+            except HTTPException as exc:
+                yield encode({'type': 'error', 'message': str(exc.detail)})
+            except Exception:
+                logger.exception('Streaming chat request failed for user %s.', user.id)
+                yield encode({'type': 'error', 'message': 'Something went wrong while preparing the answer. Please try again.'})
+            finally:
+                if not task.done():
+                    task.cancel()
+
+    return StreamingResponse(events(), media_type='text/event-stream', headers={
+        'Cache-Control': 'no-cache, no-transform',
+        'X-Accel-Buffering': 'no',
+    })
 
 @router.get('/conversations', response_model=list[ConversationResponse])
 def conversations(user: User=Depends(current_user), db: Session=Depends(get_db)):

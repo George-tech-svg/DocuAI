@@ -15,6 +15,13 @@ export function getErrorMessage(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
+export type ChatStreamEvent =
+  | { type: "status"; message?: string }
+  | { type: "token"; text: string }
+  | { type: "replace" }
+  | { type: "done"; response: unknown }
+  | { type: "error"; message: string };
+
 /**
  * Send a request and parse the JSON response.
  * FormData requests intentionally omit Content-Type so the browser sets
@@ -23,7 +30,8 @@ export function getErrorMessage(error: unknown): string {
 export async function request<T>(
   path: string,
   token = "",
-  options: RequestInit = {}
+  options: RequestInit = {},
+  onChatStreamEvent?: (event: ChatStreamEvent) => void,
 ): Promise<T> {
   void token; // Auth is an HttpOnly cookie; never attach a browser-readable JWT.
   const headers = new Headers(options.headers);
@@ -73,7 +81,7 @@ export async function request<T>(
   }
 
   const controller = new AbortController();
-  const timeoutMs = path === "/chat"
+  const timeoutMs = path === "/chat" || path === "/chat/stream"
     // The backend makes at most two provider attempts with a 60s read timeout.
     // Leave room for embedding, retrieval, and persistence before failing.
     ? 3 * 60_000
@@ -143,13 +151,43 @@ export async function request<T>(
       return undefined as T;
     }
 
+    if (response.headers.get("content-type")?.includes("text/event-stream")) {
+      if (!onChatStreamEvent || !response.body) throw new Error("The chat stream could not be started. Please try again.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finalResponse: T | undefined;
+      const processFrame = (frame: string) => {
+        const data = frame.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\n");
+        if (!data) return;
+        let event: ChatStreamEvent;
+        try { event = JSON.parse(data) as ChatStreamEvent; }
+        catch { throw new Error("The chat stream returned an invalid response."); }
+        onChatStreamEvent(event);
+        if (event.type === "done") finalResponse = event.response as T;
+        if (event.type === "error") throw new Error(event.message);
+      };
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        buffer = buffer.replace(/\r\n/g, "\n");
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop() ?? "";
+        for (const frame of frames) processFrame(frame);
+        if (done) break;
+      }
+      if (buffer.trim()) processFrame(buffer);
+      if (!finalResponse) throw new Error("The answer stream ended before the response was saved. Please try again.");
+      return finalResponse;
+    }
+
     // Keep the request deadline active while consuming the body as well as
     // while waiting for response headers, so a stalled body cannot leave the
     // UI's busy state active forever.
     return await response.json() as T;
   } catch (error) {
     if (timedOut) {
-      throw new Error(path === "/chat"
+      throw new Error(path === "/chat" || path === "/chat/stream"
         ? "The answer is taking longer than expected. Please try again, then check the backend service logs if this continues."
         : "The server took too long to respond. Please try again, then check the backend service logs if this continues.");
     }

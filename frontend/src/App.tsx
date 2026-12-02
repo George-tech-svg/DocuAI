@@ -35,7 +35,7 @@ import {
   X,
 } from "lucide-react";
 
-import { getErrorMessage, request } from "./api";
+import { getErrorMessage, request, type ChatStreamEvent } from "./api";
 import { uploadToCloudinary, type CloudinaryUploadSession } from "./cloudinaryUpload";
 import AssistantMessage from "./AssistantMessage";
 import WorkspaceFinder, { type ChatSearchHit, type FileSearchHit } from "./WorkspaceFinder";
@@ -1447,14 +1447,41 @@ export default function App() {
 
   async function sendChatPayload(payload: ChatRequestPayload, clientId: string, isRetry = false) {
     setIsBusy(true);
-    setBusyMessage(isRetry ? "Retrying your question..." : "Searching your documents and preparing an answer...");
+    setBusyMessage(isRetry ? "Retrying your question..." : "Searching your documents...");
     setErrorMessage("");
     if (isRetry) setRetryingMessageId(clientId);
+    setMessages((previous) => {
+      const existing = previous.some((message) => message.client_id === clientId);
+      const streamingMessage: ChatMessage = {
+        client_id: clientId,
+        role: "assistant",
+        content: "",
+        question: payload.question,
+        is_streaming: true,
+      };
+      return existing
+        ? previous.map((message) => message.client_id === clientId ? streamingMessage : message)
+        : [...previous, streamingMessage];
+    });
 
     try {
-      const response = await request<ChatResponse>("/chat", token, {
+      const response = await request<ChatResponse>("/chat/stream", token, {
         method: "POST",
         body: JSON.stringify(payload),
+        headers: { Accept: "text/event-stream" },
+      }, (event: ChatStreamEvent) => {
+        if (event.type === "status") {
+          setBusyMessage(event.message || "Searching your documents...");
+        } else if (event.type === "token") {
+          setBusyMessage("Writing your answer...");
+          setMessages((previous) => previous.map((message) => message.client_id === clientId
+            ? { ...message, content: message.content + event.text, is_streaming: true }
+            : message));
+        } else if (event.type === "replace") {
+          setMessages((previous) => previous.map((message) => message.client_id === clientId
+            ? { ...message, content: "", is_streaming: true }
+            : message));
+        }
       });
       setConversationId(response.conversation_id);
       setMessages((previous) => [
@@ -1464,6 +1491,7 @@ export default function App() {
           message_id: response.assistant_message_id,
           role: "assistant",
           content: response.answer,
+          is_streaming: false,
           question: payload.question,
           sources: response.sources,
           confidence_label: response.confidence_label,
@@ -2360,7 +2388,9 @@ export default function App() {
                 {message.role === "user" && message.actor_name && <small className="message-actor">{message.actor_name}</small>}
                 {message.shared_question && <p className="shared-answer-question"><strong>{message.actor_name ?? "A reader"} shared this question:</strong> {message.shared_question}</p>}
                 {message.role === "assistant"
-                  ? <AssistantMessage content={message.content} />
+                  ? message.content
+                    ? <AssistantMessage content={message.content} />
+                    : message.is_streaming ? <span className="muted">Thinking…</span> : null
                   : <div>{message.content}</div>}
                 {message.role === "assistant" && !message.is_error && (
                   <>
