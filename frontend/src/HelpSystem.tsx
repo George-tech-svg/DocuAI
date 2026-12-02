@@ -114,7 +114,7 @@ export function HelpProvider({ children }: { children: ReactNode }) {
     setDrawerOpen(false);
   }, []);
   const context = useMemo(() => ({ activeHelpId, assistantOpen, assistantMinimized, pendingHelpId, chatScreenOpen, language, openHelp, closeHelp, openAssistant, closeAssistant, minimizeAssistant, restoreAssistant, switchAssistantSection, showFullHelp, setChatScreenOpen, setCurrentHelpId, setLanguage, hydrateLanguage, openHelpCenter }), [activeHelpId, assistantOpen, assistantMinimized, pendingHelpId, chatScreenOpen, language, openHelp, closeHelp, openAssistant, closeAssistant, minimizeAssistant, restoreAssistant, switchAssistantSection, showFullHelp, setCurrentHelpId, setLanguage, hydrateLanguage, openHelpCenter]);
-  return <HelpContext.Provider value={context}>{children}<PoliciesFooter/><CookieStorageNotice/><PolicyAcceptancePrompt/><HelpDrawer open={drawerOpen} triggerRef={triggerRef}/><HelpAssistantDialog triggerRef={triggerRef}/>{!chatScreenOpen && (!assistantOpen || assistantMinimized) && <HelpAssistantLauncher/>}</HelpContext.Provider>;
+  return <HelpContext.Provider value={context}>{children}{!chatScreenOpen && <PoliciesFooter/>}<CookieStorageNotice/><PolicyAcceptancePrompt/><HelpDrawer open={drawerOpen} triggerRef={triggerRef}/><HelpAssistantDialog triggerRef={triggerRef}/>{!chatScreenOpen && (!assistantOpen || assistantMinimized) && <HelpAssistantLauncher/>}</HelpContext.Provider>;
 }
 
 function helpActionPhrase(language: HelpLanguage) {

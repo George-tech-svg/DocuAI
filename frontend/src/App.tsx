@@ -36,7 +36,7 @@ import { getErrorMessage, request } from "./api";
 import { uploadToCloudinary, type CloudinaryUploadSession } from "./cloudinaryUpload";
 import AssistantMessage from "./AssistantMessage";
 import WorkspaceFinder, { type ChatSearchHit, type FileSearchHit } from "./WorkspaceFinder";
-import { HelpAssistantTrigger, HelpCenterPage, HelpLink, useHelp } from "./HelpSystem";
+import { HelpCenterPage, HelpLink, useHelp } from "./HelpSystem";
 import PoliciesHubPage from "./PoliciesHubPage";
 const AdminDashboard = lazy(() => import("./AdminDashboard"));
 const BillingPage = lazy(() => import("./BillingPage"));
@@ -292,6 +292,7 @@ export default function App() {
   const [isImportantDatesOpen, setIsImportantDatesOpen] = useState(false);
   const [uploadLimitMb, setUploadLimitMb] = useState(10);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(() => localStorage.getItem("documind_sidebar_collapsed") === "true");
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const savedWidth = Number(localStorage.getItem("documind_sidebar_width"));
     const maxWidth = sidebarWidthLimit();
@@ -443,6 +444,7 @@ export default function App() {
   const [deleteDialog, setDeleteDialog] = useState<DeleteDialogState | null>(null);
 
   useEffect(() => { localStorage.setItem("documind_sidebar_width", String(sidebarWidth)); }, [sidebarWidth]);
+  useEffect(() => { localStorage.setItem("documind_sidebar_collapsed", String(isDesktopSidebarCollapsed)); }, [isDesktopSidebarCollapsed]);
   useEffect(() => {
     const clampSidebar = () => setSidebarWidth((width) => Math.min(width, sidebarWidthLimit()));
     window.addEventListener("resize", clampSidebar);
@@ -1802,13 +1804,14 @@ export default function App() {
 
   // After login, show the sidebar, document list, and chat panel.
   return (
-    <div className="shell">
+    <div className={`shell${isDesktopSidebarCollapsed ? " desktop-sidebar-collapsed" : ""}`}>
       <div className="mobile-topbar">
         <button
           className="folder-menu-trigger"
           type="button"
           aria-label="Open folder sidebar"
           aria-expanded={isMobileSidebarOpen}
+          aria-controls="workspace-sidebar"
           onClick={() => setIsMobileSidebarOpen(true)}
         >
           <Menu size={19} />
@@ -1826,11 +1829,21 @@ export default function App() {
       )}
 
       <aside
+        id="workspace-sidebar"
         className={isMobileSidebarOpen ? "mobile-sidebar-open" : ""}
         style={{ "--sidebar-width": `${Math.min(sidebarWidth, sidebarWidthLimit())}px` } as CSSProperties}
       >
         <div className="sidebar-brand-row">
           <div className="brand"><BookOpen /> DocuMind <span>AI</span></div>
+          <button
+            className="desktop-sidebar-toggle"
+            type="button"
+            aria-label="Hide folder sidebar"
+            aria-expanded={!isDesktopSidebarCollapsed}
+            aria-controls="workspace-sidebar"
+            title="Hide folder sidebar"
+            onClick={() => setIsDesktopSidebarCollapsed(true)}
+          ><ChevronLeft size={18} /></button>
           <button
             className="sidebar-close"
             type="button"
@@ -1892,6 +1905,15 @@ export default function App() {
                     {knowledgeBase.is_archived && <small>Archived</small>}
                     {knowledgeBase.is_pinned && <Pin size={13} aria-label="Pinned" />}
                   </button>
+                  {selectedKnowledgeBaseId === knowledgeBase.id && canUploadToActiveOrg && (
+                    <button
+                      className="folder-add-files"
+                      type="button"
+                      aria-label={`Add files to ${knowledgeBase.name}`}
+                      title={`Add files to ${knowledgeBase.name}`}
+                      onClick={() => { setIsMobileSidebarOpen(false); void openUploadPanel(); }}
+                    ><Upload size={15} /></button>
+                  )}
                   {canManageActiveOrg && <ItemActionMenu
                     label={knowledgeBase.name}
                     open={openItemMenuId === `folder-${knowledgeBase.id}`}
@@ -1968,6 +1990,7 @@ export default function App() {
                                 ...(document.status === "ready" ? [
                                   { label: "Use AI to make your work easy", icon: <MessageCircle size={15} />, onClick: () => handleSelectDocument(knowledgeBase.id, document.id) },
                                   { label: "Translate and summarise", icon: <FileText size={15} />, onClick: () => openLanguageTool(document.id) },
+                                  { label: "Important dates", icon: <CalendarDays size={15} />, onClick: () => { handleSelectDocument(knowledgeBase.id, document.id); setIsImportantDatesOpen(true); } },
                                 ] : []),
                                 ...(canManageActiveOrg && !document.shared ? [
                                 { label: document.is_pinned ? "Unpin" : "Pin", icon: <Pin size={15} />, onClick: () => void updateItem(`/knowledge-bases/${knowledgeBase.id}/documents/${document.id}`, { is_pinned: !document.is_pinned }) },
@@ -2062,7 +2085,24 @@ export default function App() {
               <button type="button" onClick={() => { setActivePage("settings"); setIsMobileSidebarOpen(false); }}>
                 <SettingsIcon size={17} /> Account settings
               </button>
-                <button type="button" onClick={() => { help.openHelpCenter(); setIsMobileSidebarOpen(false); }}>Help Center</button>
+              <button type="button" onClick={() => { setInitialFinderQuery(null); setIsFinderOpen(true); setIsMobileSidebarOpen(false); }}>
+                <Search size={17} /> Find files or chats
+              </button>
+              <button type="button" onClick={() => { handleNewChat(); setIsMobileSidebarOpen(false); }} disabled={isBusy || !hasValidChatScope}>
+                <Plus size={17} /> New chat
+              </button>
+              {conversationId && messages.length > 0 && (
+                <button type="button" onClick={() => {
+                  const currentConversation = conversationHistory.find((item) => item.id === conversationId);
+                  const exportKnowledgeBaseId = currentConversation?.knowledge_base_id ?? selectedKnowledgeBaseId;
+                  if (conversationId && exportKnowledgeBaseId) void recordOrganizationExport("conversation", conversationId, exportKnowledgeBaseId).catch((error) => setErrorMessage(getErrorMessage(error)));
+                  void downloadConversationPdf(currentConversation?.title ?? "DocuMind conversation", messages).catch((error) => setErrorMessage(getErrorMessage(error)));
+                  setIsMobileSidebarOpen(false);
+                }}>
+                  <Download size={17} /> Download this chat
+                </button>
+              )}
+              <button type="button" onClick={() => { help.openHelpCenter(); setIsMobileSidebarOpen(false); }}>Help Center</button>
               {userProfile?.is_superuser && (
                 <button type="button" onClick={() => { setActivePage("admin"); setIsMobileSidebarOpen(false); }}>
                   <ShieldCheck size={17} /> Admin console
@@ -2071,17 +2111,22 @@ export default function App() {
               <button type="button" onClick={handleLogout}>
                 <LogOut size={17} /> Sign out
               </button>
-              <div className="sidebar-legal-links">
-                <button type="button" onClick={() => openLegalPage("terms")}>Terms</button>
-                <span aria-hidden="true">·</span>
-                <button type="button" onClick={() => openLegalPage("privacy")}>Privacy</button>
+              <div className="sidebar-policy-links">
+                <a href="/policies/terms-of-service">Terms</a>
+                <a href="/policies/privacy-policy">Privacy</a>
+                <a href="/policies/cookies-local-storage">Cookies</a>
+                <a href="/policies/ai-accuracy">AI accuracy</a>
+                <a href="/policies/billing-refunds">Billing &amp; refunds</a>
+                <a href="/policies/data-rights-deletion">Data rights</a>
+                <a href="/policies">All policies</a>
+                <a href="/policies/complaints-contact">Contact</a>
               </div>
             </div>
           </details>
         </div>
       </aside>
 
-      <div
+      {!isDesktopSidebarCollapsed && <div
         className="workspace-resizer"
         role="separator"
         aria-label="Resize folder sidebar and chat area"
@@ -2102,45 +2147,22 @@ export default function App() {
           if (event.key === "ArrowLeft") setSidebarWidth((width) => Math.max(260, width - 20));
           if (event.key === "ArrowRight") setSidebarWidth((width) => Math.min(sidebarWidthLimit(), width + 20));
         }}
-      />
+      />}
 
       <main>
         <section className="chat">
           <div className="chat-heading">
+            <button
+              className="sidebar-toggle-button"
+              type="button"
+              aria-label="Show folder sidebar"
+              aria-expanded={!isDesktopSidebarCollapsed}
+              aria-controls="workspace-sidebar"
+              title="Show folder sidebar"
+              onClick={() => setIsDesktopSidebarCollapsed(false)}
+            ><Menu size={18} /></button>
             <div>
-              <div className="help-section-heading"><h2>{chatScope === "library" ? libraryDocumentTitle || "Kenyan public documents" : chatScope === "folder_library" ? selectedKnowledgeBase?.name ?? "Folder + public documents" : chatScope === "document_library" ? `${selectedDocument?.original_filename ?? "This file"} + Kenyan Constitution` : chatScope === "folder" ? selectedKnowledgeBase?.name ?? "Your files" : selectedDocument?.original_filename ?? selectedKnowledgeBase?.name ?? "Your files"}</h2><HelpAssistantTrigger/></div>
-              <p>{chatScope === "library" ? libraryDocumentId ? "Questions are grounded in this official document only." : "Searching Kenyan public documents." : chatScope === "document_library" ? "Comparing this file with indexed official Constitution material. Review the cited passages; this is a research aid, not a legal conclusion." : chatScope === "folder_library" ? `Searching ${selectedKnowledgeBase?.name ?? "this folder"} (${readyFolderDocuments.length} files) and Kenyan public documents` : chatScope === "folder"
-                ? selectedKnowledgeBase ? selectedFolderDocumentsLoading ? "Checking this folder…" : `Searching ${selectedKnowledgeBase.name} (${readyFolderDocuments.length} files)` : "Choose a folder to search its files."
-                : selectedDocument ? "Questions and saved chats are tied to this file. Expand it in the sidebar to reopen a chat." : "Please select a file to use the chatbot."}</p>
-            </div>
-            <div className="chat-actions">
-              {selectedDocument?.status === "ready" && <button className="chat-tool-button language-header-action" type="button" onClick={() => openLanguageTool(selectedDocument.id)}><FileText size={16}/> Translate and summarise</button>}
-              {selectedDocument?.status === "ready" && <button className="chat-tool-button" type="button" onClick={() => setIsImportantDatesOpen(true)} title="Important dates for this file" aria-label="Important dates for this file"><CalendarDays size={17} /></button>}
-              <span className="pill">{documents.length} file{documents.length === 1 ? "" : "s"}</span>
-              <button className="chat-tool-button" type="button" onClick={() => { setInitialFinderQuery(null); setIsFinderOpen(true); }} title="Find files or chats" aria-label="Find files or chats"><Search size={17} /></button>
-              <button className="chat-tool-button" type="button" onClick={handleNewChat} title="New chat" aria-label="Start a new chat" disabled={isBusy || !hasValidChatScope}>
-                <Plus size={17} />
-              </button>
-              {conversationId && messages.length > 0 && (
-                <button
-                  className="chat-tool-button"
-                  type="button"
-                  title="Download this conversation"
-                  aria-label="Download this conversation"
-                  disabled={isBusy}
-                  onClick={() => {
-                    const currentConversation = conversationHistory.find((item) => item.id === conversationId);
-                    const exportKnowledgeBaseId = currentConversation?.knowledge_base_id ?? selectedKnowledgeBaseId;
-                    if (conversationId && exportKnowledgeBaseId) void recordOrganizationExport("conversation", conversationId, exportKnowledgeBaseId).catch((error) => setErrorMessage(getErrorMessage(error)));
-                    void downloadConversationPdf(currentConversation?.title ?? "DocuMind conversation", messages).catch((error) => setErrorMessage(getErrorMessage(error)));
-                  }}
-                >
-                  <Download size={17} />
-                </button>
-              )}
-              <button className="upload-trigger" onClick={() => void openUploadPanel()} disabled={!selectedKnowledgeBaseId || !canUploadToActiveOrg}>
-                <Upload size={17} /> Add files
-              </button>
+              <h2>{chatScope === "library" ? libraryDocumentTitle || "Kenyan public documents" : chatScope === "folder_library" ? selectedKnowledgeBase?.name ?? "Folder + public documents" : chatScope === "document_library" ? `${selectedDocument?.original_filename ?? "This file"} + Kenyan Constitution` : chatScope === "folder" ? selectedKnowledgeBase?.name ?? "Your files" : selectedDocument?.original_filename ?? selectedKnowledgeBase?.name ?? "Your files"}</h2>
             </div>
           </div>
 
@@ -2153,34 +2175,7 @@ export default function App() {
             </div>
           )}
 
-          {chatScope === "folder" && selectedKnowledgeBase && !selectedFolderDocumentsLoading && readyFolderDocuments.length === 0 && (
-            <div className="folder-no-ready" role="status">This folder has no ready documents yet. Upload a PDF, Word, PowerPoint, Excel, text, CSV, Markdown, JSON, HTML, or image file and wait until it is ready, then ask a question across the folder.</div>
-          )}
-
           <div className="messages">
-            {messages.length === 0 && (
-              <div className="empty">
-                <BookOpen size={36} />
-                <h2>What would you like to learn?</h2>
-                {chatScope === "folder" && selectedKnowledgeBase && selectedFolderDocumentsLoading
-                  ? <p role="status">Checking the files in this folder…</p>
-                  : <p>{chatScope === "folder" && selectedKnowledgeBase
-                    ? <>Search all ready files in <strong>{selectedKnowledgeBase.name}</strong>. Choose <strong>This file</strong> to search one file. Answers show file names and page numbers.</>
-                    : selectedDocumentId
-                      ? <>Search only <strong>{selectedDocument?.original_filename}</strong>. Choose <strong>This folder</strong> to search all ready files in <strong>{selectedKnowledgeBase?.name}</strong>. Chats stay with the file or folder you chose.</>
-                      : <><strong>Hello {userProfile?.full_name.trim().split(/\s+/)[0] || "there"}</strong>, choose a folder to use <strong>This folder</strong> and search its ready files, or select a file and use <strong>This file</strong> to search only that file. <span className="desktop-file-location">Your folders and files are in the left sidebar.</span><span className="mobile-file-location">Tap the folder button at the top to open the file list.</span> Upload PDF, Word, PowerPoint, Excel, text, CSV, Markdown, JSON, HTML, or image files if you have not added one yet.</>}</p>}
-                {!selectedKnowledgeBase && <button className="mobile-open-files" type="button" onClick={() => setIsMobileSidebarOpen(true)}><Menu size={15} /> Open file list</button>}
-                {hasValidChatScope && (
-                  <div className="prompt-suggestions">
-                    {examplePrompts.map((example) => (
-                      <button key={example.label} type="button" onClick={() => chooseExamplePrompt(example.prompt)}>
-                        {example.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
             {messages.map((message, index) => (
               <div key={index} className={`bubble ${message.role}`}>
                 {message.role === "user" && message.actor_name && <small className="message-actor">{message.actor_name}</small>}
