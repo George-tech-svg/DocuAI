@@ -1,5 +1,6 @@
 """Chat with indexed documents and save conversation history."""
 
+import asyncio
 import json
 import logging
 import re
@@ -8,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 from app.db.session import get_db, get_engine
 from app.api.dependencies import current_user, subscribed_user
@@ -24,8 +25,8 @@ from app.services.embeddings import embed_texts
 from app.services.llm import organize_meeting_notes, rewrite_follow_up_question
 from app.core.config import get_settings
 from app.services.language import detect_language, requested_language, requested_translation_language, translate_search_query_to_english
-from app.services.answer_validation import confidence_from_retrieval, FALLBACK_ANSWER
-from app.services.trusted_answers import trusted_answer
+from app.services.answer_validation import CITATION_RE, confidence_from_retrieval, FALLBACK_ANSWER
+from app.services.trusted_answers import trusted_answer, trusted_overview_batch
 from app.services.permissions import can
 from app.models.entities import AuditEvent, LibraryCollection, LibraryDocument, LibraryChunk, KnowledgeBase, MatterAccessLog, MatterMember, OrganizationMember, AnswerFeedback
 from app.services.security_controls import enforce_rate_limit
@@ -37,8 +38,8 @@ logger = logging.getLogger(__name__)
 
 _OVERVIEW_QUESTION = re.compile(
     r"\b(?:summari[sz]e|summary|overview|main topics|key topics|gist|"
-    r"what(?:'s| is) .{0,50} about|what does .{0,70} (?:doc|dcument|file|pdf).{0,50}"
-    r"(?:about|talk\w*|cover\w*|contain\w*|say)|tell me what .{0,60} (?:doc|dcument|file|pdf))\b",
+    r"what(?:'s| is) .{0,50} about|what does .{0,70} (?:doc|dcument|file|pdf|folder).{0,50}"
+    r"(?:about|talk\w*|cover\w*|contain\w*|say)|tell me what .{0,60} (?:doc|dcument|file|pdf|folder))\b",
     re.I,
 )
 
@@ -46,17 +47,9 @@ _OVERVIEW_QUESTION = re.compile(
 def _is_overview_question(question: str, scope_type: str, library_document_id: UUID | None = None) -> bool:
     has_selected_library_document = scope_type == 'library' and library_document_id is not None
     return (
-        scope_type in {'document', 'folder', 'document_library'} or has_selected_library_document
+        scope_type in {'document', 'folder', 'folder_library', 'document_library'}
+        or has_selected_library_document
     ) and bool(_OVERVIEW_QUESTION.search(question or ''))
-
-
-def _evenly_spaced_chunk_indexes(count: int, sample_size: int) -> list[int]:
-    if count <= 0 or sample_size <= 0:
-        return []
-    sample_size = min(count, sample_size)
-    if sample_size == 1:
-        return [0]
-    return [round(index * (count - 1) / (sample_size - 1)) for index in range(sample_size)]
 
 
 def _library_chat_base_query():
@@ -69,78 +62,154 @@ def _library_chat_base_query():
     )
 
 
-def _sample_overview_chunks(db, knowledge_base_id, document_id=None, max_chunks=12):
-    """Select passages spread across the chosen document or folder for overview questions."""
-    if document_id:
-        documents = db.scalars(select(Document).where(
-            Document.id == document_id,
-            Document.knowledge_base_id == knowledge_base_id,
-            Document.status == 'ready',
-        )).all()
-    else:
-        # Read light document metadata, then sample evenly across the folder.
-        all_documents = db.scalars(select(Document).where(
-            Document.knowledge_base_id == knowledge_base_id,
-            Document.status == 'ready',
-            Document.chunk_count > 0,
-        ).order_by(Document.processed_at, Document.id)).all()
-        if len(all_documents) > 6:
-            positions = sorted({round(i * (len(all_documents) - 1) / 5) for i in range(6)})
-            documents = [all_documents[i] for i in positions]
-        else:
-            documents = all_documents
-
-    if not documents:
-        return []
-
-    predicates = []
-    for document in documents:
-        count = max(0, int(document.chunk_count or 0))
-        if not count:
-            continue
-        if document_id:
-            sample_size = min(max_chunks, count)
-        elif len(documents) == 1:
-            sample_size = min(max_chunks, count)
-        else:
-            sample_size = min(2, count)
-        indexes = _evenly_spaced_chunk_indexes(count, sample_size)
-        predicates.append(and_(DocumentChunk.document_id == document.id,
-                               DocumentChunk.chunk_index.in_(indexes)))
-
-    if not predicates:
-        return []
+def _all_overview_chunks(db, knowledge_base_id, document_id=None):
+    """Load every indexed passage for the selected file or every ready file in its folder."""
+    query = select(DocumentChunk, Document.original_filename, Document.id).join(
+        Document, Document.id == DocumentChunk.document_id
+    ).where(
+        Document.knowledge_base_id == knowledge_base_id,
+        Document.status == 'ready',
+    )
+    if document_id is not None:
+        query = query.where(Document.id == document_id)
     return db.execute(
-        select(DocumentChunk, Document.original_filename, Document.id)
-        .join(Document, Document.id == DocumentChunk.document_id)
-        .where(Document.status == 'ready', or_(*predicates))
-        .order_by(DocumentChunk.document_id, DocumentChunk.chunk_index)
+        query.order_by(Document.id, DocumentChunk.chunk_index)
     ).all()
 
 
-def _sample_library_overview_chunks(db, document_id: UUID, max_chunks=12):
-    """Select passages spread across one explicitly selected current library document."""
-    document = db.scalar(select(LibraryDocument).where(
-        LibraryDocument.id == document_id,
-        LibraryDocument.status == 'ready',
-        LibraryDocument.is_current.is_(True),
-    ))
-    if document is None:
-        return []
-    indexes = _evenly_spaced_chunk_indexes(
-        int(document.chunk_count or 0),
-        max_chunks,
-    )
-    if not indexes:
-        return []
+def _all_library_overview_chunks(db, document_id: UUID):
+    """Load every passage from the explicitly selected current library document."""
     return db.execute(
         _library_chat_base_query()
-        .where(
-            LibraryDocument.id == document.id,
-            LibraryChunk.chunk_index.in_(indexes),
-        )
+        .where(LibraryDocument.id == document_id)
         .order_by(LibraryChunk.chunk_index)
     ).all()
+
+
+_OVERVIEW_BATCH_SIZE = 24
+_OVERVIEW_REDUCE_GROUP_SIZE = 8
+_OVERVIEW_MAX_CONCURRENT_CALLS = 2
+# Ordinary questions need enough evidence to compare sections and documents,
+# while keeping the model request bounded. Broad overview requests use the
+# exhaustive, batched path above instead.
+_CHAT_EVIDENCE_LIMIT = 12
+
+
+def _source_manifest(parts: list[str], sources: list[Source]) -> str:
+    references = list(dict.fromkeys(
+        int(reference)
+        for part in parts
+        for reference in CITATION_RE.findall(part)
+    ))
+    lines = []
+    for reference in references:
+        if not 1 <= reference <= len(sources):
+            continue
+        source = sources[reference - 1]
+        details = [source.filename]
+        if source.section_title:
+            details.append(source.section_title)
+        if source.page_number is not None:
+            details.append(f'page {source.page_number}')
+        if source.version_label:
+            details.append(source.version_label)
+        lines.append(f'[{reference}] {", ".join(details)}')
+    return '\n'.join(lines)
+
+
+async def _summarize_overview_context(question: str, context_parts: list[str],
+                                     evidence_passages: list[str], sources: list[Source],
+                                     language: str, library_mode: bool) -> tuple[str, int, int, set[int]]:
+    """Read all passages in bounded, citation-preserving batches and reduce the notes."""
+    semaphore = asyncio.Semaphore(_OVERVIEW_MAX_CONCURRENT_CALLS)
+    total_input_characters = 0
+    total_calls = 0
+
+    async def summarize_groups(groups: list[list[str]], group_refs: list[set[int]],
+                               include_manifest: bool) -> list[str]:
+        nonlocal total_input_characters, total_calls
+        contexts = []
+        for group, allowed_refs in zip(groups, group_refs):
+            context = '\n\n'.join(group)
+            if include_manifest:
+                manifest = _source_manifest(group, sources)
+                if manifest:
+                    context += f'\n\nOriginal source references:\n{manifest}'
+            contexts.append((context, allowed_refs))
+        total_input_characters += sum(len(context) for context, _ in contexts)
+
+        async def summarize(context: str, allowed_refs: set[int]) -> str:
+            async with semaphore:
+                return await trusted_overview_batch(
+                    question,
+                    context,
+                    evidence_passages,
+                    language=language,
+                    library_mode=library_mode,
+                    allowed_refs=allowed_refs,
+                )
+
+        summaries = []
+        for start in range(0, len(contexts), _OVERVIEW_MAX_CONCURRENT_CALLS):
+            wave = contexts[start:start + _OVERVIEW_MAX_CONCURRENT_CALLS]
+            results = await asyncio.gather(
+                *(summarize(context, allowed_refs) for context, allowed_refs in wave),
+                return_exceptions=True,
+            )
+            for result in results:
+                if isinstance(result, BaseException):
+                    raise result
+                summaries.append(result)
+        total_calls += len(contexts)
+        return summaries
+
+    groups, group_refs = [], []
+    for start in range(0, len(context_parts), _OVERVIEW_BATCH_SIZE):
+        end = min(start + _OVERVIEW_BATCH_SIZE, len(context_parts))
+        groups.append(context_parts[start:end])
+        group_refs.append(set(range(start + 1, end + 1)))
+    summaries = await summarize_groups(groups, group_refs, include_manifest=False)
+    while len(summaries) > _OVERVIEW_REDUCE_GROUP_SIZE:
+        groups = [
+            summaries[start:start + _OVERVIEW_REDUCE_GROUP_SIZE]
+            for start in range(0, len(summaries), _OVERVIEW_REDUCE_GROUP_SIZE)
+        ]
+        group_refs = [
+            {
+                int(reference)
+                for part in group
+                for reference in CITATION_RE.findall(part)
+            }
+            for group in groups
+        ]
+        summaries = await summarize_groups(groups, group_refs, include_manifest=True)
+    final_context = '\n\n'.join(summaries)
+    manifest = _source_manifest(summaries, sources)
+    if manifest:
+        final_context += f'\n\nOriginal source references:\n{manifest}'
+    total_input_characters += len(final_context)
+    final_allowed_refs = {
+        int(reference)
+        for summary in summaries
+        for reference in CITATION_RE.findall(summary)
+    }
+    return final_context, total_input_characters, total_calls, final_allowed_refs
+
+
+def _compact_overview_sources(answer: str, sources: list[Source]) -> tuple[str, list[Source]]:
+    """Keep only cited sources and remap their passage numbers for the response."""
+    references = list(dict.fromkeys(int(value) for value in CITATION_RE.findall(answer)))
+    if not references:
+        return answer, sources[:12]
+    if any(reference < 1 or reference > len(sources) for reference in references):
+        logger.warning('Overview answer contains an out-of-range source reference; retaining the full source list.')
+        return answer, sources
+    remapped = {reference: index for index, reference in enumerate(references, 1)}
+    compacted_answer = CITATION_RE.sub(
+        lambda match: f'[{remapped[int(match.group(1))]}]',
+        answer,
+    )
+    return compacted_answer, [sources[reference - 1] for reference in references]
 
 
 class ConversationUpdate(BaseModel):
@@ -324,22 +393,21 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
         agreeing_passages = 0
         evidence_passages = []
         if broad_overview and knowledge_base_id:
-            overview_hits = _sample_overview_chunks(db, knowledge_base_id, document_id)
+            overview_hits = _all_overview_chunks(db, knowledge_base_id, document_id)
             ranked.extend((rank, 'document', hit) for rank, hit in enumerate(overview_hits, 1))
-            path_parts.append('document-overview-sample')
+            path_parts.append('document-overview-exhaustive')
         elif knowledge_base_id:
-            private_hits, private_details = retrieve(db, knowledge_base_id, search_query, query_vector=query_vector, document_id=document_id, limit=5)
+            private_hits, private_details = retrieve(db, knowledge_base_id, search_query, query_vector=query_vector, document_id=document_id, limit=_CHAT_EVIDENCE_LIMIT)
             ranked.extend((rank, 'document', hit) for rank, hit in enumerate(private_hits, 1))
             path_parts.append(private_details['path'])
-            vector_count += private_details['vector_top_five']; keyword_count += private_details['keyword_top_five']
+            vector_count += private_details['vector_selected']; keyword_count += private_details['keyword_selected']
             retrieval_scores.append(private_details.get('top_fusion_score', 0.0))
             agreeing_passages += private_details.get('agreeing_passages', 0)
         if data.scope_type in ('library', 'folder_library', 'document_library'):
             if broad_overview and data.library_document_id:
-                library_hits = _sample_library_overview_chunks(
-                    db, data.library_document_id)
+                library_hits = _all_library_overview_chunks(db, data.library_document_id)
                 ordered_library = []
-                path_parts.append('library-document-overview-sample')
+                path_parts.append('library-document-overview-exhaustive')
             else:
                 text_query = func.websearch_to_tsquery(literal_column("'simple'"), search_query)
                 base = _library_chat_base_query()
@@ -355,7 +423,7 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
                 for rank, hit in enumerate(keyword_hits, 1):
                     entry = fused.setdefault(hit[0].id, {'hit': hit, 'score': 0.0, 'vector': False, 'keyword': False})
                     entry['score'] += 1 / (60 + rank); entry['keyword'] = True
-                ordered_library = sorted(fused.values(), key=lambda entry: entry['score'], reverse=True)[:5]
+                ordered_library = sorted(fused.values(), key=lambda entry: entry['score'], reverse=True)[:_CHAT_EVIDENCE_LIMIT]
                 library_hits = [entry['hit'] for entry in ordered_library]
                 path_parts.append('hybrid' if keyword_hits else 'vector-only')
             ranked.extend((rank, 'library', hit) for rank, hit in enumerate(library_hits, 1))
@@ -368,7 +436,8 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
             chunk = hit[0]
             entry = combined.setdefault((kind, chunk.id), {'kind': kind, 'hit': hit, 'score': 0.0})
             entry['score'] += 1 / (60 + rank)
-        ordered = sorted(combined.values(), key=lambda entry: entry['score'], reverse=True)[:12 if broad_overview else 5]
+        result_limit = max(12, len(ranked)) if broad_overview else _CHAT_EVIDENCE_LIMIT
+        ordered = sorted(combined.values(), key=lambda entry: entry['score'], reverse=True)[:result_limit]
         sources, context_parts = [], []
         for i, entry in enumerate(ordered, 1):
             kind, hit = entry['kind'], entry['hit']; chunk = hit[0]
@@ -390,10 +459,12 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
             confidence_label = 'Document overview' if ordered else 'Weak match'
         else:
             confidence_score, confidence_label = confidence_from_retrieval(top_score, agreeing_passages)
-        detail = {'path': '+'.join(path_parts) or 'library-only', 'vector_top_five': vector_count, 'keyword_top_five': keyword_count,
+        detail = {'path': '+'.join(path_parts) or 'library-only', 'vector_selected': vector_count, 'keyword_selected': keyword_count,
                   'top_fusion_score': top_score, 'agreeing_passages': agreeing_passages,
                   'confidence_score': confidence_score, 'confidence_label': confidence_label}
-        return conversation.id if conversation else None, knowledge_base_id, document_id, library_collection_id, sources, '\n\n'.join(context_parts), evidence_passages, bool(ordered), has_processing_documents, detail
+        return (conversation.id if conversation else None, knowledge_base_id, document_id,
+                library_collection_id, sources, '\n\n'.join(context_parts), context_parts,
+                evidence_passages, bool(ordered), has_processing_documents, detail)
 
 def _save_chat(user_id, knowledge_base_id, document_id, library_collection_id, library_document_id, scope_type, visibility, conversation_id, question, search_query, answer, sources, answer_metadata):
     """Persist the completed exchange in a session owned by this worker."""
@@ -535,22 +606,46 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
         if query_vector is not None:
             logger.warning('Chat query embedding completed in %.1f seconds.', perf_counter() - stage_started)
         stage_started = perf_counter()
-        conversation_id, knowledge_base_id, document_id, library_collection_id, sources, context, evidence_passages, has_hits, has_processing_documents, retrieval_details = await run_in_threadpool(
+        (conversation_id, knowledge_base_id, document_id, library_collection_id, sources,
+         context, context_parts, evidence_passages, has_hits, has_processing_documents,
+         retrieval_details) = await run_in_threadpool(
             _prepare_chat, user.id, data, search_query, query_vector, broad_overview
         )
         logger.warning(
-            'Chat retrieval completed in %.1f seconds (%s source(s)); path=%s, top-five contributions vector=%s keyword=%s.',
+            'Chat retrieval completed in %.1f seconds (%s source(s)); path=%s, selected contributions vector=%s keyword=%s.',
             perf_counter() - stage_started, len(sources), retrieval_details['path'],
-            retrieval_details['vector_top_five'], retrieval_details['keyword_top_five'],
+            retrieval_details['vector_selected'], retrieval_details['keyword_selected'],
         )
         stage_started = perf_counter()
+        answer_context = context
+        overview_input_characters = 0
+        overview_batch_count = 0
+        overview_allowed_refs = None
         if has_hits:
-            answer, _valid = await trusted_answer(data.question, context, evidence_passages, language=language,
+            if broad_overview:
+                (answer_context, overview_input_characters, overview_batch_count,
+                 overview_allowed_refs) = await _summarize_overview_context(
+                    data.question,
+                    context_parts,
+                    evidence_passages,
+                    sources,
+                    language,
+                    data.scope_type in ('library', 'folder_library', 'document_library'),
+                )
+                logger.warning(
+                    'Exhaustive overview read %s passage(s) in %s evidence batch(s).',
+                    len(evidence_passages),
+                    overview_batch_count,
+                )
+            answer, _valid = await trusted_answer(data.question, answer_context, evidence_passages, language=language,
                 library_mode=data.scope_type in ('library', 'folder_library', 'document_library'),
                 strict_grounding=(retrieval_details['confidence_label'] == 'Weak match' and not broad_overview),
                 document_overview=broad_overview,
                 translation_target=translation_target,
-                allow_general_knowledge=data.scope_type in ('document', 'folder'))
+                allow_general_knowledge=data.scope_type in ('document', 'folder'),
+                citation_allowed_refs=overview_allowed_refs)
+            if broad_overview:
+                answer, sources = _compact_overview_sources(answer, sources)
         elif has_processing_documents:
             answer = 'Your document is still being processed and is not searchable yet. Please wait until its status changes to ready, then ask again.'
         elif knowledge_base_id and data.scope_type in ('document', 'folder'):
@@ -569,11 +664,22 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
         answer_metadata = {'answer_language': language, 'confidence_score': retrieval_details['confidence_score'],
             'confidence_label': retrieval_details['confidence_label'], 'search_query': search_query,
             'model_version': get_settings().DEEPSEEK_MODEL}
+        if broad_overview and has_hits:
+            answer_metadata['overview_passages_read'] = len(evidence_passages)
+            answer_metadata['overview_evidence_batches'] = overview_batch_count
         saved_conversation_id, assistant_message_id = await run_in_threadpool(
             _save_chat, user.id, knowledge_base_id, document_id, library_collection_id, data.library_document_id, data.scope_type, data.visibility, conversation_id,
             data.question, search_query, answer, sources, answer_metadata,
         )
-        token_estimate = max(1, (len(data.question) + len(answer) + sum(len(getattr(source, 'excerpt', '') or '') for source in sources)) // 4)
+        if broad_overview and has_hits:
+            estimated_characters = (
+                overview_input_characters
+                + len(data.question) * (overview_batch_count + 1)
+                + len(answer)
+            )
+        else:
+            estimated_characters = len(data.question) + len(answer_context) + len(answer)
+        token_estimate = max(1, estimated_characters // 4)
         rate = float(__import__('os').getenv('DEEPSEEK_COST_PER_1K_TOKENS_KES','0.10'))
         record_usage(db,user,'questions',1,knowledge_base=target_folder)
         record_usage(db,user,'deepseek_tokens',token_estimate,estimated_cost_kes=(token_estimate / 1000) * rate,

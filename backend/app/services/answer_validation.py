@@ -17,7 +17,8 @@ class AnswerCheck:
 def _normalize_number(value: str) -> str:
     return re.sub(r'[^\d]', '', value)
 
-def validate_grounded_answer(answer: str, passages: list[str]) -> AnswerCheck:
+def validate_grounded_answer(answer: str, passages: list[str],
+                             allowed_refs: set[int] | None = None) -> AnswerCheck:
     if not answer.strip(): return AnswerCheck(False, ('empty answer',))
     if not passages: return AnswerCheck(False, ('no evidence passages',))
     paragraphs = re.split(r'\n\s*\n', answer)
@@ -26,6 +27,8 @@ def validate_grounded_answer(answer: str, passages: list[str]) -> AnswerCheck:
     if not refs: return AnswerCheck(False, ('answer has no source citations',))
     reasons: list[str] = []
     if any(ref < 1 or ref > len(passages) for ref in refs): reasons.append('citation number does not exist')
+    if allowed_refs is not None and any(ref not in allowed_refs for ref in refs):
+        reasons.append('citation does not refer to supplied evidence')
     # Check numerical/date details only against the passages cited in that sentence.
     for paragraph in grounded_paragraphs:
         for sentence in re.split(r'(?<=[.!?])\s+|\n+', paragraph):

@@ -58,6 +58,25 @@ def test_answer_question_uses_supported_model_and_bearer_key(monkeypatch):
     assert 'Do not repeat the question or add a title by default' in prompt
 
 
+def test_evidence_summary_uses_bounded_tokens_and_preserves_original_citations(monkeypatch):
+    from app.services import ai_provider
+    settings = SimpleNamespace(DEEPSEEK_API_KEY='test-only-key', DEEPSEEK_MODEL='deepseek-flash')
+    monkeypatch.setattr(llm, 'get_settings', lambda: settings)
+    monkeypatch.setattr(ai_provider, 'get_settings', lambda: settings)
+    monkeypatch.setattr(llm.httpx, 'AsyncClient', FakeAsyncClient)
+
+    asyncio.run(llm.answer_question(
+        'What is this document about?',
+        'Passage [17]: The document covers reporting.',
+        evidence_summary=True,
+    ))
+
+    request = FakeAsyncClient.request['json']
+    assert request['max_tokens'] == 500
+    assert 'intermediate document-reading step' in request['messages'][0]['content']
+    assert 'Keep the original citation markers exactly as given' in request['messages'][0]['content']
+
+
 def test_organize_meeting_notes_preserves_meaning_and_uses_structured_format(monkeypatch):
     from app.services import ai_provider
     settings = SimpleNamespace(DEEPSEEK_API_KEY='test-only-key', DEEPSEEK_MODEL='deepseek-flash')
