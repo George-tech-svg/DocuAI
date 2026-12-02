@@ -92,6 +92,13 @@ type DeleteDialogState = {
 const ADMIN_TAB_SESSION_KEY = "documind_admin_tab_session";
 const IDLE_LOGOUT_MS = 15 * 60 * 1000;
 const MEETING_NOTES_MAX_CHARS = 20_000;
+const SOURCE_REQUEST_RE = /\b(?:sources?|citations?|references?|evidence|where\s+(?:did|does)\s+(?:you|it)\s+(?:find|get)|cite)\b/i;
+
+function answerForDisplay(message: ChatMessage): string {
+  return message.question && SOURCE_REQUEST_RE.test(message.question)
+    ? message.content
+    : message.content.replace(/\s?\[\d+\]/g, "");
+}
 
 function friendlyProcessingError(reason: string | null): string {
   const normalized = (reason ?? "").toLowerCase();
@@ -122,14 +129,6 @@ function friendlyUploadError(error: unknown): string {
     return "Something went wrong while uploading this file. Please try again later.";
   }
   return message || "The upload could not be completed. Please try again.";
-}
-
-function sourceMatchDescription(label?: ChatMessage["confidence_label"], score?: number | null): string {
-  if (label === "Strong match") return "Sources strongly match your question";
-  if (label === "Partial match") return "Some sources match your question";
-  if (label === "Weak match") return score === 0 ? "No matching passages found" : "Few sources match your question";
-  if (label === "Document overview") return "Overview based on document sections";
-  return "Source match unavailable";
 }
 
 function sidebarWidthLimit() {
@@ -2389,18 +2388,11 @@ export default function App() {
                 {message.shared_question && <p className="shared-answer-question"><strong>{message.actor_name ?? "A reader"} shared this question:</strong> {message.shared_question}</p>}
                 {message.role === "assistant"
                   ? message.content
-                    ? <AssistantMessage content={message.content} />
+                    ? <AssistantMessage content={answerForDisplay(message)} />
                     : message.is_streaming ? <span className="muted">Thinking…</span> : null
                   : <div>{message.content}</div>}
                 {message.role === "assistant" && !message.is_error && (
                   <>
-                  <div
-                    className={`answer-confidence ${message.confidence_label?.toLowerCase().replaceAll(" ", "-") ?? ""}`}
-                    title="This describes how closely retrieved passages relate to your question. It is not a score for answer correctness."
-                    aria-label={`${sourceMatchDescription(message.confidence_label, message.confidence_score)}. This describes source relevance, not answer correctness.`}
-                  >
-                    {sourceMatchDescription(message.confidence_label, message.confidence_score)}
-                  </div>
                   {activeReadingSession?.documentId === selectedDocumentId && chatScope === "document" && message.question && message.message_id && <div className="answer-share-action">
                     <button type="button" disabled={sharingAnswerId === message.message_id || message.shared_with_readers} onClick={() => void shareAnswerWithReaders(message)}>
                       {message.shared_with_readers ? "Shared with readers" : sharingAnswerId === message.message_id ? "Sharing…" : "Share answer with readers"}
@@ -2440,8 +2432,8 @@ export default function App() {
                   </div>
                 )}
                 {message.sources && message.sources.length > 0 && (
-                  <div className="sources">
-                    <div className="help-section-heading"><strong>{chatScope === "folder" || chatScope === "folder_library" ? `Sources from ${new Set(message.sources.filter((source) => source.source_type === "library" ? true : !!source.document_id).map((source) => source.filename)).size} documents` : "Sources"}</strong></div>
+                  <details className="sources" open={!!message.question && SOURCE_REQUEST_RE.test(message.question)}>
+                    <summary>{chatScope === "folder" || chatScope === "folder_library" ? `Show sources from ${new Set(message.sources.filter((source) => source.source_type === "library" ? true : !!source.document_id).map((source) => source.filename)).size} documents` : `Show ${message.sources.length === 1 ? "source" : "sources"}`}</summary>
                     {message.sources.map((source, sourceIndex) => (
                       <div className="source" key={`${source.document_id ?? source.filename}-${sourceIndex}`}>
                         <span className="source-title">
@@ -2451,9 +2443,8 @@ export default function App() {
                         <p>{source.excerpt}</p>
                       </div>
                     ))}
-                  </div>
+                  </details>
                 )}
-                {message.role === "assistant" && !message.is_error && chatScope === "folder" && (!message.sources || message.sources.length === 0) && <div className="sources"><div className="help-section-heading"><strong>Sources from 0 documents</strong></div></div>}
               </div>
             ))}
             {isBusy && <div className="muted" role="status" aria-live="polite">{busyMessage}</div>}

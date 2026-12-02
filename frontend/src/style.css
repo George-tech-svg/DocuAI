@@ -394,6 +394,8 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0
 .assistant-content code { padding: 1px 4px; border-radius: 4px; background: #d8e1d5; font-size: .92em; }
 .sources { border-top: 1px solid #cbd9cc; margin-top: 12px; padding-top: 8px; font-size: 11px; color: #52695c; }
 .sources strong { display: block; margin-bottom: 7px; }
+.sources summary { cursor: pointer; font-weight: 700; }
+.sources[open] summary { margin-bottom: 8px; }
 .source { border-left: 2px solid #8eb89a; padding: 4px 0 4px 9px; margin: 7px 0; }
 .source-title { font-weight: 700; color: #315b43; }
 .source p { margin: 4px 0 0; color: #52695c; line-height: 1.45; }

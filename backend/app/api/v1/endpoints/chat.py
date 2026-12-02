@@ -56,7 +56,8 @@ def _is_overview_question(question: str, scope_type: str, library_document_id: U
 
 def _library_chat_base_query():
     return (
-        select(LibraryChunk, LibraryDocument, LibraryCollection.name.label('collection_name'))
+        select(LibraryChunk, LibraryDocument, LibraryCollection.name.label('collection_name'),
+               LibraryCollection.category.label('collection_category'))
         .select_from(LibraryChunk)
         .join(LibraryDocument, LibraryDocument.id == LibraryChunk.library_document_id)
         .join(LibraryCollection, LibraryCollection.id == LibraryDocument.collection_id)
@@ -395,6 +396,10 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
         retrieval_scores = []
         agreeing_passages = 0
         evidence_passages = []
+        legal_categories = {'tax', 'employment', 'procurement', 'companies',
+                            'data-protection', 'courts', 'judgments'}
+        selected_collection = db.get(LibraryCollection, library_collection_id) if library_collection_id else None
+        legal_library_mode = bool(selected_collection and selected_collection.category in legal_categories)
         if broad_overview and knowledge_base_id:
             overview_hits = _all_overview_chunks(db, knowledge_base_id, document_id)
             ranked.extend((rank, 'document', hit) for rank, hit in enumerate(overview_hits, 1))
@@ -430,6 +435,9 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
                 library_hits = [entry['hit'] for entry in ordered_library]
                 path_parts.append('hybrid' if keyword_hits else 'vector-only')
             ranked.extend((rank, 'library', hit) for rank, hit in enumerate(library_hits, 1))
+            legal_library_mode = legal_library_mode or any(
+                len(hit) > 3 and hit[3] in legal_categories for hit in library_hits
+            )
             if ordered_library:
                 vector_count += sum(entry['vector'] for entry in ordered_library); keyword_count += sum(entry['keyword'] for entry in ordered_library)
                 retrieval_scores.append(ordered_library[0]['score'])
@@ -463,6 +471,7 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
         else:
             confidence_score, confidence_label = confidence_from_retrieval(top_score, agreeing_passages)
         detail = {'path': '+'.join(path_parts) or 'library-only', 'vector_selected': vector_count, 'keyword_selected': keyword_count,
+                  'legal_library_mode': legal_library_mode,
                   'top_fusion_score': top_score, 'agreeing_passages': agreeing_passages,
                   'confidence_score': confidence_score, 'confidence_label': confidence_label}
         return (conversation.id if conversation else None, knowledge_base_id, document_id,
@@ -633,7 +642,7 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
                     evidence_passages,
                     sources,
                     language,
-                    data.scope_type in ('library', 'folder_library', 'document_library'),
+                    retrieval_details['legal_library_mode'],
                 )
                 logger.warning(
                     'Exhaustive overview read %s passage(s) in %s evidence batch(s).',
@@ -642,24 +651,30 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
                 )
             with stream_answer_tokens():
                 answer, _valid = await trusted_answer(data.question, answer_context, evidence_passages, language=language,
-                    library_mode=data.scope_type in ('library', 'folder_library', 'document_library'),
+                    library_mode=retrieval_details['legal_library_mode'],
                     strict_grounding=(retrieval_details['confidence_label'] == 'Weak match' and not broad_overview),
                     document_overview=broad_overview,
                     translation_target=translation_target,
-                    allow_general_knowledge=data.scope_type in ('document', 'folder'),
+                    allow_general_knowledge=(
+                        data.scope_type in ('document', 'folder')
+                        or (data.scope_type in ('library', 'folder_library', 'document_library')
+                            and not retrieval_details['legal_library_mode'])
+                    ),
                     citation_allowed_refs=overview_allowed_refs)
             if broad_overview:
                 answer, sources = _compact_overview_sources(answer, sources)
         elif has_processing_documents:
             answer = 'Your document is still being processed and is not searchable yet. Please wait until its status changes to ready, then ask again.'
-        elif knowledge_base_id and data.scope_type in ('document', 'folder'):
+        elif ((knowledge_base_id and data.scope_type in ('document', 'folder'))
+              or (data.scope_type in ('library', 'folder_library', 'document_library')
+                  and not retrieval_details['legal_library_mode'])):
             with stream_answer_tokens():
                 answer, _valid = await trusted_answer(data.question, context, evidence_passages,
                     language=language, document_overview=broad_overview,
                     allow_general_knowledge=True)
         else:
             answer = FALLBACK_ANSWER
-            if data.scope_type in ('library', 'folder_library', 'document_library'):
+            if retrieval_details['legal_library_mode']:
                 answer += '\n\n*General information only, not legal or tax advice. Check the official source.*'
         matter_folder = db.get(KnowledgeBase, knowledge_base_id) if knowledge_base_id else None
         if matter_folder and matter_folder.kind == 'matter':

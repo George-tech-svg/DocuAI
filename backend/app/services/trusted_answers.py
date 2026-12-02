@@ -81,7 +81,7 @@ async def trusted_answer(question: str, context: str, passages: list[str], *, la
         not allow_general_knowledge
         or library_mode
         or answer.strip() == FALLBACK_ANSWER
-        or citation_allowed_refs is not None
+        or (citation_allowed_refs is not None and not allow_general_knowledge)
     )
     if not check.valid and should_retry:
         await emit_chat_stream_event({'type': 'replace'})
@@ -92,7 +92,7 @@ async def trusted_answer(question: str, context: str, passages: list[str], *, la
             document_overview=document_overview, allow_general_knowledge=allow_general_knowledge)
         check = validate_grounded_answer(answer, passages, citation_allowed_refs)
     if not check.valid:
-        if (allow_general_knowledge and not library_mode and citation_allowed_refs is None
+        if (allow_general_knowledge and not library_mode
                 and answer.strip() and answer.strip() != FALLBACK_ANSWER):
             # For file chats, citation checks are a repair hint rather than a
             # reason to discard an otherwise useful answer and make a second
