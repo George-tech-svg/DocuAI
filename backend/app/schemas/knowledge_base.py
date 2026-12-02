@@ -37,6 +37,7 @@ class KnowledgeBaseResponse(BaseModel):
     auto_file_enabled: bool = False
     organization_id: UUID | None = None
     user_id: UUID
+    can_upload: bool | None = None
 
 class KnowledgeBaseListResponse(BaseModel):
     items: list[KnowledgeBaseResponse]

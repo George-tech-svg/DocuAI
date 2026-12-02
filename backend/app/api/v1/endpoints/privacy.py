@@ -45,7 +45,7 @@ def notices():
         'company_address': 'To be supplied by the platform operator',
         'odpc_registration_number': 'To be supplied if registered or required',
         'providers': [
-            {'name':'DeepSeek','purpose':'Receives questions and selected document passages to generate answers and language translations.'},
+            {'name':'DeepSeek','purpose':'Receives questions and selected document passages to generate answers and language translations, and receives notes only when a user explicitly asks AI to organize them.'},
             {'name':'Cloudinary','purpose':'Stores uploaded original files and temporary privacy export archives.'},
             {'name':'Neon','purpose':'Hosts PostgreSQL account, document metadata, extracted text, conversations, billing and operational records.'},
             {'name':'Vercel','purpose':'Hosts the web app and API, and runs background document, reminder, and privacy jobs.'},

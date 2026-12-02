@@ -19,11 +19,14 @@ import {
   Pin,
   MessageCircle,
   Plus,
+  RefreshCw,
+  Save,
   Search,
   Send,
   Settings as SettingsIcon,
   ShieldCheck,
   Share2,
+  Sparkles,
   Trash2,
   ThumbsUp,
   ThumbsDown,
@@ -59,6 +62,7 @@ const LanguagePage = lazy(() => import("./LanguagePage"));
 import type {
   AuthenticationResponse,
   ChatMessage,
+  ChatRequestPayload,
   ChatResponse,
   DocumentListResponse,
   DocumentRecord,
@@ -87,6 +91,7 @@ type DeleteDialogState = {
 
 const ADMIN_TAB_SESSION_KEY = "documind_admin_tab_session";
 const IDLE_LOGOUT_MS = 15 * 60 * 1000;
+const MEETING_NOTES_MAX_CHARS = 20_000;
 
 function friendlyProcessingError(reason: string | null): string {
   const normalized = (reason ?? "").toLowerCase();
@@ -291,6 +296,7 @@ export default function App() {
   const [activeOrganizationId, setActiveOrganizationId] = useState("");
   const [billingOrganizationId, setBillingOrganizationId] = useState<string | null>(null);
   const [selectedKnowledgeBaseId, setSelectedKnowledgeBaseId] = useState("");
+  const meetingNotesFolders = knowledgeBases.filter((folder) => !folder.is_archived && folder.can_upload === true);
   const [selectedDocumentId, setSelectedDocumentId] = useState("");
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [expandedKnowledgeBaseIds, setExpandedKnowledgeBaseIds] = useState<Set<string>>(() => new Set());
@@ -370,6 +376,16 @@ export default function App() {
   // Chat messages and current conversation.
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [retryingMessageId, setRetryingMessageId] = useState<string | null>(null);
+  const [isMeetingNotesOpen, setIsMeetingNotesOpen] = useState(false);
+  const [meetingNotes, setMeetingNotes] = useState("");
+  const [meetingNotesFolderId, setMeetingNotesFolderId] = useState("");
+  const [isChoosingNotesFolder, setIsChoosingNotesFolder] = useState(false);
+  const [isOrganizingNotes, setIsOrganizingNotes] = useState(false);
+  const [isSavingMeetingNotes, setIsSavingMeetingNotes] = useState(false);
+  const [meetingNotesOrganized, setMeetingNotesOrganized] = useState(false);
+  const [meetingNotesError, setMeetingNotesError] = useState("");
+  const [meetingNotesSavedMessage, setMeetingNotesSavedMessage] = useState("");
   const [activeReadingSession, setActiveReadingSession] = useState<{ id: string; documentId: string } | null>(null);
   const [sharingAnswerId, setSharingAnswerId] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -1429,6 +1445,62 @@ export default function App() {
     if (value?.trim() && value.trim() !== currentName) save(value.trim());
   }
 
+  async function sendChatPayload(payload: ChatRequestPayload, clientId: string, isRetry = false) {
+    setIsBusy(true);
+    setBusyMessage(isRetry ? "Retrying your question..." : "Searching your documents and preparing an answer...");
+    setErrorMessage("");
+    if (isRetry) setRetryingMessageId(clientId);
+
+    try {
+      const response = await request<ChatResponse>("/chat", token, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setConversationId(response.conversation_id);
+      setMessages((previous) => [
+        ...previous.filter((message) => message.client_id !== clientId),
+        {
+          client_id: clientId,
+          message_id: response.assistant_message_id,
+          role: "assistant",
+          content: response.answer,
+          question: payload.question,
+          sources: response.sources,
+          confidence_label: response.confidence_label,
+          confidence_score: response.confidence_score,
+          answer_language: response.answer_language,
+        },
+      ]);
+      void refreshConversationHistory();
+    } catch (error) {
+      const content = `I couldn't get an answer this time. ${getErrorMessage(error)}`;
+      setMessages((previous) => {
+        const existingFailure = previous.some((message) => message.client_id === clientId);
+        if (existingFailure) {
+          return previous.map((message) => message.client_id === clientId
+            ? { ...message, content, is_error: true }
+            : message);
+        }
+        return [...previous, {
+          client_id: clientId,
+          role: "assistant",
+          content,
+          question: payload.question,
+          is_error: true,
+          retry_payload: payload,
+        }];
+      });
+    } finally {
+      setIsBusy(false);
+      setRetryingMessageId(null);
+    }
+  }
+
+  function retryChatMessage(message: ChatMessage) {
+    if (isBusy || !message.client_id || !message.retry_payload) return;
+    void sendChatPayload(message.retry_payload, message.client_id, true);
+  }
+
   /** Send a question and display the AI answer with its document sources. */
   async function handleSendQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1449,7 +1521,6 @@ export default function App() {
       return;
     }
     if (["document", "document_library"].includes(chatScope) && !selectedDocumentId) {
-      if (!question.trim() || isBusy) return;
       const firstName = userProfile?.full_name.trim().split(/\s+/)[0] || "there";
       const whereToFindFiles = window.matchMedia("(max-width: 700px)").matches
         ? "Tap the folder button at the top of the screen to open the file list."
@@ -1462,52 +1533,138 @@ export default function App() {
       setErrorMessage("");
       return;
     }
-    if (!question.trim() || isBusy) return;
-    if (["folder", "folder_library"].includes(chatScope) && !selectedKnowledgeBaseId) { setErrorMessage("Please select a folder before starting a chat."); return; }
 
     const submittedQuestion = question.trim();
+    const payload: ChatRequestPayload = {
+      scope_type: chatScope,
+      scope_id: ["document", "document_library"].includes(chatScope)
+        ? selectedDocumentId
+        : chatScope === "library" ? libraryCollectionId : selectedKnowledgeBaseId,
+      library_collection_id: ["library", "folder_library", "document_library"].includes(chatScope)
+        ? libraryCollectionId
+        : null,
+      library_document_id: chatScope === "library" ? libraryDocumentId : null,
+      question: submittedQuestion,
+      conversation_id: conversationId,
+      visibility: conversationVisibility,
+    };
+    const clientId = crypto.randomUUID();
     setQuestion("");
     setMessages((previous) => [
       ...previous,
       { role: "user", content: submittedQuestion, actor_name: userProfile?.full_name },
     ]);
-    setIsBusy(true);
-    setBusyMessage("Searching your documents and preparing an answer...");
-    setErrorMessage("");
+    await sendChatPayload(payload, clientId);
+  }
 
+  function openMeetingNotes() {
+    setMeetingNotesError("");
+    setMeetingNotesSavedMessage("");
+    setIsChoosingNotesFolder(false);
+    setIsMeetingNotesOpen(true);
+  }
+
+  function chooseMeetingNotesFolder() {
+    if (!meetingNotes.trim()) {
+      setMeetingNotesError("Write some notes before saving.");
+      return;
+    }
+    const defaultFolder = meetingNotesFolders.find((folder) => folder.id === selectedKnowledgeBaseId)
+      ?? meetingNotesFolders[0];
+    setMeetingNotesFolderId((current) =>
+      meetingNotesFolders.some((folder) => folder.id === current) ? current : defaultFolder?.id ?? "");
+    setMeetingNotesError("");
+    setIsChoosingNotesFolder(true);
+  }
+
+  async function handleOrganizeMeetingNotes() {
+    if (!meetingNotes.trim() || isOrganizingNotes) return;
+    setIsOrganizingNotes(true);
+    setMeetingNotesError("");
     try {
-      const response = await request<ChatResponse>("/chat", token, {
+      const response = await request<{ formatted_notes: string }>("/chat/organize-notes", token, {
         method: "POST",
         body: JSON.stringify({
-          scope_type: chatScope,
-          scope_id: ["document", "document_library"].includes(chatScope) ? selectedDocumentId : chatScope === "library" ? libraryCollectionId : selectedKnowledgeBaseId,
-          library_collection_id: chatScope === "library" || chatScope === "folder_library" || chatScope === "document_library" ? libraryCollectionId : null,
-          library_document_id: chatScope === "library" ? libraryDocumentId : null,
-          question: submittedQuestion,
-          conversation_id: conversationId,
-          visibility: conversationVisibility,
+          notes: meetingNotes,
+          knowledge_base_id: selectedKnowledgeBaseId || null,
         }),
       });
-
-      setConversationId(response.conversation_id);
-      setMessages((previous) => [
-        ...previous,
-        {
-          message_id: response.assistant_message_id,
-          role: "assistant",
-          content: response.answer,
-          question: submittedQuestion,
-          sources: response.sources,
-          confidence_label: response.confidence_label,
-          confidence_score: response.confidence_score,
-          answer_language: response.answer_language,
-        },
-      ]);
-      void refreshConversationHistory();
+      if (!response.formatted_notes.trim()) {
+        throw new Error("The AI returned empty notes. Your draft is unchanged; please try again.");
+      }
+      setMeetingNotes(response.formatted_notes);
+      setMeetingNotesOrganized(true);
     } catch (error) {
-      setErrorMessage(getErrorMessage(error));
+      setMeetingNotesError(getErrorMessage(error));
     } finally {
-      setIsBusy(false);
+      setIsOrganizingNotes(false);
+    }
+  }
+
+  async function saveMeetingNotes() {
+    const folder = meetingNotesFolders.find((item) => item.id === meetingNotesFolderId);
+    if (!folder) {
+      setMeetingNotesError("Choose a folder where you have permission to add files.");
+      return;
+    }
+    if (!meetingNotes.trim() || isSavingMeetingNotes) return;
+
+    setIsSavingMeetingNotes(true);
+    setMeetingNotesError("");
+    const titleFromNotes = meetingNotes.match(/^#\s+(.+)$/m)?.[1]?.trim();
+    const filenameStem = (titleFromNotes || `Meeting notes ${new Date().toISOString().slice(0, 10)}`)
+      .replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/[. ]+$/g, "")
+      .slice(0, 100) || "Meeting notes";
+    const file = new File([meetingNotes], `${filenameStem}.md`, { type: "text/markdown" });
+
+    try {
+      const prepared = await request<{ uploads: CloudinaryUploadSession[] }>(
+        `/knowledge-bases/${folder.id}/documents/upload-sessions`,
+        token,
+        {
+          method: "POST",
+          body: JSON.stringify({ files: [{ filename: file.name, size_bytes: file.size }] }),
+        },
+      );
+      const session = prepared.uploads[0];
+      if (!session) throw new Error("The secure upload could not be prepared. Please try again.");
+      await uploadToCloudinary(file, session);
+
+      const completionPath = `/knowledge-bases/${folder.id}/documents/upload-sessions/${session.document_id}/complete`;
+      let completionError: unknown;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await request<DocumentUploadResponse>(completionPath, token, { method: "POST" });
+          completionError = undefined;
+          break;
+        } catch (error) {
+          completionError = error;
+          if (attempt < 2) await new Promise((resolve) => window.setTimeout(resolve, 800 * (attempt + 1)));
+        }
+      }
+      if (completionError) throw completionError;
+
+      setMeetingNotes("");
+      setMeetingNotesOrganized(false);
+      setIsChoosingNotesFolder(false);
+      setMeetingNotesSavedMessage(`${file.name} was saved to ${folder.name} and is being prepared.`);
+      try {
+        const response = await request<DocumentListResponse>(`/knowledge-bases/${folder.id}/documents`, token);
+        setFolderDocuments((previous) => ({
+          ...previous,
+          [folder.id]: { items: response.items, loading: false, error: "" },
+        }));
+        if (folder.id === selectedKnowledgeBaseId) setDocuments(response.items);
+      } catch (error) {
+        setMeetingNotesError(`Your notes were saved, but the folder list could not be refreshed: ${getErrorMessage(error)}`);
+      }
+    } catch (error) {
+      setMeetingNotesError(getErrorMessage(error));
+    } finally {
+      setIsSavingMeetingNotes(false);
     }
   }
 
@@ -2169,6 +2326,10 @@ export default function App() {
               title="Show folder sidebar"
               onClick={() => setIsDesktopSidebarCollapsed(false)}
             ><Menu size={18} /></button>
+            <button className="take-notes-button" type="button" onClick={openMeetingNotes}>
+              <FileText size={16} />
+              <span>Take notes</span>
+            </button>
             <div>
               <h2>{chatScope === "library" ? libraryDocumentTitle || "Kenyan public documents" : chatScope === "folder_library" ? selectedKnowledgeBase?.name ?? "Folder + public documents" : chatScope === "document_library" ? `${selectedDocument?.original_filename ?? "This file"} + Kenyan Constitution` : chatScope === "folder" ? selectedKnowledgeBase?.name ?? "Your files" : selectedDocument?.original_filename ?? selectedKnowledgeBase?.name ?? "Your files"}</h2>
             </div>
@@ -2195,13 +2356,13 @@ export default function App() {
               </div>
             )}
             {messages.map((message, index) => (
-              <div key={index} className={`bubble ${message.role}`}>
+              <div key={message.client_id ?? message.message_id ?? index} className={`bubble ${message.role}${message.is_error ? " chat-answer-error" : ""}`}>
                 {message.role === "user" && message.actor_name && <small className="message-actor">{message.actor_name}</small>}
                 {message.shared_question && <p className="shared-answer-question"><strong>{message.actor_name ?? "A reader"} shared this question:</strong> {message.shared_question}</p>}
                 {message.role === "assistant"
                   ? <AssistantMessage content={message.content} />
                   : <div>{message.content}</div>}
-                {message.role === "assistant" && (
+                {message.role === "assistant" && !message.is_error && (
                   <>
                   <div
                     className={`answer-confidence ${message.confidence_label?.toLowerCase().replaceAll(" ", "-") ?? ""}`}
@@ -2234,6 +2395,20 @@ export default function App() {
                   ><Download size={14} /> Download PDF</button>
                   </>
                 )}
+                {message.role === "assistant" && message.is_error && message.retry_payload && message.client_id && (
+                  <div className="chat-retry-action">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      aria-label={retryingMessageId === message.client_id ? "Retrying answer" : "Retry answer"}
+                      title={retryingMessageId === message.client_id ? "Retrying answer" : "Retry answer"}
+                      onClick={() => retryChatMessage(message)}
+                    >
+                      <RefreshCw size={15} className={retryingMessageId === message.client_id ? "retrying-icon" : ""} />
+                      <span>{retryingMessageId === message.client_id ? "Retrying…" : "Retry answer"}</span>
+                    </button>
+                  </div>
+                )}
                 {message.sources && message.sources.length > 0 && (
                   <div className="sources">
                     <div className="help-section-heading"><strong>{chatScope === "folder" || chatScope === "folder_library" ? `Sources from ${new Set(message.sources.filter((source) => source.source_type === "library" ? true : !!source.document_id).map((source) => source.filename)).size} documents` : "Sources"}</strong></div>
@@ -2248,7 +2423,7 @@ export default function App() {
                     ))}
                   </div>
                 )}
-                {message.role === "assistant" && chatScope === "folder" && (!message.sources || message.sources.length === 0) && <div className="sources"><div className="help-section-heading"><strong>Sources from 0 documents</strong></div></div>}
+                {message.role === "assistant" && !message.is_error && chatScope === "folder" && (!message.sources || message.sources.length === 0) && <div className="sources"><div className="help-section-heading"><strong>Sources from 0 documents</strong></div></div>}
               </div>
             ))}
             {isBusy && <div className="muted" role="status" aria-live="polite">{busyMessage}</div>}
@@ -2293,6 +2468,119 @@ export default function App() {
           </form>
         </section>
       </main>
+
+      {isMeetingNotesOpen && (
+        <div
+          className="meeting-notes-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isOrganizingNotes && !isSavingMeetingNotes) {
+              setIsMeetingNotesOpen(false);
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !isOrganizingNotes && !isSavingMeetingNotes) {
+              setIsMeetingNotesOpen(false);
+            }
+          }}
+        >
+          <section className="meeting-notes-panel" role="dialog" aria-modal="true" aria-labelledby="meeting-notes-title">
+            <header className="meeting-notes-heading">
+              <div>
+                <h2 id="meeting-notes-title">Meeting notes</h2>
+                <p>Capture the discussion as it happens. Your draft stays here until you save it to a folder.</p>
+              </div>
+              <button
+                className="icon-button"
+                type="button"
+                aria-label="Close meeting notes"
+                disabled={isOrganizingNotes || isSavingMeetingNotes}
+                onClick={() => setIsMeetingNotesOpen(false)}
+              ><X size={19} /></button>
+            </header>
+
+            {meetingNotesSavedMessage ? (
+              <div className="meeting-notes-saved" role="status">
+                <Save size={20} />
+                <p>{meetingNotesSavedMessage}</p>
+                <button type="button" className="admin-primary" onClick={() => setIsMeetingNotesOpen(false)}>Done</button>
+              </div>
+            ) : isChoosingNotesFolder ? (
+              <div className="meeting-notes-folder-choice">
+                <label htmlFor="meeting-notes-folder">Choose where to save your notes</label>
+                <select
+                  id="meeting-notes-folder"
+                  value={meetingNotesFolderId}
+                  onChange={(event) => setMeetingNotesFolderId(event.target.value)}
+                  disabled={isSavingMeetingNotes || meetingNotesFolders.length === 0}
+                >
+                  <option value="">Select a folder</option>
+                  {meetingNotesFolders.map((folder) => {
+                    const organizationName = folder.organization_id
+                      ? organizations.find((organization) => organization.id === folder.organization_id)?.name
+                      : null;
+                    return (
+                      <option key={folder.id} value={folder.id}>
+                        {organizationName ? `${organizationName} · ${folder.name}` : folder.name}
+                      </option>
+                    );
+                  })}
+                </select>
+                {meetingNotesFolders.length === 0 && (
+                  <p>No folders are available for saving. Create a folder or ask an organization member for upload access.</p>
+                )}
+                <div className="meeting-notes-actions">
+                  <button type="button" className="meeting-notes-secondary" onClick={() => setIsChoosingNotesFolder(false)} disabled={isSavingMeetingNotes}>Back</button>
+                  <button
+                    type="button"
+                    className="meeting-notes-primary"
+                    onClick={() => void saveMeetingNotes()}
+                    disabled={isSavingMeetingNotes || !meetingNotesFolderId}
+                  ><Save size={16} /> {isSavingMeetingNotes ? "Saving notes…" : "Save to folder"}</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <label className="meeting-notes-editor">
+                  <span>Your notes</span>
+                  <textarea
+                    value={meetingNotes}
+                    onChange={(event) => {
+                      setMeetingNotes(event.target.value);
+                      setMeetingNotesOrganized(false);
+                      setMeetingNotesError("");
+                    }}
+                    maxLength={MEETING_NOTES_MAX_CHARS}
+                    placeholder="Write down topics, decisions, action items, names, and dates…"
+                    disabled={isOrganizingNotes || isSavingMeetingNotes}
+                  />
+                </label>
+                <div className="meeting-notes-meta">
+                  <span>{meetingNotes.length.toLocaleString()} / {MEETING_NOTES_MAX_CHARS.toLocaleString()} characters</span>
+                  {meetingNotesOrganized && <span role="status">Organized by AI — review before saving.</span>}
+                </div>
+                <p className="meeting-notes-disclosure">
+                  Notes are sent to AI only when you choose “Use AI to organize.” Review names, decisions, and action items before saving.
+                </p>
+                <div className="meeting-notes-actions">
+                  <button
+                    type="button"
+                    className="meeting-notes-secondary"
+                    onClick={() => void handleOrganizeMeetingNotes()}
+                    disabled={isOrganizingNotes || isSavingMeetingNotes || !meetingNotes.trim()}
+                  ><Sparkles size={16} /> {isOrganizingNotes ? "Organizing…" : "Use AI to organize"}</button>
+                  <button
+                    type="button"
+                    className="meeting-notes-primary"
+                    onClick={chooseMeetingNotesFolder}
+                    disabled={isOrganizingNotes || isSavingMeetingNotes || !meetingNotes.trim()}
+                  ><Save size={16} /> Save notes</button>
+                </div>
+              </>
+            )}
+            {meetingNotesError && <p className="meeting-notes-error" role="alert">{meetingNotesError}</p>}
+          </section>
+        </div>
+      )}
 
       {isImportantDatesOpen && selectedDocument?.status === "ready" && (
         <div className="important-dates-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsImportantDatesOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape") setIsImportantDatesOpen(false); }}>

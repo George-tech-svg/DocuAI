@@ -21,7 +21,7 @@ from app.schemas.chat import ChatRequest, ChatResponse, Source, ConversationResp
 from app.services.document_service import owned_kb, owned_document
 from app.services.retrieval import retrieve
 from app.services.embeddings import embed_texts
-from app.services.llm import rewrite_follow_up_question
+from app.services.llm import organize_meeting_notes, rewrite_follow_up_question
 from app.core.config import get_settings
 from app.services.language import detect_language, requested_language, requested_translation_language, translate_search_query_to_english
 from app.services.answer_validation import confidence_from_retrieval, FALLBACK_ANSWER
@@ -30,7 +30,7 @@ from app.services.permissions import can
 from app.models.entities import AuditEvent, LibraryCollection, LibraryDocument, LibraryChunk, KnowledgeBase, MatterAccessLog, MatterMember, OrganizationMember, AnswerFeedback
 from app.services.security_controls import enforce_rate_limit
 from app.services.user_guide import GUIDE_CONTEXT, GUIDE_PASSAGES, is_guide_question
-from app.services.entitlements import enforce_limit, entitlement_context, require_feature, record_usage
+from app.services.entitlements import enforce_limit, entitlement_context, record_ai_estimate, require_feature, record_usage
 from sqlalchemy import literal_column
 router = APIRouter(tags=['Chat'])
 logger = logging.getLogger(__name__)
@@ -118,6 +118,13 @@ class AnswerFeedbackRequest(BaseModel):
     rating: str = Field(pattern='^(up|down|report)$')
     comment: str | None = Field(default=None, max_length=2000)
 
+class NotesOrganizationRequest(BaseModel):
+    notes: str = Field(min_length=1, max_length=20000)
+    knowledge_base_id: UUID | None = None
+
+class NotesOrganizationResponse(BaseModel):
+    formatted_notes: str
+
 def _resolve_scope(db, user_id, data: ChatRequest):
     library_collection_id = data.library_collection_id
     library_document = None
@@ -198,6 +205,27 @@ def _resolve_scope(db, user_id, data: ChatRequest):
     # no evidence and the response will use the grounded fallback instead of
     # rejecting the request before guide questions or empty-state answers run.
     return knowledge_base_id, document_id, conversation, library_collection_id
+
+
+@router.post('/chat/organize-notes', response_model=NotesOrganizationResponse)
+async def organize_notes(data: NotesOrganizationRequest, user: User=Depends(current_user),
+                         db: Session=Depends(get_db)):
+    notes = data.notes.strip()
+    if not notes:
+        raise HTTPException(422, 'Enter some notes before asking AI to organize them.')
+    subscribed_user(user, db)
+    target_folder = owned_kb(db, user.id, data.knowledge_base_id, 'chat') if data.knowledge_base_id else None
+    if target_folder and target_folder.kind == 'matter' and target_folder.matter_ai_disabled:
+        raise HTTPException(403, 'AI features are disabled for this matter by the organization administrator.')
+    enforce_limit(db, user, 'questions', knowledge_base=target_folder)
+    _plan, _subscription, plan_entitlements = entitlement_context(db, user, target_folder)
+    enforce_rate_limit(db, 'chat-user', str(user.id),
+                       int(plan_entitlements.get('limits', {}).get('requests_per_minute', 10)), 60)
+    formatted_notes = await organize_meeting_notes(notes)
+    record_ai_estimate(db, user, notes, formatted_notes, knowledge_base=target_folder,
+                       model=get_settings().DEEPSEEK_MODEL)
+    db.commit()
+    return NotesOrganizationResponse(formatted_notes=formatted_notes)
 
 def _load_follow_up_context(user_id, data: ChatRequest):
     """Validate the requested scope and load recent turns before query rewriting."""

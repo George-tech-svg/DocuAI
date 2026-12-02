@@ -8,6 +8,7 @@ from app.api.dependencies import current_user, subscribed_user
 from app.models.user import User
 from app.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseUpdate, KnowledgeBaseResponse, KnowledgeBaseListResponse
 from app.services.knowledge_base_service import create_knowledge_base, list_knowledge_bases, get_knowledge_base, update_knowledge_base, delete_knowledge_base, KnowledgeBaseNotFoundError
+from app.services.permissions import can
 router = APIRouter(prefix='/knowledge-bases', tags=['Knowledge Bases'])
 
 @router.post('', response_model=KnowledgeBaseResponse, status_code=201)
@@ -18,7 +19,11 @@ def create(data: KnowledgeBaseCreate, user: User=Depends(subscribed_user), db: S
 @router.get('', response_model=KnowledgeBaseListResponse)
 def listing(user: User=Depends(current_user), db: Session=Depends(get_db)):
     items = list_knowledge_bases(db, user.id)
-    return KnowledgeBaseListResponse(items=items, total=len(items))
+    responses = [
+        KnowledgeBaseResponse.model_validate(item).model_copy(update={'can_upload': can(user, 'upload', item, db)})
+        for item in items
+    ]
+    return KnowledgeBaseListResponse(items=responses, total=len(responses))
 
 @router.get('/{kb_id}', response_model=KnowledgeBaseResponse)
 def get(kb_id: UUID, user: User=Depends(current_user), db: Session=Depends(get_db)):

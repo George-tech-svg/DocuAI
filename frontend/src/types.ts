@@ -13,6 +13,7 @@ export interface KnowledgeBase {
   matter_ai_disabled?: boolean;
   organization_id?: string | null;
   user_id?: string;
+  can_upload?: boolean;
 }
 
 /** Metadata returned by the document upload and listing endpoints. */
@@ -90,11 +91,24 @@ export interface AnswerSource {
 }
 
 /** One message displayed in the chat panel. */
+export interface ChatRequestPayload {
+  scope_type: "document" | "folder" | "library" | "folder_library" | "document_library";
+  scope_id: string | null;
+  library_collection_id: string | null;
+  library_document_id: string | null;
+  question: string;
+  conversation_id: string | null;
+  visibility: "private" | "shared";
+}
+
 export interface ChatMessage {
   message_id?: string;
+  client_id?: string;
   role: "user" | "assistant";
   content: string;
   question?: string;
+  is_error?: boolean;
+  retry_payload?: ChatRequestPayload;
   shared_question?: string;
   shared_broadcast_id?: string;
   shared_with_readers?: boolean;
