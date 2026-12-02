@@ -43,8 +43,20 @@ _OVERVIEW_QUESTION = re.compile(
 )
 
 
-def _is_overview_question(question: str, scope_type: str) -> bool:
-    return scope_type in {'document', 'folder', 'document_library'} and bool(_OVERVIEW_QUESTION.search(question or ''))
+def _is_overview_question(question: str, scope_type: str, library_document_id: UUID | None = None) -> bool:
+    has_selected_library_document = scope_type == 'library' and library_document_id is not None
+    return (
+        scope_type in {'document', 'folder', 'document_library'} or has_selected_library_document
+    ) and bool(_OVERVIEW_QUESTION.search(question or ''))
+
+
+def _evenly_spaced_chunk_indexes(count: int, sample_size: int) -> list[int]:
+    if count <= 0 or sample_size <= 0:
+        return []
+    sample_size = min(count, sample_size)
+    if sample_size == 1:
+        return [0]
+    return [round(index * (count - 1) / (sample_size - 1)) for index in range(sample_size)]
 
 
 def _library_chat_base_query():
@@ -92,10 +104,7 @@ def _sample_overview_chunks(db, knowledge_base_id, document_id=None, max_chunks=
             sample_size = min(max_chunks, count)
         else:
             sample_size = min(2, count)
-        if sample_size == 1:
-            indexes = [0]
-        else:
-            indexes = sorted({round(i * (count - 1) / (sample_size - 1)) for i in range(sample_size)})
+        indexes = _evenly_spaced_chunk_indexes(count, sample_size)
         predicates.append(and_(DocumentChunk.document_id == document.id,
                                DocumentChunk.chunk_index.in_(indexes)))
 
@@ -107,6 +116,32 @@ def _sample_overview_chunks(db, knowledge_base_id, document_id=None, max_chunks=
         .where(Document.status == 'ready', or_(*predicates))
         .order_by(DocumentChunk.document_id, DocumentChunk.chunk_index)
     ).all()
+
+
+def _sample_library_overview_chunks(db, document_id: UUID, max_chunks=12):
+    """Select passages spread across one explicitly selected current library document."""
+    document = db.scalar(select(LibraryDocument).where(
+        LibraryDocument.id == document_id,
+        LibraryDocument.status == 'ready',
+        LibraryDocument.is_current.is_(True),
+    ))
+    if document is None:
+        return []
+    indexes = _evenly_spaced_chunk_indexes(
+        int(document.chunk_count or 0),
+        max_chunks,
+    )
+    if not indexes:
+        return []
+    return db.execute(
+        _library_chat_base_query()
+        .where(
+            LibraryDocument.id == document.id,
+            LibraryChunk.chunk_index.in_(indexes),
+        )
+        .order_by(LibraryChunk.chunk_index)
+    ).all()
+
 
 class ConversationUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
@@ -300,26 +335,32 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
             retrieval_scores.append(private_details.get('top_fusion_score', 0.0))
             agreeing_passages += private_details.get('agreeing_passages', 0)
         if data.scope_type in ('library', 'folder_library', 'document_library'):
-            text_query = func.websearch_to_tsquery(literal_column("'simple'"), search_query)
-            base = _library_chat_base_query()
-            if library_collection_id: base = base.where(LibraryDocument.collection_id == library_collection_id)
-            if data.library_document_id: base = base.where(LibraryDocument.id == data.library_document_id)
-            vector_hits = db.execute(base.order_by(LibraryChunk.embedding.cosine_distance(query_vector)).limit(20)).all()
-            tsv = func.to_tsvector(literal_column("'simple'"), LibraryChunk.content)
-            keyword_hits = db.execute(base.where(tsv.op('@@')(text_query)).order_by(func.ts_rank_cd(tsv, text_query).desc()).limit(20)).all()
-            fused = {}
-            for rank, hit in enumerate(vector_hits, 1):
-                entry = fused.setdefault(hit[0].id, {'hit': hit, 'score': 0.0, 'vector': False, 'keyword': False})
-                entry['score'] += 1 / (60 + rank); entry['vector'] = True
-            for rank, hit in enumerate(keyword_hits, 1):
-                entry = fused.setdefault(hit[0].id, {'hit': hit, 'score': 0.0, 'vector': False, 'keyword': False})
-                entry['score'] += 1 / (60 + rank); entry['keyword'] = True
-            ordered_library = sorted(fused.values(), key=lambda entry: entry['score'], reverse=True)[:5]
-            library_hits = [entry['hit'] for entry in ordered_library]
+            if broad_overview and data.library_document_id:
+                library_hits = _sample_library_overview_chunks(
+                    db, data.library_document_id)
+                ordered_library = []
+                path_parts.append('library-document-overview-sample')
+            else:
+                text_query = func.websearch_to_tsquery(literal_column("'simple'"), search_query)
+                base = _library_chat_base_query()
+                if library_collection_id: base = base.where(LibraryDocument.collection_id == library_collection_id)
+                if data.library_document_id: base = base.where(LibraryDocument.id == data.library_document_id)
+                vector_hits = db.execute(base.order_by(LibraryChunk.embedding.cosine_distance(query_vector)).limit(20)).all()
+                tsv = func.to_tsvector(literal_column("'simple'"), LibraryChunk.content)
+                keyword_hits = db.execute(base.where(tsv.op('@@')(text_query)).order_by(func.ts_rank_cd(tsv, text_query).desc()).limit(20)).all()
+                fused = {}
+                for rank, hit in enumerate(vector_hits, 1):
+                    entry = fused.setdefault(hit[0].id, {'hit': hit, 'score': 0.0, 'vector': False, 'keyword': False})
+                    entry['score'] += 1 / (60 + rank); entry['vector'] = True
+                for rank, hit in enumerate(keyword_hits, 1):
+                    entry = fused.setdefault(hit[0].id, {'hit': hit, 'score': 0.0, 'vector': False, 'keyword': False})
+                    entry['score'] += 1 / (60 + rank); entry['keyword'] = True
+                ordered_library = sorted(fused.values(), key=lambda entry: entry['score'], reverse=True)[:5]
+                library_hits = [entry['hit'] for entry in ordered_library]
+                path_parts.append('hybrid' if keyword_hits else 'vector-only')
             ranked.extend((rank, 'library', hit) for rank, hit in enumerate(library_hits, 1))
-            path_parts.append('hybrid' if keyword_hits else 'vector-only')
-            vector_count += sum(entry['vector'] for entry in ordered_library); keyword_count += sum(entry['keyword'] for entry in ordered_library)
             if ordered_library:
+                vector_count += sum(entry['vector'] for entry in ordered_library); keyword_count += sum(entry['keyword'] for entry in ordered_library)
                 retrieval_scores.append(ordered_library[0]['score'])
                 agreeing_passages += sum(entry['vector'] and entry['keyword'] for entry in ordered_library)
         combined = {}
@@ -473,7 +514,8 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
             )
         stage_started = perf_counter()
         recent_messages = await run_in_threadpool(_load_follow_up_context, user.id, data)
-        broad_overview = _is_overview_question(data.question, data.scope_type)
+        broad_overview = _is_overview_question(
+            data.question, data.scope_type, data.library_document_id)
         search_query = data.question if broad_overview else await rewrite_follow_up_question(data.question, recent_messages)
         language = requested_language(data.question, user.answer_language or 'auto')
         translation_target = requested_translation_language(data.question)
@@ -481,8 +523,16 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
             search_query = await translate_search_query_to_english(search_query)
         logger.warning('Follow-up query preparation completed in %.1f seconds (%s prior message(s)).', perf_counter() - stage_started, len(recent_messages))
         stage_started = perf_counter()
-        query_vector = None if broad_overview else (await run_in_threadpool(embed_texts, [search_query]))[0]
-        if not broad_overview:
+        needs_library_search_embedding = (
+            broad_overview
+            and data.scope_type in ('folder_library', 'document_library')
+            and data.library_document_id is None
+        )
+        if broad_overview and not needs_library_search_embedding:
+            query_vector = None
+        else:
+            query_vector = (await run_in_threadpool(embed_texts, [search_query]))[0]
+        if query_vector is not None:
             logger.warning('Chat query embedding completed in %.1f seconds.', perf_counter() - stage_started)
         stage_started = perf_counter()
         conversation_id, knowledge_base_id, document_id, library_collection_id, sources, context, evidence_passages, has_hits, has_processing_documents, retrieval_details = await run_in_threadpool(
