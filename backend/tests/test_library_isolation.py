@@ -2,9 +2,18 @@ from pathlib import Path
 import ast
 
 import pytest
+from sqlalchemy.dialects import postgresql
 
+from app.api.v1.endpoints.chat import _library_chat_base_query
 from app.schemas.chat import ChatRequest, Source
 from app.services.library_ingestion import validate_official_source_url
+
+
+def test_library_chat_query_compiles_with_explicit_document_and_collection_joins():
+    compiled = str(_library_chat_base_query().compile(dialect=postgresql.dialect()))
+
+    assert 'JOIN library_documents ON library_documents.id = library_chunks.library_document_id' in compiled
+    assert 'JOIN library_collections ON library_collections.id = library_documents.collection_id' in compiled
 
 
 def test_chat_accepts_library_and_combined_scopes():

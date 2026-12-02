@@ -2325,3 +2325,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   line-height: 1.6;
 }
 .chat-welcome strong { font-weight: 850; }
+.history-open,
+.history-open:hover,
+.history-row.selected .history-open,
+.history-toggle,
+.history-toggle small,
+.history-empty {
+  color: #000;
+  font-weight: 700;
+}

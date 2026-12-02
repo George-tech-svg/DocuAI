@@ -47,6 +47,16 @@ def _is_overview_question(question: str, scope_type: str) -> bool:
     return scope_type in {'document', 'folder', 'document_library'} and bool(_OVERVIEW_QUESTION.search(question or ''))
 
 
+def _library_chat_base_query():
+    return (
+        select(LibraryChunk, LibraryDocument, LibraryCollection.name.label('collection_name'))
+        .select_from(LibraryChunk)
+        .join(LibraryDocument, LibraryDocument.id == LibraryChunk.library_document_id)
+        .join(LibraryCollection, LibraryCollection.id == LibraryDocument.collection_id)
+        .where(LibraryDocument.status == 'ready', LibraryDocument.is_current.is_(True))
+    )
+
+
 def _sample_overview_chunks(db, knowledge_base_id, document_id=None, max_chunks=12):
     """Select passages spread across the chosen document or folder for overview questions."""
     if document_id:
@@ -263,7 +273,7 @@ def _prepare_chat(user_id, data: ChatRequest, search_query, query_vector, broad_
             agreeing_passages += private_details.get('agreeing_passages', 0)
         if data.scope_type in ('library', 'folder_library', 'document_library'):
             text_query = func.websearch_to_tsquery(literal_column("'simple'"), search_query)
-            base = select(LibraryChunk, LibraryDocument, LibraryCollection.name.label('collection_name')).join(LibraryDocument).join(LibraryCollection).where(LibraryDocument.status == 'ready', LibraryDocument.is_current.is_(True))
+            base = _library_chat_base_query()
             if library_collection_id: base = base.where(LibraryDocument.collection_id == library_collection_id)
             if data.library_document_id: base = base.where(LibraryDocument.id == data.library_document_id)
             vector_hits = db.execute(base.order_by(LibraryChunk.embedding.cosine_distance(query_vector)).limit(20)).all()

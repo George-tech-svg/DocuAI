@@ -77,9 +77,15 @@ def search_library(q: str, _user: User = Depends(current_user), db: Session = De
     if len(q.strip()) < 2:
         raise HTTPException(422, 'Enter at least two characters to search the library.')
     vector = func.websearch_to_tsquery(literal_column("'simple'"), q)
-    query = select(LibraryChunk, LibraryDocument, LibraryCollection.name.label('collection_name')).join(LibraryDocument).join(LibraryCollection).where(
-        LibraryDocument.status == 'ready', LibraryDocument.is_current.is_(True),
-        func.to_tsvector(literal_column("'simple'"), LibraryChunk.content).op('@@')(vector),
+    query = (
+        select(LibraryChunk, LibraryDocument, LibraryCollection.name.label('collection_name'))
+        .select_from(LibraryChunk)
+        .join(LibraryDocument, LibraryDocument.id == LibraryChunk.library_document_id)
+        .join(LibraryCollection, LibraryCollection.id == LibraryDocument.collection_id)
+        .where(
+            LibraryDocument.status == 'ready', LibraryDocument.is_current.is_(True),
+            func.to_tsvector(literal_column("'simple'"), LibraryChunk.content).op('@@')(vector),
+        )
     )
     if collection_id:
         query = query.where(LibraryDocument.collection_id == collection_id)
