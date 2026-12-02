@@ -2184,10 +2184,14 @@ export default function App() {
           )}
 
           <div className="messages">
-            {messages.length === 0 && !conversationId && chatScope === "folder" && !selectedKnowledgeBaseId && !selectedDocumentId && (
+            {messages.length === 0 && !conversationId && chatScope === "folder" && !selectedDocumentId && (
               <div className="chat-welcome">
                 <h2>Hi {(userProfile?.full_name ?? "").trim().split(/\s+/)[0] || "there"},</h2>
-                <p>Tell me what's on your mind. Select a file or folder, then ask for a summary, create a quick quiz, or anything else about your document.</p>
+                <p>
+                  Tell me what's on your mind. {selectedKnowledgeBase
+                    ? <>Ask a question across <strong>{selectedKnowledgeBase.name}</strong> or select a file to focus on. You can request a summary, create a quick quiz, or explore any topic.</>
+                    : <>Select a file or folder to get started. Then ask for a summary, create a quick quiz, or anything else about your document.</>}
+                </p>
               </div>
             )}
             {messages.map((message, index) => (
