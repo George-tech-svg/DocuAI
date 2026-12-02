@@ -94,3 +94,26 @@ def test_file_chat_keeps_conversational_answer_instead_of_replacing_it_with_fall
     assert calls == [True]
     assert answer == response
     assert valid is False
+
+
+def test_file_chat_uses_general_knowledge_when_no_passage_matches(monkeypatch):
+    calls = []
+    response = 'In general, an API lets software systems communicate.'
+
+    async def fake_answer(*args, **kwargs):
+        calls.append(kwargs)
+        return response
+
+    provider = types.ModuleType('app.services.llm')
+    provider.answer_question = fake_answer
+    monkeypatch.setitem(sys.modules, 'app.services.llm', provider)
+    trusted_answers = importlib.import_module('app.services.trusted_answers')
+    monkeypatch.setattr(trusted_answers, 'answer_question', fake_answer)
+    answer, valid = asyncio.run(trusted_answers.trusted_answer(
+        'What is an API?', '', [], language='en', allow_general_knowledge=True))
+
+    assert answer == response
+    assert valid is False
+    assert calls == [{'answer_language': 'en', 'whatsapp_mode': False,
+                      'document_overview': False, 'allow_general_knowledge': True,
+                      'document_context_missing': True}]

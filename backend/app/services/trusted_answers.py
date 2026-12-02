@@ -12,6 +12,11 @@ async def trusted_answer(question: str, context: str, passages: list[str], *, la
                         translation_target: str | None = None, whatsapp_mode: bool = False,
                         document_overview: bool = False, allow_general_knowledge: bool = False):
     if not passages:
+        if allow_general_knowledge and not library_mode and not translation_target:
+            answer = await answer_question(question, context, answer_language=language,
+                whatsapp_mode=whatsapp_mode, document_overview=document_overview,
+                allow_general_knowledge=True, document_context_missing=True)
+            return answer, False
         return FALLBACK_ANSWER, False
     answer = await answer_question(question, context, library_mode=library_mode,
         answer_language=language, strict_grounding=strict_grounding,

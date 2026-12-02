@@ -465,6 +465,10 @@ async def chat(data: ChatRequest, user: User=Depends(current_user), db: Session=
                 allow_general_knowledge=data.scope_type in ('document', 'folder'))
         elif has_processing_documents:
             answer = 'Your document is still being processed and is not searchable yet. Please wait until its status changes to ready, then ask again.'
+        elif knowledge_base_id and data.scope_type in ('document', 'folder'):
+            answer, _valid = await trusted_answer(data.question, context, evidence_passages,
+                language=language, document_overview=broad_overview,
+                allow_general_knowledge=True)
         else:
             answer = FALLBACK_ANSWER
             if data.scope_type in ('library', 'folder_library', 'document_library'):

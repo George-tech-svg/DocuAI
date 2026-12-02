@@ -2183,7 +2183,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .shell > aside { border-right: 0; }
   .workspace-resizer { flex-basis: 8px; width: 8px; }
   .workspace-resizer::after {
-    inset: 0 3px;
+    inset: 0 3.5px;
     border-radius: 2px;
     background: #31545a;
     box-shadow: none;
@@ -2284,3 +2284,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 480px) {
   .folder-add-files { flex-basis: 38px; width: 38px; height: 38px; }
 }
+
+.shell > main > .chat {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.workspace-resizer::after {
+  background: #ffffffd9;
+  box-shadow: none;
+}
+.workspace-resizer:hover::after,
+.workspace-resizer:focus-visible::after { background: #ffffff; }

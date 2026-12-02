@@ -58,6 +58,22 @@ def test_answer_question_uses_supported_model_and_bearer_key(monkeypatch):
     assert 'Do not repeat the question or add a title by default' in prompt
 
 
+def test_missing_document_context_allows_background_without_invented_citations(monkeypatch):
+    from app.services import ai_provider
+    settings = SimpleNamespace(DEEPSEEK_API_KEY='test-only-key', DEEPSEEK_MODEL='deepseek-flash')
+    monkeypatch.setattr(llm, 'get_settings', lambda: settings)
+    monkeypatch.setattr(ai_provider, 'get_settings', lambda: settings)
+    monkeypatch.setattr(llm.httpx, 'AsyncClient', FakeAsyncClient)
+
+    asyncio.run(llm.answer_question(
+        'What is an API?', '', allow_general_knowledge=True, document_context_missing=True))
+
+    prompt = FakeAsyncClient.request['json']['messages'][0]['content']
+    assert 'No relevant passages were found in the selected file or folder' in prompt
+    assert 'invent document facts, or make up citation numbers' in prompt
+    assert 'ordinary, low-stakes background' in prompt
+
+
 def test_answer_question_fails_clearly_without_api_key(monkeypatch):
     monkeypatch.setattr(
         llm,

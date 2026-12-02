@@ -42,7 +42,7 @@ async def rewrite_follow_up_question(question: str, recent_messages: list[dict[s
 async def answer_question(question: str, context: str, library_mode: bool = False, whatsapp_mode: bool = False,
                          answer_language: str | None = None, strict_grounding: bool = False,
                          translation_target: str | None = None, document_overview: bool = False,
-                         allow_general_knowledge: bool = False):
+                         allow_general_knowledge: bool = False, document_context_missing: bool = False):
     """Generate a grounded answer using the configured DeepSeek model."""
     s = get_settings()
     if not s.DEEPSEEK_API_KEY:
@@ -58,6 +58,8 @@ async def answer_question(question: str, context: str, library_mode: bool = Fals
         system_prompt += ' Be a generally intelligent assistant, not a rigid document search tool. Use reliable general knowledge to understand the question, explain difficult ideas, connect related topics, and give helpful examples. Answer naturally, as in an ordinary conversation; do not force a template or special heading. Keep the selected file or folder at the center: clearly distinguish what the document says from useful background when that distinction matters, using natural wording such as "In general". Cite claims about the selected files with passage numbers. If the excerpts do not answer a document-specific detail, say that simply, and still answer the broader question when general knowledge can help. Never invent details about the file. Do not use general knowledge for unsupported legal, tax, medical, safety, current-event, or other high-stakes or time-sensitive claims; explain that those details need a reliable source.'
     else:
         system_prompt += ' Do not use outside knowledge to fill gaps. Cite every factual claim with one or more valid [n] passage numbers. If evidence is missing, weak, or conflicting, clearly say what cannot be established and do not guess.'
+    if document_context_missing and allow_general_knowledge and not library_mode:
+        system_prompt += ' No relevant passages were found in the selected file or folder. Do not claim to know what it contains, invent document facts, or make up citation numbers. For a question that can be answered as ordinary, low-stakes background, answer naturally from general knowledge and make clear that this is not confirmed by the document. If the user asks for a detail specific to the document, say you could not find that detail and invite them to ask more generally or check the source. If asked for an overview, explain that the document text was not found rather than summarizing unseen content. Do not use general knowledge for unsupported legal, tax, medical, safety, current-event, or other high-stakes or time-sensitive claims.'
     if library_mode:
         system_prompt += ' This answer uses the shared Kenyan library, sometimes together with the user’s own folder. Never use model memory or general knowledge about Kenyan law or tax. Use only the retrieved excerpts. You may answer document-specific points from the user-folder excerpts, and label those sources accurately. For any legal or tax claim, cite an official-library source with its exact title, section as provided, version label, and source number; do not invent a section or version. If the library excerpts do not support a legal or tax claim, say it could not be verified in the selected official sources.'
     if whatsapp_mode:
