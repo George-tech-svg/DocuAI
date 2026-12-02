@@ -119,6 +119,14 @@ function friendlyUploadError(error: unknown): string {
   return message || "The upload could not be completed. Please try again.";
 }
 
+function sourceMatchDescription(label?: ChatMessage["confidence_label"], score?: number | null): string {
+  if (label === "Strong match") return "Sources strongly match your question";
+  if (label === "Partial match") return "Some sources match your question";
+  if (label === "Weak match") return score === 0 ? "No matching passages found" : "Few sources match your question";
+  if (label === "Document overview") return "Overview based on document sections";
+  return "Source match unavailable";
+}
+
 function sidebarWidthLimit() {
   return Math.max(260, Math.min(420, Math.floor(window.innerWidth * 0.36)));
 }
@@ -2176,6 +2184,12 @@ export default function App() {
           )}
 
           <div className="messages">
+            {messages.length === 0 && !conversationId && chatScope === "folder" && !selectedKnowledgeBaseId && !selectedDocumentId && (
+              <div className="chat-welcome">
+                <h2>Hi {(userProfile?.full_name ?? "").trim().split(/\s+/)[0] || "there"},</h2>
+                <p>Tell me what's on your mind. Select a file or folder, then ask for a summary, create a quick quiz, or anything else about your document.</p>
+              </div>
+            )}
             {messages.map((message, index) => (
               <div key={index} className={`bubble ${message.role}`}>
                 {message.role === "user" && message.actor_name && <small className="message-actor">{message.actor_name}</small>}
@@ -2185,8 +2199,12 @@ export default function App() {
                   : <div>{message.content}</div>}
                 {message.role === "assistant" && (
                   <>
-                  <div className={`answer-confidence ${message.confidence_label?.toLowerCase().replaceAll(" ", "-") ?? ""}`} aria-label={`Source match: ${message.confidence_label ?? "not rated"}`}>
-                    {message.confidence_label ?? "Answer"}{message.confidence_score != null ? ` · ${Math.round(message.confidence_score * 100)}% retrieval match` : ""}
+                  <div
+                    className={`answer-confidence ${message.confidence_label?.toLowerCase().replaceAll(" ", "-") ?? ""}`}
+                    title="This describes how closely retrieved passages relate to your question. It is not a score for answer correctness."
+                    aria-label={`${sourceMatchDescription(message.confidence_label, message.confidence_score)}. This describes source relevance, not answer correctness.`}
+                  >
+                    {sourceMatchDescription(message.confidence_label, message.confidence_score)}
                   </div>
                   {activeReadingSession?.documentId === selectedDocumentId && chatScope === "document" && message.question && message.message_id && <div className="answer-share-action">
                     <button type="button" disabled={sharingAnswerId === message.message_id || message.shared_with_readers} onClick={() => void shareAnswerWithReaders(message)}>
@@ -2262,7 +2280,7 @@ export default function App() {
               ref={questionInputRef}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
-              placeholder={chatScope === "library" ? libraryDocumentId ? `Ask about ${libraryDocumentTitle || "this public document"}…` : "Ask about public documents…" : chatScope === "document_library" ? "Compare this file with the Kenyan Constitution…" : chatScope === "folder_library" ? "Ask about this folder and public documents…" : chatScope === "folder" && selectedKnowledgeBase ? "Ask a question across this folder…" : selectedDocumentId ? "Ask a question about the selected file…" : "Ask a question, or find a file or chat…"}
+              placeholder={chatScope === "library" ? libraryDocumentId ? `Ask about ${libraryDocumentTitle || "this public document"}…` : "Ask about public documents…" : chatScope === "document_library" ? "Compare this file with the Kenyan Constitution…" : chatScope === "folder_library" ? "Ask about this folder and public documents…" : chatScope === "folder" && selectedKnowledgeBase ? "Ask a question across this folder…" : selectedDocumentId ? "Ask a question about the selected file…" : "Choose a file or folder to start a chat…"}
               disabled={isBusy}
             />
             <button disabled={isBusy || !question.trim() || !hasValidChatScope} aria-label="Send question">

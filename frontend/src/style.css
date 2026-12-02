@@ -2296,3 +2296,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .workspace-resizer:hover::after,
 .workspace-resizer:focus-visible::after { background: #ffffff; }
+.chat-welcome {
+  width: min(100%, 680px);
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+  color: #53636b;
+}
+.chat-welcome h2 {
+  margin: 0 0 8px;
+  color: #20323a;
+  font-size: clamp(20px, 2vw, 27px);
+}
+.chat-welcome p {
+  max-width: 600px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
