@@ -16,7 +16,12 @@ WORKDIR /app
 COPY requirements.txt requirements-worker.txt ./
 RUN pip install --no-cache-dir -r requirements-worker.txt
 
-COPY . .
+COPY app ./app
+COPY scripts ./scripts
+COPY migrations ./migrations
+COPY policies ./policies
+COPY sql ./sql
+COPY alembic.ini worker.py ./
 RUN python scripts/preload_embedding_model.py
 
 CMD ["python", "worker.py"]

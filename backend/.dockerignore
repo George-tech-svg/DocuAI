@@ -1,9 +1,13 @@
 .env
 .env.*
-.venv/
-venv/
+.venv
+.venv/**
+venv
+venv/**
 tests/
 evals/
+.pytest-tmp/
+.pytest_cache/
 model-cache/
 __pycache__/
 .pytest_cache/
