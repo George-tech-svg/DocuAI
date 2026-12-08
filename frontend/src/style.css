@@ -2551,8 +2551,106 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width: 900px) {
   #root > .shell > aside {
-    background: transparent;
+    background: #0b1c28a6;
     background-image: none;
     backdrop-filter: blur(8px);
   }
+}
+
+#root > .shell > aside .brand,
+#root > .shell > aside .brand *,
+#root > .shell > aside .smalltitle,
+#root > .shell > aside .folder-select,
+#root > .shell > aside .folder-select *,
+#root > .shell > aside .folder-file-row,
+#root > .shell > aside .folder-file-row *,
+#root > .shell > aside .history-open,
+#root > .shell > aside .history-open *,
+#root > .shell > aside .history-empty,
+#root > .shell > aside .folder-tree-note,
+#root > .shell > aside .sidebar-library-link,
+#root > .shell > aside .sidebar-library-link *,
+#root > .shell > aside .folder-expand,
+#root > .shell > aside .document-expand,
+#root > .shell > aside .document-read-original {
+  color: #f8fbff;
+  text-shadow: 0 1px 3px #071923, 0 0 7px #071923;
+}
+#root > .shell > aside .sidebar-library-link {
+  border-color: #ffffff80;
+  background: #0b2736b8;
+}
+#root > .shell > aside .folder-select.selected,
+#root > .shell > aside .folder-file-row.selected,
+#root > .shell > aside .history-row.selected {
+  background: #174561a8;
+}
+#root > .shell > aside .folder-select:hover,
+#root > .shell > aside .folder-file-row:hover,
+#root > .shell > aside .history-open:hover {
+  background: #ffffff30;
+}
+#root > .shell > aside .history-row.selected .history-open {
+  background: transparent;
+}
+#root > .shell > main > .chat .chat-heading h2,
+#root > .shell > main > .chat .chat-heading p,
+#root > .shell > main > .chat .messages > .muted {
+  color: #ffffff;
+  text-shadow: 0 1px 3px #071923, 0 0 8px #071923;
+}
+#root > .shell > main > .chat .bubble.assistant,
+#root > .shell > main > .chat .bubble.assistant * {
+  color: #f7fbfd;
+  text-shadow: 0 1px 3px #071923;
+}
+#root > .shell > main > .chat .bubble.assistant {
+  border-color: #ffffff70;
+  background: #0b263399;
+  backdrop-filter: blur(5px);
+}
+#root > .shell > main > .chat .bubble.assistant a {
+  color: #bceaff;
+}
+#root > .shell > main > .chat .bubble.assistant code {
+  background: #ffffff24;
+  color: #ffffff;
+}
+#root > .shell > main > .chat .answer-feedback button,
+#root > .shell > main > .chat .answer-print,
+#root > .shell > main > .chat .chat-retry-action button {
+  border-color: #ffffff80;
+  background: #102a38d9;
+  color: #ffffff;
+}
+.chat-scope-toggle {
+  border-color: #ffffff90;
+  background: #0b263399;
+}
+.chat-scope-toggle button {
+  color: #f7fbfd;
+  text-shadow: 0 1px 3px #071923;
+}
+.chat-scope-toggle button.active {
+  background: #ffffffed;
+  color: #173143;
+  text-shadow: none;
+}
+#root > .shell > main > .chat > .composer {
+  border-color: #ffffffa6;
+  background: #0b2633cc;
+  box-shadow: 0 4px 18px #07192366;
+}
+#root > .shell > main > .chat > .composer input {
+  background: transparent;
+  color: #ffffff;
+  text-shadow: none;
+  caret-color: #ffffff;
+}
+#root > .shell > main > .chat > .composer input::placeholder {
+  color: #e8f1f5;
+  opacity: 1;
+}
+#root > .shell > main > .chat > .composer button {
+  color: #ffffff;
 }
