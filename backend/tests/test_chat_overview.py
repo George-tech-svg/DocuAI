@@ -189,7 +189,7 @@ def test_overview_evidence_batch_fails_explicitly_when_citations_stay_invalid(mo
         asyncio.run(
             trusted_answers.trusted_overview_batch(
                 'What is the document about?',
-                'Document text [1]: a claim.',
+                'Document text [2]: a claim.',
                 ['a claim'],
                 language='en',
                 allowed_refs={1},
@@ -198,3 +198,21 @@ def test_overview_evidence_batch_fails_explicitly_when_citations_stay_invalid(mo
 
     assert error.value.status_code == 502
     assert 'Could not verify part' in error.value.detail
+
+
+def test_overview_evidence_batch_uses_cited_source_notes_when_model_omits_citations(monkeypatch):
+    async def fake_answer(*_args, **_kwargs):
+        return 'Unsupported claim without citations.'
+
+    monkeypatch.setattr(trusted_answers, 'answer_question', fake_answer)
+    answer = asyncio.run(
+        trusted_answers.trusted_overview_batch(
+            'What is the document about?',
+            'Document text [1]: a supported claim.',
+            ['a supported claim'],
+            language='en',
+            allowed_refs={1},
+        )
+    )
+
+    assert answer == 'Document text [1]: a supported claim. [1]'

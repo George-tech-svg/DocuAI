@@ -1226,7 +1226,7 @@ export default function App() {
     const validationFailures: string[] = [];
     const files = selectedFiles.filter((file) => {
       if (!acceptedType.test(file.name)) {
-        validationFailures.push(`${file.name}: Unsupported file type. Choose PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG, PNG, or HEIC.`);
+        validationFailures.push(`${file.name}: This file type is not supported. Choose a PDF, Word or PowerPoint file, Excel sheet, text or data file, web page, or photo (JPG, PNG, or HEIC).`);
         return false;
       }
       if (file.size > uploadLimitMb * 1_000_000) {
@@ -1254,7 +1254,7 @@ export default function App() {
             const file = files[index];
             const session = prepared.uploads[index];
             try {
-              setBusyMessage(`Uploading ${completed + 1} of ${files.length}: ${file.name}`);
+              setBusyMessage(`Uploading ${file.name}`);
               await uploadToCloudinary(file, session, (bytesLoaded) => {
                 loaded[index] = bytesLoaded;
                 const percent = Math.min(99, Math.floor(loaded.reduce((sum, value) => sum + value, 0) * 100 / totalBytes));
@@ -1273,6 +1273,7 @@ export default function App() {
                 }
               }
               if (completionError) throw completionError;
+              loaded[index] = file.size;
               uploaded += 1;
             } catch (error) {
               failures.push(`${file.name}: ${friendlyUploadError(error)}`);
@@ -1280,10 +1281,9 @@ export default function App() {
               // The session expiry job will clean it and its stored asset later.
             } finally {
               completed += 1;
-              loaded[index] = file.size;
-              const percent = Math.floor(loaded.reduce((sum, value) => sum + value, 0) * 100 / totalBytes);
+              const percent = Math.min(99, Math.floor(loaded.reduce((sum, value) => sum + value, 0) * 100 / totalBytes));
               setUploadProgress(percent);
-              setBusyMessage(`${completed} of ${files.length} file${files.length === 1 ? "" : "s"} sent. Preparing them in the background…`);
+              setBusyMessage(`Finished with ${completed} of ${files.length} files. Please wait…`);
             }
           }
         };
@@ -2661,7 +2661,7 @@ export default function App() {
             <div className="upload-panel-heading">
               <div>
                 <div className="help-section-heading"><h2 id="upload-title">Files in {selectedKnowledgeBase?.name ?? "this folder"}</h2><HelpLink helpId="workspace.document-status"/></div>
-                <p>PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG, PNG, or HEIC · up to 10 files, {uploadLimitMb} MB each</p>
+                <p>PDFs, Word files, slides, spreadsheets, text or data files, web pages, and photos. Up to 10 files, {uploadLimitMb} MB each.</p>
               </div>
               <button className="icon-button" aria-label="Close uploads" onClick={() => setIsUploadPanelOpen(false)} disabled={isBusy}><X /></button>
             </div>

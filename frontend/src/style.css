@@ -2105,10 +2105,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   z-index: -2;
   inset: -2%;
   background-image:
-    linear-gradient(180deg, #102d352e, #16362759),
+    linear-gradient(180deg, #102d351c, #1636273d),
     radial-gradient(ellipse 20% 14% at 24% 18%, #ffffff44 0, #ffffff1a 56%, transparent 100%),
     radial-gradient(ellipse 22% 12% at 78% 24%, #ffffff36 0, #ffffff12 58%, transparent 100%),
-    url("/chat-wallpaper.webp");
+    url("/storm-wallpaper.svg");
   background-position: center, 0 0, 0 0, center;
   background-repeat: no-repeat;
   background-size: cover, 180% 100%, 180% 100%, cover;
@@ -2119,7 +2119,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   inset: -150px 0 0;
   opacity: .24;
   background-image:
-    repeating-linear-gradient(105deg, transparent 0 50px, #667f8950 51px, transparent 52px 100px),
+    repeating-linear-gradient(108deg, transparent 0 50px, #667f8940 51px, transparent 52px 100px),
     repeating-linear-gradient(176deg, transparent 0 128px, #667f8922 129px, transparent 130px 260px);
   background-size: 100% 180px, 100% 300px;
   animation: documind-rain-fall 4.5s linear infinite;
@@ -2135,11 +2135,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   }
 }
 @keyframes documind-rain-fall {
-  to { transform: translate3d(-12px, 180px, 0); }
+  to { transform: translate3d(-28px, 180px, 0); }
 }
 #root > .shell { background: transparent; }
 #root > .shell > main { background: transparent; }
-#root > .shell > aside, #root > .shell > main > .chat { background: transparent; }
+#root > .shell > aside { background: #f4f7f1ed; }
+#root > .shell > main > .chat { background: #f4f7f1e8; }
 #root > .auth-wrap { background: radial-gradient(circle at 20% 20%, #cfd9ccaa, transparent 36%), #e7f0e8a8; }
 #root > main { background-color: #f3f5f2bf; }
 #root > .admin-shell, #root > .policies-page { background-color: #f3f5f2bf; }
