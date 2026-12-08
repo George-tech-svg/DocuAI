@@ -2105,13 +2105,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   z-index: -2;
   inset: -2%;
   background-image:
-    linear-gradient(180deg, #102d351c, #1636273d),
-    radial-gradient(ellipse 20% 14% at 24% 18%, #ffffff44 0, #ffffff1a 56%, transparent 100%),
-    radial-gradient(ellipse 22% 12% at 78% 24%, #ffffff36 0, #ffffff12 58%, transparent 100%),
-    url("/storm-wallpaper.svg");
-  background-position: center, 0 0, 0 0, center;
+    linear-gradient(180deg, #f1f5ee26, #e8eee857),
+    url("/rainy-mountain-roadside.jpg");
+  background-position: center, center;
   background-repeat: no-repeat;
-  background-size: cover, 180% 100%, 180% 100%, cover;
+  background-size: cover, cover;
   animation: documind-cloud-drift 46s ease-in-out infinite alternate;
 }
 #root::after {
@@ -2127,11 +2125,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes documind-cloud-drift {
   from {
     transform: scale(1.015);
-    background-position: center, 0 0, 0 0, center;
+    background-position: center, center;
   }
   to {
     transform: scale(1.04) translate3d(-.35%, .12%, 0);
-    background-position: center, 120px -24px, -90px 18px, calc(50% + 14px) center;
+    background-position: center, calc(50% + 14px) center;
   }
 }
 @keyframes documind-rain-fall {
@@ -2139,8 +2137,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 #root > .shell { background: transparent; }
 #root > .shell > main { background: transparent; }
-#root > .shell > aside { background: #f4f7f1ed; }
-#root > .shell > main > .chat { background: #f4f7f1e8; }
+#root > .shell > aside,
+#root > .shell > main > .chat { background: transparent; }
 #root > .auth-wrap { background: radial-gradient(circle at 20% 20%, #cfd9ccaa, transparent 36%), #e7f0e8a8; }
 #root > main { background-color: #f3f5f2bf; }
 #root > .admin-shell, #root > .policies-page { background-color: #f3f5f2bf; }
@@ -2482,4 +2480,79 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .meeting-notes-editor textarea { min-height: 0; }
   .meeting-notes-actions { justify-content: stretch; }
   .meeting-notes-actions button { flex: 1 1 100%; }
+}
+
+#root > .shell > aside,
+#root > .shell > main,
+#root > .shell > main > .chat {
+  background: transparent;
+}
+#root > .shell > aside,
+#root > .shell > main > .chat {
+  text-shadow: none;
+}
+#root > .shell > aside *,
+#root > .shell > main > .chat .chat-heading *,
+#root > .shell > main > .chat .bubble.assistant,
+#root > .shell > main > .chat .bubble.assistant *,
+#root > .shell > main > .chat > .composer input {
+  text-shadow: 0 1px 2px #ffffff, 0 0 6px #ffffff;
+}
+.chat-welcome,
+.chat-welcome * {
+  text-shadow: 0 2px 5px #102a32, 0 0 14px #102a32;
+}
+#root > .shell > aside .brand,
+#root > .shell > aside .sidebar-section-heading,
+#root > .shell > aside .sidebar-folder-controls,
+#root > .shell > aside .folder-tree-item {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+#root > .shell > aside .sidebar-library-link,
+#root > .shell > aside .sidebottom button {
+  border-color: #ffffff70;
+  background: #ffffff40;
+}
+#root > .shell > aside .folder-select.selected,
+#root > .shell > aside .history-row.selected {
+  background: #ffffff60;
+}
+.chat-heading {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.chat-scope-toggle {
+  border-color: #ffffff80;
+  background: #ffffff40;
+  backdrop-filter: blur(5px);
+}
+.chat-scope-toggle button.active {
+  background: #ffffffb3;
+}
+.bubble.assistant {
+  border-color: #ffffff70;
+  background: #ffffff40;
+  box-shadow: none;
+  backdrop-filter: blur(5px);
+}
+.chat > .composer {
+  border-color: #ffffff80;
+  background: #ffffff40;
+  box-shadow: none;
+  backdrop-filter: blur(5px);
+}
+.mobile-topbar {
+  border-bottom-color: #ffffff70;
+  background: #ffffff40;
+  backdrop-filter: blur(5px);
+}
+@media (max-width: 900px) {
+  #root > .shell > aside {
+    background: transparent;
+    background-image: none;
+    backdrop-filter: blur(8px);
+  }
 }
