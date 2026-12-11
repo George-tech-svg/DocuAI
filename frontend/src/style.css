@@ -2104,12 +2104,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #root::before {
   z-index: -2;
   inset: -2%;
-  background-image:
-    linear-gradient(180deg, #f1f5ee26, #e8eee857),
-    url("/rainy-mountain-roadside.jpg");
-  background-position: center, center;
+  background:
+    linear-gradient(135deg, #081f42ed 0%, #0b4f74db 48%, #19a8b5ad 100%),
+    radial-gradient(circle at 72% 18%, #66d9ea55 0 8%, transparent 28%),
+    radial-gradient(circle at 22% 82%, #1d79a955 0 10%, transparent 32%),
+    #08213d;
+  background-position: center;
   background-repeat: no-repeat;
-  background-size: cover, cover;
+  background-size: cover;
   animation: documind-cloud-drift 46s ease-in-out infinite alternate;
 }
 #root::after {
@@ -2551,18 +2553,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width: 900px) {
   #root > .shell > aside {
-    background: #ffffffc2;
+    background: #eaf7fb56;
     background-image: none;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(14px) saturate(115%);
+    -webkit-backdrop-filter: blur(14px) saturate(115%);
   }
 }
 
 #root > .shell > aside {
-  border-right-color: #ffffffb3;
-  background: #ffffff91;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border-right-color: #d9f4ff66;
+  background: #eaf7fb52;
+  box-shadow: 12px 0 36px #05182d26;
+  backdrop-filter: blur(16px) saturate(118%);
+  -webkit-backdrop-filter: blur(16px) saturate(118%);
 }
 #root > .shell > aside,
 #root > .shell > aside * {
