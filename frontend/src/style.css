@@ -61,7 +61,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 html, body, #root, .shell, main { background: #007bff; }
 .brand { color: #24465f; }
 .brand span { color: #2876b8; }
-.auth-wrap { background: #4a90e2; }
+.auth-wrap { background: transparent; }
 .auth-admin-entry { position: fixed; z-index: 10; top: max(10px, env(safe-area-inset-top)); right: 12px; }
 .auth-admin-dot { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid #dcecff70; border-radius: 50%; background: #286fba55; }
 .auth-admin-dot span { width: 9px; height: 9px; border-radius: 50%; background: #eaf4ff; box-shadow: 0 0 0 3px #ffffff22; }
@@ -1087,7 +1087,7 @@ html, body, #root, .shell, main { background: var(--app-background); }
 body { color: #26372f; }
 .shell { background: var(--app-background); }
 .shell > main { background: var(--app-background); }
-.auth-wrap { background: radial-gradient(circle at 20% 20%, #cfd9cc, transparent 36%), var(--app-background); }
+.auth-wrap { background: transparent; }
 .app-loading { background: var(--app-background); color: #304737; }
 .session-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; color: #52636b; font-size: 14px; font-weight: 550; }
 .session-loading-dots { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 16px; }
@@ -2104,11 +2104,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #root::before {
   z-index: -2;
   inset: -2%;
-  background:
-    linear-gradient(135deg, #081f42ed 0%, #0b4f74db 48%, #19a8b5ad 100%),
-    radial-gradient(circle at 72% 18%, #66d9ea55 0 8%, transparent 28%),
-    radial-gradient(circle at 22% 82%, #1d79a955 0 10%, transparent 32%),
-    #08213d;
+  background-image:
+    linear-gradient(180deg, #05243c12 0%, #05243c24 100%),
+    url("/WhatsApp%20Image%202026-12-11%20at%2020.54.49.jpeg");
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -2116,13 +2114,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 #root::after {
   z-index: -1;
-  inset: -150px 0 0;
-  opacity: .24;
-  background-image:
-    repeating-linear-gradient(108deg, transparent 0 50px, #667f8940 51px, transparent 52px 100px),
-    repeating-linear-gradient(176deg, transparent 0 128px, #667f8922 129px, transparent 130px 260px);
-  background-size: 100% 180px, 100% 300px;
-  animation: documind-rain-fall 4.5s linear infinite;
+  inset: 0;
+  opacity: .08;
+  background:
+    linear-gradient(135deg, #071b3822 0%, #2bb7c11a 100%);
 }
 @keyframes documind-cloud-drift {
   from {
@@ -2141,7 +2136,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #root > .shell > main { background: transparent; }
 #root > .shell > aside,
 #root > .shell > main > .chat { background: transparent; }
-#root > .auth-wrap { background: radial-gradient(circle at 20% 20%, #cfd9ccaa, transparent 36%), #e7f0e8a8; }
+#root > .auth-wrap { background: transparent; }
 #root > main { background-color: #f3f5f2bf; }
 #root > .admin-shell, #root > .policies-page { background-color: #f3f5f2bf; }
 #root > .app-loading { background: #e7f0e8d1; color: #304737; }
@@ -2149,6 +2144,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   #root::before, #root::after { animation: none; }
   #root::after { opacity: .12; }
+}
+
+/* Venue image is the page-level background across auth and workspace states. */
+html,
+body,
+#root {
+  background-image: url("/WhatsApp%20Image%202026-12-11%20at%2020.54.49.jpeg") !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+}
+#root > .auth-wrap,
+#root > .app-loading,
+#root > .shell,
+#root > .shell > main,
+#root > .shell > main > .chat {
+  background: transparent !important;
 }
 
 .desktop-sidebar-toggle,
