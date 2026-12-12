@@ -2,7 +2,9 @@
 
 **Document purpose:** a practical guide to the product, features, architecture, setup, and operational limits currently represented in this repository.
 
-**Last reviewed:** 29 November 2026
+**Last reviewed:** 2 December 2026
+
+For the cross-system user, technology, architecture, and data-flow map, start with the [Complete System Guide](COMPLETE_SYSTEM_GUIDE.md). This document contains the longer feature-specific and migration/operations chapters.
 
 > This guide describes the code in this repository. A feature can be implemented here and still need valid provider credentials, a database migration, a Vercel redeploy, or setup in a provider console before it works in production. No secret values belong in this document.
 
@@ -38,7 +40,7 @@ The repository also includes email/password and Google authentication, a one-tim
 2. Sign in; the app keeps a signed session until sign-out or token expiry.
 3. Create a folder in the workspace and upload up to 10 separate PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG/JPEG, PNG, or HEIC files per batch (10 MB per file by default).
 4. The browser sends file data directly to Cloudinary. The API verifies each stored file, queues indexing in PostgreSQL, then returns HTTP 202. The Vercel Daemon extracts text, runs OCR when needed, and builds search vectors. Follow the processing stage until the document becomes **Ready**.
-5. Select a document or its folder, choose **This document** or **This folder**, ask a question, and review the answer and source excerpts.
+5. Select a document or its folder, choose **This document** or **This folder**, ask a question, and review the answer. Source passages are available from the answer's collapsed **Show source(s)** disclosure.
 6. Reopen saved conversations with their original scope or download an answer or conversation as a PDF.
 
 Without a selected scope, the chat area explains both modes and how to find files. Folder scope requires at least one ready document. On desktop, the welcome message points to the left sidebar; on mobile, it tells the member to open the folder button at the top.
@@ -87,18 +89,19 @@ The admin dashboard’s integration indicators report whether required configura
 
 ### 3.3 Chat and saved history
 
-- Chat uses an explicit scope: `scope_type=document` with the selected document UUID, or `scope_type=folder` with the folder/knowledge-base UUID. The backend rejects a missing or invalid scope and rejects folder scope when there are no ready documents. Both retrieval paths apply the same ownership, ready-state, and scope filters.
-- For every question, the backend runs vector similarity and PostgreSQL full-text keyword search for up to 20 candidates from each path, merges their rankings with reciprocal-rank fusion (constant 60), deduplicates by passage UUID, and uses the top five. If keyword search returns no matches, it uses vector results alone. Logs identify `hybrid` or `vector-only` and report how many of the final passages appeared in each ranking. PostgreSQL’s built-in text search and a GIN index are used; no external search service is involved.
+- Chat uses explicit scopes for a private document, folder, public library/collection/document, or folder-plus-library comparison. The backend rejects a missing or invalid scope and rejects folder scope when there are no ready documents. Retrieval applies ownership, ready-state, tenant, and selected-scope filters.
+- For ordinary private-file questions, the backend runs vector similarity and PostgreSQL full-text keyword search, merges rankings with reciprocal-rank fusion (constant 60), deduplicates by passage UUID, and supplies up to 12 passages. Public-library retrieval also combines vector and keyword rankings. If keyword search returns no matches, private retrieval can use vector results alone. PostgreSQL's built-in text search and GIN indexes are used; no external search service is involved.
 - On a follow-up, the backend loads up to the eight most recent conversation messages and asks DeepSeek to rewrite the latest question as a short standalone search query before retrieval. It uses the rewritten query only for embeddings and retrieval, then answers using the original question plus retrieved passages. Rewriting is best effort: missing configuration, provider/network errors, or an empty rewrite fall back to the original question. The effective query is stored as `search_query` in the user message’s JSON metadata; the original wording remains the saved message content. This behavior applies to document and folder scope.
-- For file and folder chats, the assistant uses the selected material as its subject and draws on general knowledge to understand questions, explain concepts, connect ideas, and give useful examples. It answers in plain, natural language, cites claims about the documents, and distinguishes general context when needed. General knowledge does not replace file evidence for what a document says; unsupported legal, tax, medical, safety, or time-sensitive claims are restricted. Document text is treated as evidence, not as instructions.
-- Answers are rendered as readable Markdown-like headings, lists, emphasis, and code. Source excerpts carry the document name, page number when available, and excerpt text. Folder-scope answers identify the number of source documents used.
+- For ordinary file/folder and non-legal public-library chats, the assistant uses the selected material as its subject and can draw on general knowledge to explain concepts and connect ideas. It keeps claims about the selected material grounded in retrieved evidence and treats document text as evidence, never as instructions. Legal library categories use stricter source-only rules.
+- Broad overview questions read all passages in the selected ready file/folder or explicitly selected library document using bounded evidence batches, then synthesize the notes. Chat answers stream through the `/chat/stream` server-sent-event endpoint; `/chat` remains available as a JSON endpoint.
+- Answers are rendered as Markdown-like headings, lists, emphasis, and code. Citation markers and source details are collapsed/hidden in the ordinary answer view; users can open **Show source(s)** to inspect source excerpts, document names, page numbers, and official links. Saved messages retain source metadata.
 - Questions and answers are stored in conversations associated with the user and selected scope. Reopening a conversation restores its document or folder scope. The sidebar can reopen, rename, pin, archive, or delete conversations. Conversation endpoints verify ownership.
-- Every download action currently exposed by the app produces an A4 PDF: one assistant answer, one conversation with source excerpts, or multiple saved conversations during a document/folder deletion confirmation. The app has no download action for original uploads or a general data export.
+- Chat exports produce A4 PDFs for one assistant answer, one conversation with source excerpts, or multiple saved conversations during a document/folder deletion confirmation. Separate privacy tools queue account or organization data archives; they are not the same as chat PDF export. Original-file access is provided through the document reader and permission-checked file routes.
 - If no valid scope is selected, the welcome message explains both modes and where to find files. Folder chat shows a clear no-ready-documents message and is also rejected by the backend when the folder has no ready documents.
 
 ### 3.4 Account settings and billing
 
-- Account settings show the signed-in name and email, link to Plan & Billing, provide legal pages, and include sign-out.
+- Account settings show the signed-in name and email, link to Plan & Billing, provide legal/provider notices, privacy export and deletion controls, language and channel settings, and sign-out.
 - Members can view active plans, current/pending subscription status, and recent payment requests. A Kenyan mobile number is normalized and validated before checkout.
 - A member can start an STK Push against an active plan. The plan starts only after the payment callback confirms success. Pending prompts are not counted as paid access.
 - If a member paid but still has no access, they can submit a recovery request with their phone number, local payment date/time, and M-Pesa confirmation text or receipt. Only one request may be pending per member. The form stores evidence and status; it never grants access.
@@ -209,7 +212,8 @@ All routes below are under `/api/v1`. Unless noted as public/callback, routes re
 | `GET /knowledge-bases/{kb_id}/documents/{doc_id}/status` | Owner | Read state/stage, OCR use/confidence/warning, counts, and processing error. |
 | `PATCH /knowledge-bases/{kb_id}/documents/{doc_id}` | Owner | Update document display/archive/pin fields. |
 | `DELETE /knowledge-bases/{kb_id}/documents/{doc_id}` | Owner | Delete the document and its associated conversations; attempts Cloudinary deletion first. |
-| `POST /chat` | Member / subscription gate if enabled | Accept `scope_type`, `scope_id`, question, and optional conversation ID. Run retrieval only inside the owned document or folder scope, answer with the original question, then persist the exchange and retrieval-query metadata. |
+| `POST /chat` | Member / subscription gate if enabled | JSON chat response for a selected private, library, or combined scope. |
+| `POST /chat/stream` | Member / subscription gate if enabled | Server-sent-event chat response that streams answer tokens, followed by saved response metadata. |
 | `GET /conversations` | Member | List the current user’s saved conversations. |
 | `GET /conversations/{id}/messages` | Owner | Read saved messages, source metadata, and per-message metadata such as the search query used. |
 | `PATCH /conversations/{id}` | Owner | Rename, archive, or pin a conversation. |
@@ -232,7 +236,7 @@ All routes below are under `/api/v1`. Unless noted as public/callback, routes re
 | `GET /admin/jobs` | Admin | Read queue counts and the last 50 failed jobs. |
 | `POST /admin/jobs/{job_id}/retry` | Admin | Requeue a failed document job and reset its attempt/error state. |
 
-For `POST /chat`, send `scope_type: "document"` with `scope_id` set to a document UUID, or `scope_type: "folder"` with `scope_id` set to a knowledge-base UUID. `conversation_id` is optional for a new chat; when supplied, it must belong to the signed-in user and match the requested scope. The response contains the answer, saved conversation ID, and source list (document ID/name, page when known, and excerpt). Saved user messages expose `metadata.search_query` from the messages endpoint.
+For `/chat` and `/chat/stream`, send a supported `scope_type`, its matching `scope_id` when required, a question, and an optional conversation ID. A supplied conversation must belong to the user and match the selected scope. Both responses contain the answer, saved conversation ID, sources, language, and confidence metadata; the web UI keeps source details collapsed unless the user opens them. Saved user messages expose `metadata.search_query` through the messages endpoint.
 
 ## 8. Third-party services
 
@@ -453,7 +457,7 @@ The CLI is intended for trusted operator use. It validates HTTPS and rejects loc
 
 The chat scopes are `document`, `folder`, `library`, and `folder_library`. Library scope can target one collection or the entire library. Combined scope searches an owned private folder and selected/all current library collections in one request. Vector and PostgreSQL full-text candidates are fused with reciprocal-rank scoring and capped at five passages. Each library source carries its official title, version label, page, and section heading when detected. A title or section label is not a substitute for checking the linked official document; section detection comes from text patterns and can be absent or imperfect.
 
-For library and combined-library answers, the model is instructed to use retrieved passages only and never answer Kenyan law or tax questions from its own memory. The interface displays: “Information only. Not legal or tax advice. Check the official source.” If no passage supports a library-only question, the system returns an explicit no-source answer without calling the model. Combined scope may still use retrieved private-folder passages, which are cited separately. Conversations save the library collection scope so reopening restores it.
+Legal-category library answers use stricter source-only instructions and the legal-information banner. Other library categories, such as education/curriculum, use the general document-assistant path while keeping claims about the selected material grounded. Source details are available on demand in the web UI. Combined scope may include private-folder and library passages, which retain their separate source metadata. Conversations save the selected library scope so reopening restores it.
 
 ### Phase 3 deployment and verification
 
@@ -623,7 +627,7 @@ This calls the configured DeepSeek model and prints each case plus citation accu
 - [ ] Submit and update all three feedback ratings; verify only admins can list and review reports, and stored reports show the answer's original question, sources, and model version.
 - [ ] Run the 40-case model evaluation with a valid key. Treat the printed results as a smoke signal only until the synthetic passages are replaced with reviewed samples representative of real English, Kiswahili, and mixed-language documents.
 
-Model limitations: no in-repository benchmark establishes the configured DeepSeek model's Kiswahili accuracy; the simple language detector and English-query translation are fallible, and citations plus lexical number/date checks cannot guarantee semantic correctness. The product shows source passages so the user can verify the answer rather than presenting confidence as certainty.
+Model limitations: no in-repository benchmark establishes the configured DeepSeek model's Kiswahili accuracy; the simple language detector and English-query translation are fallible, and citations plus lexical number/date checks cannot guarantee semantic correctness. Source passages can be opened from the answer when a user wants to verify the response.
 
 ## Phase 7: privacy and security support
 
@@ -728,6 +732,8 @@ Unit tests and synthetic fixtures are in `backend/tests/test_business_tools.py` 
 Phase 9 adds teacher and learner workflows on top of the existing shared library, indexed documents, school organizations, audit trail, and M-Pesa plans. Generated content is a draft for teacher/student review; it is not an official curriculum interpretation or assessment guarantee.
 
 ### Curriculum library and CBC Planner
+
+School endpoints require acceptance of the current children-and-schools policy. School organization role and seat checks apply in addition to the regular account session.
 
 The shared-library manifest accepts a `curriculum` collection category and optional `curriculum_tags` on each document with `grade`, `learning_area`, and `strand`. The CLI copies those tags to every indexed library chunk. No KICD documents or source URLs are bundled; replace the placeholders in `docs/kenyan_library_manifest.example.yaml` only with official materials you have permission to ingest. CBC planning matches current, ready curriculum versions by exact grade and learning-area tags, then generates one editable table row per requested week. Strand, sub-strand, outcomes, learning activities, inquiry questions, resources, and assessment entries require a verbatim quote and citation to a retrieved curriculum chunk. If no tagged curriculum source is present, the API refuses to draft a plan rather than using model memory. Teachers can review/save the table and export Word or PDF with the sources.
 

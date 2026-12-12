@@ -2,14 +2,14 @@
 
 DocuMind AI is a document workspace with a React frontend, FastAPI backend, PostgreSQL database, Cloudinary file storage, and a background worker. Users can upload files to a folder, ask questions about one selected file or the folder, and view cited passages from their documents. The assistant can also use general knowledge to explain the material in plain language while keeping the selected documents at the center of the answer.
 
-This README covers setup, local development, migrations, and deployment. For the detailed feature, API, database, security, and operations reference, see [System Documentation](docs/SYSTEM_DOCUMENTATION.md). For environment variable names and secret classifications, see [Environment Inventory](docs/ENV_INVENTORY.md) and [Backend Environment Setup](backend/ENV_SETUP.md). Product direction is in [Product Vision](PRODUCT_VISION_KENYA.md).
+This README covers setup, local development, migrations, and deployment. For the end-to-end product, role, technology, architecture, and data-flow guide, see [Complete System Guide](docs/COMPLETE_SYSTEM_GUIDE.md). For detailed feature, API, database, security, and operations notes, see [System Documentation](docs/SYSTEM_DOCUMENTATION.md). For environment variable names and secret classifications, see [Environment Inventory](docs/ENV_INVENTORY.md) and [Backend Environment Setup](backend/ENV_SETUP.md). Product direction is in [Product Vision](PRODUCT_VISION_KENYA.md).
 
 ## What the app supports
 
 - Upload PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown, JSON, HTML, JPG/JPEG, PNG, and HEIC files.
 - Upload up to 10 separate files in one batch. The main workspace sends file data directly from the browser to Cloudinary; the API creates upload sessions and queues background indexing.
 - The per-file limit defaults to 10 MB and can be raised with `MAX_UPLOAD_MB` up to the application limit of 50 MB. PDFs are limited to 5,000 pages; safe parsing and extracted-text limits also apply.
-- Search and chat in the selected file or folder. The assistant uses retrieved passages for claims about the files and general knowledge to explain concepts. Source passages include file names and page numbers where available.
+- Search and chat in the selected file or folder. The assistant uses retrieved passages for claims about the files and general knowledge to explain concepts. Source passages with file names/pages are available from the answer's source disclosure.
 - Extract text from office documents and text files, and use Tesseract OCR for scanned PDF pages and images. Indexing runs in the background, so a successful upload is not immediately searchable.
 
 The app does not accept every file format. Password-protected PDFs, macro-enabled Office files, and unsupported or damaged files can be rejected. OCR and AI answers can make mistakes; check important details against the original file.
