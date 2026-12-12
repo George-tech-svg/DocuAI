@@ -2100,38 +2100,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   isolation: isolate;
   background: transparent;
 }
-#root::before, #root::after { position: fixed; inset: 0; pointer-events: none; content: ""; }
-#root::before {
-  z-index: -2;
-  inset: -2%;
-  background-image:
-    linear-gradient(180deg, #05243c12 0%, #05243c24 100%),
-    url("/WhatsApp%20Image%202026-12-11%20at%2020.54.49.jpeg");
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-  animation: documind-cloud-drift 46s ease-in-out infinite alternate;
-}
-#root::after {
-  z-index: -1;
-  inset: 0;
-  opacity: .08;
-  background:
-    linear-gradient(135deg, #071b3822 0%, #2bb7c11a 100%);
-}
-@keyframes documind-cloud-drift {
-  from {
-    transform: scale(1.015);
-    background-position: center, center;
-  }
-  to {
-    transform: scale(1.04) translate3d(-.35%, .12%, 0);
-    background-position: center, calc(50% + 14px) center;
-  }
-}
-@keyframes documind-rain-fall {
-  to { transform: translate3d(-28px, 180px, 0); }
-}
 #root > .shell { background: transparent; }
 #root > .shell > main { background: transparent; }
 #root > .shell > aside,
@@ -2141,27 +2109,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #root > .admin-shell, #root > .policies-page { background-color: #f3f5f2bf; }
 #root > .app-loading { background: #e7f0e8d1; color: #304737; }
 #root > .important-dates.upcoming-page { background-color: #f3f5f2bf; }
-@media (prefers-reduced-motion: reduce) {
-  #root::before, #root::after { animation: none; }
-  #root::after { opacity: .12; }
-}
-
-/* Venue image is the page-level background across auth and workspace states. */
-html,
-body,
-#root {
-  background-image: url("/WhatsApp%20Image%202026-12-11%20at%2020.54.49.jpeg") !important;
-  background-position: center center !important;
-  background-repeat: no-repeat !important;
-  background-size: cover !important;
-}
-#root > .auth-wrap,
-#root > .app-loading,
-#root > .shell,
-#root > .shell > main,
-#root > .shell > main > .chat {
-  background: transparent !important;
-}
 
 .desktop-sidebar-toggle,
 .sidebar-toggle-button { display: none; }
@@ -2662,4 +2609,26 @@ body,
 }
 #root > .shell > main > .chat > .composer button {
   color: #ffffff;
+}
+
+#root > .shell > main > .chat {
+  background-color: #0b2633;
+  background-image:
+    linear-gradient(180deg, #061b3826 0%, #061b3838 100%),
+    url("/WhatsApp%20Image%202026-12-11%20at%2020.54.49.jpeg");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+#root > .shell > aside {
+  background-color: #e6f4f4;
+  background-image:
+    linear-gradient(155deg, #f3fbfb99 0%, #e1f4f499 100%),
+    url("/chat-wallpaper.webp");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
